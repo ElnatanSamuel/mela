@@ -17,6 +17,7 @@ import {
   FileText,
   Edit2,
   Trash2,
+  Tag,
 } from "lucide-react";
 import MenuManagerSkeleton from "./MenuManagerSkeleton";
 import { Modal } from "@/components/ui/Modal";
@@ -44,6 +45,16 @@ interface MenuItem {
   categoryName?: string;
   categoryId: string;
   imageUrl?: string;
+  dietaryTagIds?: string[];
+}
+
+interface DietaryTag {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  color: string | null;
+  isAllergen: boolean;
 }
 
 interface Category {
@@ -89,6 +100,15 @@ export default function MenuManager() {
     },
   });
 
+  const { data: dietaryTags = [] } = useQuery<DietaryTag[]>({
+    queryKey: ["dietary-tags"],
+    queryFn: async () => {
+      const res = await fetch("/api/dietary-tags");
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
   const { data: authInfo, isLoading: authLoading } = useQuery({
     queryKey: ["auth-me"],
     queryFn: async () => {
@@ -114,6 +134,7 @@ export default function MenuManager() {
     isVegetarian: false,
     isDailySpecial: false,
     imageUrl: "",
+    dietaryTagIds: [] as string[],
   });
 
   // Handle Image Upload
@@ -257,6 +278,7 @@ export default function MenuManager() {
         isVegetarian: item.isVegetarian,
         isDailySpecial: item.isDailySpecial,
         imageUrl: item.imageUrl || "",
+        dietaryTagIds: item.dietaryTagIds || [],
       });
     } else {
       setEditingItem(null);
@@ -273,6 +295,7 @@ export default function MenuManager() {
         isVegetarian: false,
         isDailySpecial: false,
         imageUrl: "",
+        dietaryTagIds: [],
       });
     }
     setIsModalOpen(true);
@@ -330,6 +353,13 @@ export default function MenuManager() {
           
           {isManager && (
             <>
+              <button
+                onClick={() => window.location.href = "/dashboard/menu/dietary-tags"}
+                className="p-2.5 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
+                title="Dietary Tags"
+              >
+                <Tag className="w-5 h-5" />
+              </button>
               <button
                 onClick={() => setIsCategoryModalOpen(true)}
                 className="p-2.5 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
@@ -607,6 +637,41 @@ export default function MenuManager() {
                 />
               </div>
           </div>
+
+          {dietaryTags.length > 0 && (
+            <div>
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 block">
+                Dietary Tags
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {dietaryTags.map((tag) => {
+                  const selected = formData.dietaryTagIds.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => {
+                        setFormData({
+                          ...formData,
+                          dietaryTagIds: selected
+                            ? formData.dietaryTagIds.filter((id) => id !== tag.id)
+                            : [...formData.dietaryTagIds, tag.id],
+                        });
+                      }}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border transition-all",
+                        selected
+                          ? "bg-foreground text-background border-foreground"
+                          : "bg-muted text-muted-foreground border-border hover:border-muted-foreground/30"
+                      )}
+                    >
+                      {tag.icon} {tag.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-4">
             <button

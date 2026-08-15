@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { staffAttendance } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { getSession, getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -25,6 +26,15 @@ export async function POST(req: Request) {
       clockIn: new Date(),
       shiftId: shiftId || null,
     }).returning();
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: user.id,
+      action: 'CLOCK_IN',
+      entityType: 'staff_attendance',
+      entityId: record.id,
+      newData: record,
+    });
 
     return NextResponse.json(record);
   }
@@ -50,6 +60,15 @@ export async function POST(req: Request) {
       .set({ clockOut: new Date() })
       .where(eq(staffAttendance.id, openRecord.id))
       .returning();
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: user.id,
+      action: 'CLOCK_OUT',
+      entityType: 'staff_attendance',
+      entityId: updated.id,
+      newData: updated,
+    });
 
     return NextResponse.json(updated);
   }

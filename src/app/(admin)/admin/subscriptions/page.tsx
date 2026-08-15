@@ -2,30 +2,38 @@ import React from "react";
 export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
-import { hotels, systemSettings } from "@/db/schema";
-import { desc } from "drizzle-orm";
+import { hotels, systemSettings, subscriptionPlans } from "@/db/schema";
+import { desc, eq, isNull } from "drizzle-orm";
 import { 
   TrendingUp, 
   Clock, 
   ShieldCheck, 
   Coins,
-  Settings
+  Settings,
+  CreditCard,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { SubscriptionTable } from "@/components/admin/SubscriptionManagement";
+import PlanManager from "@/components/admin/PlanManager";
 import Link from "next/link";
 
 export default async function SubscriptionsDashboard() {
   const [settings] = await db.select().from(systemSettings).limit(1);
 
-  const hotelsWithSubs = await db.select().from(hotels).orderBy(desc(hotels.createdAt));
+  const hotelsWithSubs = await db.select().from(hotels).where(isNull(hotels.parentId)).orderBy(desc(hotels.createdAt));
+
+  const plans = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true));
 
   const activeSubsCount = hotelsWithSubs.filter(h => {
     if (!h.subscriptionExpiresAt) return true;
     return new Date(h.subscriptionExpiresAt) > new Date();
   }).length;
 
-  const totalMRR = activeSubsCount * Number(settings?.subscriptionPrice || 0);
+  const totalMRR = hotelsWithSubs.reduce((sum, h) => {
+    if (!h.subscriptionExpiresAt || new Date(h.subscriptionExpiresAt) < new Date()) return sum;
+    const plan = plans.find(p => p.id === h.subscriptionPlanId);
+    return sum + Number(plan?.price || settings?.subscriptionPrice || 0);
+  }, 0);
 
   const expiringSoon = hotelsWithSubs.filter(h => {
     if (!h.subscriptionExpiresAt) return false;
@@ -71,8 +79,8 @@ export default async function SubscriptionsDashboard() {
           <SubscriptionTable hotels={hotelsWithSubs} />
         </div>
 
-        <div className="lg:col-span-4">
-          <div className="bg-neutral-900 text-white rounded-[6px] p-8 shadow-lg relative overflow-hidden group h-full">
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-neutral-900 text-white rounded-[6px] p-8 shadow-lg relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-bl-full transform translate-x-16 -translate-y-16 group-hover:scale-110 transition-transform duration-700" />
             
             <div className="relative z-10 space-y-8">
@@ -99,6 +107,10 @@ export default async function SubscriptionsDashboard() {
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-[6px] p-6">
+            <PlanManager />
           </div>
         </div>
       </div>

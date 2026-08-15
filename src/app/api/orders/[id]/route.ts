@@ -4,6 +4,17 @@ import { orders, orderItems, menuItems, hotels, tables } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { jwtVerify } from "jose";
+import { logAudit } from "@/lib/audit";
+import { checkAndMarkTableIfNeeded } from "@/lib/table-status";
+
+const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["preparing", "cancelled"],
+  preparing: ["served", "cancelled"],
+  served: ["completed"],
+  completed: [],
+  cancelled: [],
+};
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "mela-kitchen-secret-key-2024");
 
@@ -117,6 +128,26 @@ export async function PATCH(
   const body = await req.json();
   const { id: orderId } = await params;
 
+  const [currentOrder] = await db
+    .select({ status: orders.status })
+    .from(orders)
+    .where(and(eq(orders.id, orderId), eq(orders.hotelId, hotelId)))
+    .limit(1);
+
+  if (!currentOrder) {
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
+
+  if (body.status) {
+    const allowed = ORDER_STATUS_TRANSITIONS[currentOrder.status] || [];
+    if (!allowed.includes(body.status)) {
+      return NextResponse.json(
+        { error: `Cannot transition from ${currentOrder.status} to ${body.status}` },
+        { status: 400 }
+      );
+    }
+  }
+
   const updateData: any = {};
   if (body.status) updateData.status = body.status;
   if (body.paymentStatus) updateData.paymentStatus = body.paymentStatus;
@@ -134,7 +165,22 @@ export async function PATCH(
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  // Trigger print when order is confirmed (kitchen-approved)
+  if (body.status) {
+    await logAudit({
+      hotelId,
+      userId: roleInfo?.userId || null,
+      action: "UPDATE_ORDER_STATUS",
+      entityType: "order",
+      entityId: orderId,
+      oldData: { status: currentOrder.status },
+      newData: { status: body.status },
+    });
+
+    if (["completed", "cancelled"].includes(body.status)) {
+      await checkAndMarkTableIfNeeded(orderId, hotelId);
+    }
+  }
+
   if (body.status === "confirmed") {
     triggerPrint(orderId, hotelId);
   }

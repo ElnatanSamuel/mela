@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
 import { hotels, orders, auditLogs, tables } from "@/db/schema";
-import { count, sum, desc, eq, gte, sql } from "drizzle-orm";
+import { count, sum, desc, eq, gte, sql, isNull } from "drizzle-orm";
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient";
 
 const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -21,11 +21,11 @@ async function getDashboardData() {
     topHotels,
     recentLogs,
   ] = await Promise.all([
-    db.select({ value: count() }).from(hotels),
+    db.select({ value: count() }).from(hotels).where(isNull(hotels.parentId)),
     db.select({ value: sum(orders.totalAmount) }).from(orders),
     db.select({ value: count() }).from(orders).where(sql`${orders.status} NOT IN ('completed', 'cancelled')`),
     db.select({ value: count() }).from(tables),
-    db.select({ value: count() }).from(hotels).where(gte(hotels.createdAt, thirtyDaysAgo)),
+    db.select({ value: count() }).from(hotels).where(sql`${isNull(hotels.parentId)} AND ${gte(hotels.createdAt, thirtyDaysAgo)}`),
     db.select({
       date: sql<string>`DATE(${orders.createdAt})`.as('date'),
       revenue: sql<number>`COALESCE(SUM(${orders.totalAmount}), 0)`.as('revenue'),
@@ -49,6 +49,7 @@ async function getDashboardData() {
     })
       .from(hotels)
       .leftJoin(orders, eq(hotels.id, orders.hotelId))
+      .where(isNull(hotels.parentId))
       .groupBy(hotels.id)
       .orderBy(desc(sum(orders.totalAmount)))
       .limit(3),

@@ -1,0 +1,70 @@
+import { NextResponse } from "next/server";
+import { db } from "@/db";
+import { orders } from "@/db/schema";
+import { eq, and, sql, desc } from "drizzle-orm";
+import { getUserRole } from "@/lib/auth-utils";
+
+export async function POST() {
+  const roleInfo = await getUserRole();
+  if (!roleInfo || !roleInfo.hotelId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const cutoff = new Date();
+  cutoff.setHours(cutoff.getHours() - 24);
+
+  const archived = await db
+    .update(orders)
+    .set({ isArchived: true })
+    .where(
+      and(
+        eq(orders.hotelId, roleInfo.hotelId),
+        eq(orders.isArchived, false),
+        sql`${orders.createdAt} < ${cutoff}`
+      )
+    )
+    .returning({ id: orders.id });
+
+  return NextResponse.json({ archived: archived.length });
+}
+
+export async function GET(req: Request) {
+  const roleInfo = await getUserRole();
+  if (!roleInfo || !roleInfo.hotelId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const limit = parseInt(searchParams.get("limit") || "50");
+  const offset = parseInt(searchParams.get("offset") || "0");
+
+  const history = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      paymentStatus: orders.paymentStatus,
+      orderType: orders.orderType,
+      totalAmount: orders.totalAmount,
+      vatAmount: orders.vatAmount,
+      serviceCharge: orders.serviceCharge,
+      tipAmount: orders.tipAmount,
+      discountAmount: orders.discountAmount,
+      createdAt: orders.createdAt,
+      tableId: orders.tableId,
+    })
+    .from(orders)
+    .where(eq(orders.hotelId, roleInfo.hotelId))
+    .orderBy(desc(orders.createdAt))
+    .limit(limit)
+    .offset(offset);
+
+  const [countRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(orders)
+    .where(eq(orders.hotelId, roleInfo.hotelId));
+
+  return NextResponse.json({
+    orders: history,
+    total: countRow?.count || 0,
+  });
+}

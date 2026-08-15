@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { categories } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function DELETE(
   req: Request,
@@ -30,6 +31,14 @@ export async function DELETE(
     if (!deletedCategory) {
       return NextResponse.json({ error: "Category not found or unauthorized" }, { status: 404 });
     }
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: roleInfo.userId,
+      action: 'DELETE_CATEGORY',
+      entityType: 'category',
+      entityId: deletedCategory.id,
+    });
 
     return NextResponse.json({ message: "Category deleted successfully", id: deletedCategory.id });
   } catch (error) {

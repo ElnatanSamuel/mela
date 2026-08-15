@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { tables } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const roleInfo = await getUserRole();
@@ -27,6 +28,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Table not found" }, { status: 404 });
   }
 
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'UPDATE_TABLE',
+    entityType: 'table',
+    entityId: id,
+    newData: updated,
+  });
+
   return NextResponse.json(updated);
 }
 
@@ -46,6 +56,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!deleted) {
     return NextResponse.json({ error: "Table not found" }, { status: 404 });
   }
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'DELETE_TABLE',
+    entityType: 'table',
+    entityId: id,
+  });
 
   return NextResponse.json({ ok: true });
 }

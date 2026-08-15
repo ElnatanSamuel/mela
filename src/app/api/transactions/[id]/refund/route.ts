@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { transactions, orders, auditLogs } from "@/db/schema";
+import { transactions, orders } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(
   req: Request,
@@ -55,14 +56,14 @@ export async function POST(
     .set({ paymentStatus })
     .where(eq(orders.id, transaction.orderId));
 
-  await db.insert(auditLogs).values({
+  await logAudit({
     hotelId: roleInfo.hotelId,
-    userId: roleInfo.hotelId,
-    action: "refund",
-    entityType: "transaction",
+    userId: roleInfo.userId,
+    action: 'REFUND',
+    entityType: 'transaction',
     entityId: id,
-    oldData: { status: transaction.status, paymentStatus: transaction.status === "success" ? "paid" : "unpaid" },
-    newData: { status: "refunded", paymentStatus, reason },
+    oldData: { status: transaction.status, paymentStatus: 'paid' },
+    newData: { status: 'refunded', paymentStatus, reason },
   });
 
   return NextResponse.json(refunded);

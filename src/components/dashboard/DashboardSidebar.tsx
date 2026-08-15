@@ -17,7 +17,8 @@ import {
   ChevronRight,
   User,
   ChefHat,
-  Star,
+  CreditCard,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
@@ -25,9 +26,16 @@ import { supabase } from "@/lib/supabase";
 interface DashboardSidebarProps {
   role: string;
   email?: string;
+  isOnBranch?: boolean;
+  branchName?: string;
 }
 
-export default function DashboardSidebar({ role, email }: DashboardSidebarProps) {
+export default function DashboardSidebar({
+  role,
+  email,
+  isOnBranch,
+  branchName,
+}: DashboardSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [badges, setBadges] = useState<Record<string, number>>({});
@@ -35,32 +43,91 @@ export default function DashboardSidebar({ role, email }: DashboardSidebarProps)
   const isAdmin = role === "owner" || role === "manager";
 
   useEffect(() => {
-    fetch("/api/dashboard/badges")
-      .then((r) => r.json())
-      .then((d) => setBadges(d))
-      .catch(() => {});
+    const fetchBadges = () => {
+      fetch("/api/dashboard/badges")
+        .then((r) => r.json())
+        .then((d) => setBadges(d))
+        .catch(() => {});
+    };
+
+    fetchBadges();
+    const interval = setInterval(fetchBadges, 30_000); // every 30 seconds
+    return () => clearInterval(interval);
   }, []);
 
   const navigation = [
-    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: isAdmin },
-    { name: "Orders", href: "/dashboard/orders", icon: ClipboardList, show: true, badge: "orders" },
-    { name: "Kitchen", href: "/dashboard/kitchen", icon: ChefHat, show: isAdmin },
-    { name: "Menu", href: "/dashboard/menu", icon: UtensilsCrossed, show: true },
+    {
+      name: "Dashboard",
+      href: "/dashboard",
+      icon: LayoutDashboard,
+      show: isAdmin,
+    },
+    {
+      name: "Orders",
+      href: "/dashboard/orders",
+      icon: ClipboardList,
+      show: true,
+      badge: "orders",
+    },
+    {
+      name: "Kitchen",
+      href: "/dashboard/kitchen",
+      icon: ChefHat,
+      show: isAdmin,
+    },
+    {
+      name: "Menu",
+      href: "/dashboard/menu",
+      icon: UtensilsCrossed,
+      show: true,
+    },
     { name: "Tables", href: "/dashboard/tables", icon: QrCode, show: isAdmin },
-    { name: "Inventory", href: "/dashboard/inventory", icon: Package, show: isAdmin },
+    {
+      name: "Inventory",
+      href: "/dashboard/inventory",
+      icon: Package,
+      show: isAdmin,
+    },
     { name: "Staff", href: "/dashboard/staff", icon: Users, show: isAdmin },
     { name: "Loyalty", href: "/dashboard/loyalty", icon: Star, show: isAdmin },
     { name: "Promos", href: "/dashboard/promos", icon: Tag, show: isAdmin },
-    { name: "Complaints", href: "/dashboard/complaints", icon: AlertTriangle, show: isAdmin, badge: "complaints" },
-    { name: "Settings", href: "/dashboard/settings", icon: Settings, show: isAdmin },
+    {
+      name: "Complaints",
+      href: "/dashboard/complaints",
+      icon: AlertTriangle,
+      show: isAdmin,
+      badge: "complaints",
+    },
+    {
+      name: "Branches",
+      href: "/dashboard/branches",
+      icon: Building2,
+      show: isAdmin,
+    },
+    {
+      name: "Subscription",
+      href: "/dashboard/subscription",
+      icon: CreditCard,
+      show: isAdmin,
+    },
+    {
+      name: "Settings",
+      href: "/dashboard/settings",
+      icon: Settings,
+      show: isAdmin,
+    },
   ].filter((item) => item.show);
 
   return (
     <aside className="w-56 border-r border-border flex flex-col bg-card z-50">
       <div className="p-6 flex-1 flex flex-col">
         <div className="flex items-center gap-2 mb-10">
-          <span className="text-xl font-black tracking-tighter uppercase text-foreground">Mela</span>
-          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground border border-border px-1.5 py-0.5 rounded-[4px]">Hotel</span>
+          <span className="text-xl font-black tracking-tighter uppercase text-foreground">
+            Mela
+          </span>
+          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground border border-border px-1.5 py-0.5 rounded-[4px]">
+            Hotel
+          </span>
         </div>
 
         <nav className="space-y-1 flex-1">
@@ -73,10 +140,17 @@ export default function DashboardSidebar({ role, email }: DashboardSidebarProps)
                 href={item.href}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-[6px] text-sm font-bold transition-all duration-200",
-                  isActive ? "bg-orange-500/10 text-orange-500" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  isActive
+                    ? "bg-orange-500/10 text-orange-500"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted",
                 )}
               >
-                <item.icon className={cn("w-4 h-4", isActive ? "text-orange-500" : "text-muted-foreground")} />
+                <item.icon
+                  className={cn(
+                    "w-4 h-4",
+                    isActive ? "text-orange-500" : "text-muted-foreground",
+                  )}
+                />
                 {item.name}
                 {count > 0 && (
                   <span className="ml-auto bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
@@ -90,14 +164,39 @@ export default function DashboardSidebar({ role, email }: DashboardSidebarProps)
       </div>
 
       <div className="border-t border-border">
+        {isOnBranch && (
+          <div className="px-5 py-3 bg-blue-500/5 border-b border-blue-500/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <Building2 className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-blue-500 truncate">
+                  {branchName}
+                </span>
+              </div>
+              <button
+                onClick={async () => {
+                  await fetch("/api/branch/switch", { method: "DELETE" });
+                  window.location.href = "/dashboard";
+                }}
+                className="text-[9px] font-black uppercase tracking-widest text-blue-500 hover:text-blue-700 transition-colors shrink-0"
+              >
+                Back
+              </button>
+            </div>
+          </div>
+        )}
         <div className="px-5 py-4 bg-muted/50 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-[4px] bg-muted border border-border flex items-center justify-center">
               <User className="w-4 h-4 text-muted-foreground" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">{email || role}</span>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60">{role}</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">
+                {email || role}
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60">
+                {role}
+              </span>
             </div>
           </div>
         </div>

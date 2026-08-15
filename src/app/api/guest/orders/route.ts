@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { orders, orderItems, menuItems, hotels, menuModifiers, transactions, promoCodes, tips, customerProfiles, loyaltyTransactions } from "@/db/schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
+import { logAudit } from "@/lib/audit";
+import { markTableOccupied } from "@/lib/table-status";
 
 export async function POST(req: Request) {
   try {
@@ -118,6 +120,19 @@ export async function POST(req: Request) {
         orderId: newOrder.id,
       }))
     );
+
+    await logAudit({
+      hotelId,
+      userId: null,
+      action: 'CREATE_ORDER',
+      entityType: 'order',
+      entityId: newOrder.id,
+      newData: { totalAmount: finalAmount, orderType, tableId },
+    });
+
+    if (tableId) {
+      await markTableOccupied(tableId);
+    }
 
     if (customerPhone) {
       const [existingCustomer] = await db

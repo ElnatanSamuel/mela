@@ -1,35 +1,109 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { hotels, hotelUsers } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { hotels, hotelUsers, dietaryTags, systemSettings } from "@/db/schema";
+import { desc, eq, isNull } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 
+const DEFAULT_DIETARY_TAGS = [
+  {
+    name: "Vegetarian",
+    slug: "vegetarian",
+    icon: "🌱",
+    color: "green",
+    isAllergen: false,
+  },
+  {
+    name: "Vegan",
+    slug: "vegan",
+    icon: "🍃",
+    color: "green",
+    isAllergen: false,
+  },
+  { name: "Spicy", slug: "spicy", icon: "🌶️", color: "red", isAllergen: false },
+  {
+    name: "Gluten-Free",
+    slug: "gluten-free",
+    icon: "🌾",
+    color: "amber",
+    isAllergen: true,
+  },
+  {
+    name: "Halal",
+    slug: "halal",
+    icon: "🥩",
+    color: "blue",
+    isAllergen: false,
+  },
+  {
+    name: "Nut-Free",
+    slug: "nut-free",
+    icon: "🥜",
+    color: "amber",
+    isAllergen: true,
+  },
+  {
+    name: "Dairy-Free",
+    slug: "dairy-free",
+    icon: "🧈",
+    color: "amber",
+    isAllergen: true,
+  },
+];
+
 export async function GET() {
-  const allHotels = await db.select().from(hotels).orderBy(desc(hotels.createdAt));
+  const allHotels = await db
+    .select()
+    .from(hotels)
+    .where(isNull(hotels.parentId))
+    .orderBy(desc(hotels.createdAt));
   return NextResponse.json(allHotels);
 }
 
 export async function POST(req: Request) {
   try {
-    const { name, slug, location, phone, userId, fullName, logoUrl } = await req.json();
+    const { name, slug, location, phone, userId, fullName, logoUrl } =
+      await req.json();
 
     if (!name || !slug || !userId) {
-      return NextResponse.json({ error: "Name, slug, and userId are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Name, slug, and userId are required" },
+        { status: 400 },
+      );
     }
 
-    const existing = await db.select({ id: hotels.id }).from(hotels).where(eq(hotels.slug, slug)).limit(1);
+    const existing = await db
+      .select({ id: hotels.id })
+      .from(hotels)
+      .where(eq(hotels.slug, slug))
+      .limit(1);
     if (existing.length > 0) {
-      return NextResponse.json({ error: "A hotel with this slug already exists" }, { status: 409 });
+      return NextResponse.json(
+        { error: "A hotel with this slug already exists" },
+        { status: 409 },
+      );
     }
 
-    const [hotel] = await db.insert(hotels).values({
-      name,
-      slug,
-      location,
-      phone,
-      logoUrl,
-      status: "pending",
-    }).returning();
+    const [settings] = await db.select().from(systemSettings).limit(1);
+    const trialDays = settings?.trialDays || 14;
+    const trialStart = new Date();
+    const trialEnd = new Date();
+    trialEnd.setDate(trialEnd.getDate() + trialDays);
+
+    const [hotel] = await db
+      .insert(hotels)
+      .values({
+        name,
+        slug,
+        location,
+        phone,
+        logoUrl,
+        subscriptionStatus: "trialing",
+        trialStartedAt: trialStart,
+        subscriptionExpiresAt: trialEnd,
+        currentPeriodStart: trialStart,
+        currentPeriodEnd: trialEnd,
+      })
+      .returning();
 
     await db.insert(hotelUsers).values({
       hotelId: hotel.id,
@@ -38,12 +112,26 @@ export async function POST(req: Request) {
       role: "owner",
     });
 
+    await db.insert(dietaryTags).values(
+      DEFAULT_DIETARY_TAGS.map((tag, i) => ({
+        ...tag,
+        hotelId: hotel.id,
+        sortOrder: i,
+      })),
+    );
+
     return NextResponse.json(hotel);
   } catch (err: any) {
     if (err.message?.includes("duplicate key")) {
-      return NextResponse.json({ error: "A hotel with this slug already exists" }, { status: 409 });
+      return NextResponse.json(
+        { error: "A hotel with this slug already exists" },
+        { status: 409 },
+      );
     }
     console.error("Create hotel error:", err);
-    return NextResponse.json({ error: err.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: err.message || "Internal server error" },
+      { status: 500 },
+    );
   }
 }

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { combos, comboItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
   req: Request,
@@ -22,6 +23,15 @@ export async function PATCH(
     .where(and(eq(combos.id, id), eq(combos.hotelId, roleInfo.hotelId)))
     .returning();
 
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'UPDATE_COMBO',
+    entityType: 'combo',
+    entityId: id,
+    newData: updated,
+  });
+
   return NextResponse.json(updated);
 }
 
@@ -37,6 +47,14 @@ export async function DELETE(
   const { id } = await params;
   await db.delete(comboItems).where(eq(comboItems.comboId, id));
   await db.delete(combos).where(and(eq(combos.id, id), eq(combos.hotelId, roleInfo.hotelId)));
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'DELETE_COMBO',
+    entityType: 'combo',
+    entityId: id,
+  });
 
   return NextResponse.json({ success: true });
 }

@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { hotelUsers, hotels } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 
+const BRANCH_COOKIE = "mela-branch";
+
 export async function getSession() {
   const cookieStore = await cookies();
   const supabase = createServerClient(
@@ -27,11 +29,14 @@ export const getUserRole = cache(async () => {
   const user = session?.data?.user;
 
   if (!user) {
-    console.log("⚠️ [getUserRole] No session user found");
     return null;
   }
 
   try {
+    // Check for branch override cookie
+    const cookieStore = await cookies();
+    const branchId = cookieStore.get(BRANCH_COOKIE)?.value;
+
     const results = await db
       .select({
         userId: hotelUsers.userId,
@@ -49,13 +54,20 @@ export const getUserRole = cache(async () => {
                         ELSE 3 END`);
 
     if (!results || results.length === 0) {
-      console.log(`❌ [getUserRole] No role entry found for user ${user.id} (${user.email})`);
       return null;
+    }
+
+    // If branch cookie is set, find that membership
+    if (branchId) {
+      const branchMatch = results.find((r) => r.hotelId === branchId);
+      if (branchMatch) {
+        return { ...branchMatch, email: user.email || "" };
+      }
     }
 
     return { ...results[0], email: user.email || "" };
   } catch (error) {
-    console.error("❌ [getUserRole] DB query failed:", error);
+    console.error("getUserRole DB query failed:", error);
     return null;
   }
 });

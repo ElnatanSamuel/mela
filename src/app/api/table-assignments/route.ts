@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { tableAssignments, hotelUsers } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 // GET — List all table assignments for the hotel
 export async function GET() {
@@ -57,6 +58,15 @@ export async function POST(req: Request) {
       })
       .returning();
 
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: roleInfo.userId,
+      action: 'ASSIGN_WAITER',
+      entityType: 'table_assignment',
+      entityId: assignment.id,
+      newData: assignment,
+    });
+
     return NextResponse.json(assignment);
   } catch (error) {
     console.error("Table assignment POST error:", error);
@@ -78,6 +88,14 @@ export async function DELETE(req: Request) {
     await db
       .delete(tableAssignments)
       .where(and(eq(tableAssignments.hotelId, roleInfo.hotelId), eq(tableAssignments.tableId, tableId)));
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: roleInfo.userId,
+      action: 'UNASSIGN_WAITER',
+      entityType: 'table_assignment',
+      newData: { tableId },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (error) {

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { inventoryItems } from "@/db/schema";
 import { eq, ilike, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET(req: Request) {
   const roleInfo = await getUserRole();
@@ -52,6 +53,15 @@ export async function POST(req: Request) {
     stockQuantity: stockQuantity ?? "0",
     lowStockThreshold: lowStockThreshold ?? "0",
   }).returning();
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'CREATE_INVENTORY_ITEM',
+    entityType: 'inventory_item',
+    entityId: item.id,
+    newData: item,
+  });
 
   return NextResponse.json(item);
 }

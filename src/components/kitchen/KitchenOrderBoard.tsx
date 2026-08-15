@@ -449,25 +449,36 @@ function OrderCard({
                 </div>
               </div>
 
-              {next && (
-                <button
-                  onClick={() => onUpdate(item.id, next)}
-                  disabled={loading}
-                  className="shrink-0 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : next === "preparing" ? (
-                    "Start Prep"
-                  ) : next === "ready" ? (
-                    "Mark Ready"
-                  ) : next === "served" ? (
-                    "Mark Served"
-                  ) : (
-                    next
-                  )}
-                </button>
-              )}
+              <div className="flex gap-1.5">
+                {next && (
+                  <button
+                    onClick={() => onUpdate(item.id, next)}
+                    disabled={loading}
+                    className="shrink-0 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : next === "preparing" ? (
+                      "Start Prep"
+                    ) : next === "ready" ? (
+                      "Mark Ready"
+                    ) : next === "served" ? (
+                      "Mark Served"
+                    ) : (
+                      next
+                    )}
+                  </button>
+                )}
+                {item.status === "pending" && (
+                  <button
+                    onClick={() => onUpdate(item.id, "cancelled")}
+                    disabled={loading}
+                    className="shrink-0 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-red-900/30 hover:bg-red-900/50 text-red-400 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}

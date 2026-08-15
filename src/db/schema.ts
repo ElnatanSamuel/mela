@@ -23,6 +23,11 @@ export const hotels = pgTable('hotels', {
   subscriptionPlan: text('subscription_plan').default('Standard').notNull(),
   subscriptionPlanId: uuid('subscription_plan_id').references(() => subscriptionPlans.id),
   subscriptionExpiresAt: timestamp('subscription_expires_at'),
+  subscriptionStatus: text('subscription_status', { enum: ['active', 'trialing', 'past_due', 'cancelled', 'expired'] }).default('trialing').notNull(),
+  trialStartedAt: timestamp('trial_started_at'),
+  currentPeriodStart: timestamp('current_period_start'),
+  currentPeriodEnd: timestamp('current_period_end'),
+  parentId: uuid('parent_id').references((): any => hotels.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -83,6 +88,7 @@ export const menuItems = pgTable('menu_items', {
   hasModifiers: boolean('has_modifiers').default(false).notNull(),
   estimatedPrepTime: integer('estimated_prep_time'),
   tags: text('tags').array(),
+  dietaryTagIds: text('dietary_tag_ids').array(),
   status: text('status', { enum: ['draft', 'published', 'archived'] }).default('published').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => ({
@@ -110,6 +116,7 @@ export const tables = pgTable('tables', {
   tableNumber: text('table_number').notNull(),
   capacity: integer('capacity').default(4).notNull(),
   status: text('status', { enum: ['free', 'occupied', 'cleaning'] }).default('free').notNull(),
+  statusChangedAt: timestamp('status_changed_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => ({
   hotelIdx: index('idx_tables_hotel').on(table.hotelId),
@@ -213,6 +220,7 @@ export const orders = pgTable('orders', {
   tipAmount: numeric('tip_amount', { precision: 12, scale: 2 }).default('0').notNull(),
   promoCodeId: uuid('promo_code_id').references(() => promoCodes.id, { onDelete: 'set null' }),
   discountAmount: numeric('discount_amount', { precision: 12, scale: 2 }).default('0').notNull(),
+  isArchived: boolean('is_archived').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   customerPhone: text('customer_phone'),
 }, (table) => ({
@@ -488,6 +496,25 @@ export const complaints = pgTable('complaints', {
   statusIdx: index('idx_complaints_status').on(table.status),
 }));
 
+// 29.1 Subscription Invoices
+export const subscriptionInvoices = pgTable('subscription_invoices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  hotelId: uuid('hotel_id').references(() => hotels.id, { onDelete: 'cascade' }).notNull(),
+  amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+  status: text('status', { enum: ['pending', 'paid', 'failed', 'refunded'] }).default('pending').notNull(),
+  description: text('description'),
+  periodStart: timestamp('period_start').notNull(),
+  periodEnd: timestamp('period_end').notNull(),
+  paidAt: timestamp('paid_at'),
+  paymentMethod: text('payment_method'),
+  paymentReference: text('payment_reference'),
+  chapaTxRef: text('chapa_tx_ref'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  hotelIdx: index('idx_subscription_invoices_hotel').on(table.hotelId),
+  statusIdx: index('idx_subscription_invoices_status').on(table.status),
+}));
+
 // 30. Staff Schedules (Expected work hours)
 export const staffSchedules = pgTable('staff_schedules', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -500,6 +527,21 @@ export const staffSchedules = pgTable('staff_schedules', {
 }, (table) => ({
   hotelIdx: index('idx_staff_schedules_hotel').on(table.hotelId),
   userIdx: index('idx_staff_schedules_user').on(table.userId),
+}));
+
+// 33. Dietary Tags (per-hotel custom tags)
+export const dietaryTags = pgTable('dietary_tags', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  hotelId: uuid('hotel_id').references(() => hotels.id, { onDelete: 'cascade' }).notNull(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull(),
+  icon: text('icon'),
+  color: text('color').default('gray'),
+  isAllergen: boolean('is_allergen').default(false).notNull(),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  hotelIdx: index('idx_dietary_tags_hotel').on(table.hotelId),
 }));
 
 // 31. User Sessions (Active session tracking)
@@ -538,7 +580,7 @@ export const tableAssignments = pgTable('table_assignments', {
 
 // --- Relations ---
 
-export const hotelRelations = relations(hotels, ({ many }) => ({
+export const hotelRelations = relations(hotels, ({ one, many }) => ({
   categories: many(categories),
   menuItems: many(menuItems),
   tables: many(tables),
@@ -552,6 +594,18 @@ export const hotelRelations = relations(hotels, ({ many }) => ({
   tableAssignments: many(tableAssignments),
   complaints: many(complaints),
   staffSchedules: many(staffSchedules),
+  dietaryTags: many(dietaryTags),
+  invoices: many(subscriptionInvoices),
+  subscriptionPlan: one(subscriptionPlans, {
+    fields: [hotels.subscriptionPlanId],
+    references: [subscriptionPlans.id],
+  }),
+  parent: one(hotels, {
+    fields: [hotels.parentId],
+    references: [hotels.id],
+    relationName: 'hotelBranches',
+  }),
+  branches: many(hotels, { relationName: 'hotelBranches' }),
 }));
 
 export const hotelUserRelations = relations(hotelUsers, ({ one }) => ({
@@ -695,4 +749,16 @@ export const complaintRelations = relations(complaints, ({ one }) => ({
 
 export const staffScheduleRelations = relations(staffSchedules, ({ one }) => ({
   hotel: one(hotels, { fields: [staffSchedules.hotelId], references: [hotels.id] }),
+}));
+
+export const dietaryTagRelations = relations(dietaryTags, ({ one }) => ({
+  hotel: one(hotels, { fields: [dietaryTags.hotelId], references: [hotels.id] }),
+}));
+
+export const subscriptionInvoiceRelations = relations(subscriptionInvoices, ({ one }) => ({
+  hotel: one(hotels, { fields: [subscriptionInvoices.hotelId], references: [hotels.id] }),
+}));
+
+export const subscriptionPlanRelations = relations(subscriptionPlans, ({ many }) => ({
+  hotels: many(hotels),
 }));

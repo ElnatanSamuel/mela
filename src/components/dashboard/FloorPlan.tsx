@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
-import { LayoutGrid, List, Circle, Users } from "lucide-react";
+import { LayoutGrid, List, Circle, Users, Loader2, RotateCcw } from "lucide-react";
 
 interface Table {
   id: string;
@@ -12,6 +12,7 @@ interface Table {
   status: "free" | "occupied" | "cleaning";
   capacity: number;
   sectionId: string | null;
+  statusChangedAt: string | null;
 }
 
 interface Section {
@@ -19,8 +20,20 @@ interface Section {
   name: string;
 }
 
+function formatTimeSince(dateStr: string | null): string {
+  if (!dateStr) return "";
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return `${hrs}h ${rem}m`;
+}
+
 export default function FloorPlan() {
   const [view, setView] = useState<"grid" | "list">("grid");
+  const queryClient = useQueryClient();
 
   const { data: tables = [] } = useQuery<Table[]>({
     queryKey: ["tables"],
@@ -32,14 +45,29 @@ export default function FloorPlan() {
     queryFn: () => fetch("/api/table-sections").then((r) => r.json()),
   });
 
+  const markFreeMutation = useMutation({
+    mutationFn: async (tableId: string) => {
+      const res = await fetch(`/api/tables/${tableId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "free" }),
+      });
+      if (!res.ok) throw new Error("Failed to mark table free");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tables"] });
+    },
+  });
+
   useEffect(() => {
     const channel = supabase
       .channel("tables-live")
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "tables" },
+        { event: "*", schema: "public", table: "tables" },
         () => {
-          // Invalidate tables query on update
+          queryClient.invalidateQueries({ queryKey: ["tables"] });
         },
       )
       .subscribe();
@@ -47,13 +75,13 @@ export default function FloorPlan() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [queryClient]);
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "free": return "bg-green-100 border-green-300 text-green-700";
-      case "occupied": return "bg-red-100 border-red-300 text-red-700";
-      case "cleaning": return "bg-yellow-100 border-yellow-300 text-yellow-700";
+      case "free": return "bg-green-50 border-green-200 text-green-700";
+      case "occupied": return "bg-red-50 border-red-200 text-red-700";
+      case "cleaning": return "bg-yellow-50 border-yellow-200 text-yellow-700";
       default: return "bg-muted border-border text-muted-foreground";
     }
   };
@@ -110,7 +138,7 @@ export default function FloorPlan() {
                   <div
                     key={table.id}
                     className={cn(
-                      "border-2 rounded-[8px] p-4 flex flex-col items-center justify-center gap-2 transition-all cursor-pointer hover:shadow-md",
+                      "border-2 rounded-[8px] p-4 flex flex-col items-center justify-center gap-2 transition-all",
                       statusColor(table.status),
                     )}
                   >
@@ -123,10 +151,29 @@ export default function FloorPlan() {
                       )} />
                       {table.status}
                     </div>
+                    {table.status === "cleaning" && table.statusChangedAt && (
+                      <span className="text-[8px] text-yellow-600 font-medium">
+                        {formatTimeSince(table.statusChangedAt)}
+                      </span>
+                    )}
                     <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
                       <Users className="w-3 h-3" />
                       {table.capacity}
                     </div>
+                    {table.status === "cleaning" && (
+                      <button
+                        onClick={() => markFreeMutation.mutate(table.id)}
+                        disabled={markFreeMutation.isPending}
+                        className="mt-1 flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider bg-yellow-200 hover:bg-yellow-300 text-yellow-800 px-2 py-1 rounded transition-colors disabled:opacity-50"
+                      >
+                        {markFreeMutation.isPending ? (
+                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                        ) : (
+                          <RotateCcw className="w-2.5 h-2.5" />
+                        )}
+                        Mark Free
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -148,6 +195,20 @@ export default function FloorPlan() {
                   >
                     <span className="text-lg font-black">{table.tableNumber}</span>
                     <span className="text-[9px] font-medium capitalize">{table.status}</span>
+                    {table.status === "cleaning" && (
+                      <button
+                        onClick={() => markFreeMutation.mutate(table.id)}
+                        disabled={markFreeMutation.isPending}
+                        className="mt-1 flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider bg-yellow-200 hover:bg-yellow-300 text-yellow-800 px-2 py-1 rounded transition-colors disabled:opacity-50"
+                      >
+                        {markFreeMutation.isPending ? (
+                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                        ) : (
+                          <RotateCcw className="w-2.5 h-2.5" />
+                        )}
+                        Mark Free
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -173,12 +234,26 @@ export default function FloorPlan() {
                 </span>
               </div>
               <div className="flex items-center gap-3">
+                {table.status === "cleaning" && table.statusChangedAt && (
+                  <span className="text-[9px] text-yellow-600 font-medium">
+                    {formatTimeSince(table.statusChangedAt)}
+                  </span>
+                )}
                 <span className={cn(
                   "text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full",
                   statusColor(table.status),
                 )}>
                   {table.status}
                 </span>
+                {table.status === "cleaning" && (
+                  <button
+                    onClick={() => markFreeMutation.mutate(table.id)}
+                    disabled={markFreeMutation.isPending}
+                    className="text-[9px] font-bold uppercase tracking-wider bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-2 py-1 rounded transition-colors disabled:opacity-50"
+                  >
+                    {markFreeMutation.isPending ? "..." : "Free"}
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -49,9 +49,15 @@ export default function LiveOrderBoard({
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [refundOrderId, setRefundOrderId] = useState<string | null>(null);
   const [refundReason, setRefundReason] = useState("");
-  const [confirmPaymentOrder, setConfirmPaymentOrder] = useState<Order | null>(null);
-  const [paymentOrderItems, setPaymentOrderItems] = useState<any[] | null>(null);
-  const [paymentOrderDetails, setPaymentOrderDetails] = useState<any | null>(null);
+  const [confirmPaymentOrder, setConfirmPaymentOrder] = useState<Order | null>(
+    null,
+  );
+  const [paymentOrderItems, setPaymentOrderItems] = useState<any[] | null>(
+    null,
+  );
+  const [paymentOrderDetails, setPaymentOrderDetails] = useState<any | null>(
+    null,
+  );
   const [isFetchingItems, setIsFetchingItems] = useState(false);
   const queryClient = useQueryClient();
 
@@ -60,7 +66,12 @@ export default function LiveOrderBoard({
       .channel("live-orders")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "orders", filter: hotelId ? `hotel_id=eq.${hotelId}` : undefined },
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+          filter: hotelId ? `hotel_id=eq.${hotelId}` : undefined,
+        },
         async (payload) => {
           if (payload.eventType === "INSERT") {
             const newOrder = payload.new as Order;
@@ -104,7 +115,13 @@ export default function LiveOrderBoard({
   });
 
   const refundMutation = useMutation({
-    mutationFn: async ({ transactionId, reason }: { transactionId: string; reason: string }) => {
+    mutationFn: async ({
+      transactionId,
+      reason,
+    }: {
+      transactionId: string;
+      reason: string;
+    }) => {
       const res = await fetch(`/api/transactions/${transactionId}/refund`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -214,7 +231,7 @@ export default function LiveOrderBoard({
                 <div className="flex justify-between items-start mb-6">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-muted rounded-xl flex items-center justify-center border border-border group-hover:border-muted-foreground/20 transition-colors">
-                       <Utensils className="w-5 h-5 text-muted-foreground" />
+                      <Utensils className="w-5 h-5 text-muted-foreground" />
                     </div>
                     <div>
                       <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">
@@ -281,22 +298,26 @@ export default function LiveOrderBoard({
                 </div>
 
                 <div className="mt-6 pt-5 border-t border-border space-y-2">
-                  {role !== "waiter" && order.payment_status === "paid" && order.status !== "completed" && (
-                    <button
-                      onClick={() => setRefundOrderId(order.id)}
-                      className="w-full bg-destructive/10 text-destructive border border-destructive/20 font-black py-2.5 rounded-[6px] hover:bg-destructive/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      Refund
-                    </button>
-                  )}
+                  {role !== "waiter" &&
+                    order.payment_status === "paid" &&
+                    order.status !== "completed" && (
+                      <button
+                        onClick={() => setRefundOrderId(order.id)}
+                        className="w-full bg-destructive/10 text-destructive border border-destructive/20 font-black py-2.5 rounded-[6px] hover:bg-destructive/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Refund
+                      </button>
+                    )}
                   {role !== "waiter" && needsPayment && (
                     <button
                       onClick={async () => {
                         setConfirmPaymentOrder(order);
                         setIsFetchingItems(true);
                         try {
-                          const res = await fetch(`/api/guest/orders/${order.id}`);
+                          const res = await fetch(
+                            `/api/guest/orders/${order.id}`,
+                          );
                           const data = await res.json();
                           setPaymentOrderItems(data.items || []);
                           setPaymentOrderDetails(data);
@@ -314,33 +335,60 @@ export default function LiveOrderBoard({
                       ) : (
                         <>
                           <DollarSign className="w-4 h-4" />
-                          {order.order_type === "digital" ? "Confirm Payment" : "Verify Payment"}
+                          {order.order_type === "digital"
+                            ? "Confirm Payment"
+                            : "Verify Payment"}
                         </>
                       )}
                     </button>
                   )}
-                  {role !== "waiter" && role !== "owner" && role !== "manager" && nextStatus && !needsPayment && (
+                  {role !== "waiter" &&
+                    role !== "owner" &&
+                    role !== "manager" &&
+                    nextStatus &&
+                    !needsPayment && (
+                      <button
+                        onClick={() =>
+                          updateStatusMutation.mutate({
+                            id: order.id,
+                            status: nextStatus,
+                          })
+                        }
+                        disabled={isUpdating}
+                        className="w-full bg-primary text-primary-foreground font-black py-3 rounded-[6px] hover:bg-primary/90 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest disabled:opacity-50 shadow-lg"
+                      >
+                        {isUpdating ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            {getStatusActionLabel(order.status)}
+                            <ChevronRight className="w-4 h-4" />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  {role !== "waiter" && order.status === "pending" && (
                     <button
                       onClick={() =>
                         updateStatusMutation.mutate({
                           id: order.id,
-                          status: nextStatus,
+                          status: "cancelled",
                         })
                       }
                       disabled={isUpdating}
-                      className="w-full bg-primary text-primary-foreground font-black py-3 rounded-[6px] hover:bg-primary/90 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest disabled:opacity-50 shadow-lg"
+                      className="w-full bg-red-50 text-red-600 border border-red-200 font-black py-2.5 rounded-[6px] hover:bg-red-100 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest disabled:opacity-50"
                     >
                       {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <>
-                          {getStatusActionLabel(order.status)}
-                          <ChevronRight className="w-4 h-4" />
+                          <X className="w-3.5 h-3.5" />
+                          Cancel Order
                         </>
                       )}
                     </button>
                   )}
-                  {role !== "waiter" && role !== "owner" && role !== "manager" && !nextStatus && !needsPayment && (
+                  {role !== "waiter" && !nextStatus && !needsPayment && (
                     <div className="flex items-center justify-center gap-2 text-green-600 text-[10px] font-black uppercase tracking-widest py-3 bg-green-50 rounded-xl border border-green-100">
                       <CheckCircle2 className="w-4 h-4" />
                       Order Completed
@@ -349,7 +397,10 @@ export default function LiveOrderBoard({
                   {role === "waiter" && (
                     <div className="flex items-center justify-center gap-2 text-muted-foreground text-[10px] font-black uppercase tracking-widest py-3">
                       {order.status === "served" ? (
-                        <><CheckCircle2 className="w-4 h-4 text-green-500" /> Ready to serve</>
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-green-500" />{" "}
+                          Ready to serve
+                        </>
                       ) : (
                         <>Status: {order.status}</>
                       )}
@@ -358,7 +409,10 @@ export default function LiveOrderBoard({
                   {(role === "owner" || role === "manager") && (
                     <div className="flex items-center justify-center gap-2 text-muted-foreground text-[10px] font-black uppercase tracking-widest py-3">
                       {order.status === "completed" ? (
-                        <><CheckCircle2 className="w-4 h-4 text-green-500" /> Completed</>
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-green-500" />{" "}
+                          Completed
+                        </>
                       ) : (
                         <>Status: {order.status}</>
                       )}
@@ -454,19 +508,34 @@ export default function LiveOrderBoard({
       )}
       {/* Payment Receipt Modal */}
       {confirmPaymentOrder && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => { setConfirmPaymentOrder(null); setPaymentOrderItems(null); }}>
-          <div className="bg-white w-full max-w-lg shadow-xl rounded-[6px] overflow-hidden max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => {
+            setConfirmPaymentOrder(null);
+            setPaymentOrderItems(null);
+          }}
+        >
+          <div
+            className="bg-white w-full max-w-lg shadow-xl rounded-[6px] overflow-hidden max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-6 border-b border-stone-200 flex items-center justify-between bg-stone-50 shrink-0">
               <div>
                 <h3 className="text-sm font-black text-stone-900 uppercase tracking-widest">
-                  {confirmPaymentOrder.order_type === "digital" ? "Confirm Payment" : "Verify Payment"}
+                  {confirmPaymentOrder.order_type === "digital"
+                    ? "Confirm Payment"
+                    : "Verify Payment"}
                 </h3>
                 <p className="text-[9px] font-bold text-stone-400 uppercase tracking-widest mt-0.5">
-                  Table {confirmPaymentOrder.tableNumber || "—"} &middot; #{confirmPaymentOrder.id.slice(0, 6)}
+                  Table {confirmPaymentOrder.tableNumber || "—"} &middot; #
+                  {confirmPaymentOrder.id.slice(0, 6)}
                 </p>
               </div>
               <button
-                onClick={() => { setConfirmPaymentOrder(null); setPaymentOrderItems(null); }}
+                onClick={() => {
+                  setConfirmPaymentOrder(null);
+                  setPaymentOrderItems(null);
+                }}
                 className="p-1 hover:bg-stone-200 rounded transition-colors"
               >
                 <X className="w-4 h-4 text-stone-600" />
@@ -491,16 +560,27 @@ export default function LiveOrderBoard({
                     {paymentOrderItems.map((item: any, i: number) => (
                       <div key={i}>
                         <div className="flex justify-between text-xs">
-                          <span className="text-stone-900 font-bold flex-1 truncate mr-2">{item.name}</span>
-                          <span className="text-stone-400 w-8 text-center">{item.quantity}</span>
+                          <span className="text-stone-900 font-bold flex-1 truncate mr-2">
+                            {item.name}
+                          </span>
+                          <span className="text-stone-400 w-8 text-center">
+                            {item.quantity}
+                          </span>
                           <span className="text-stone-900 font-bold w-16 text-right">
-                            {(parseFloat(item.unitPrice) * item.quantity).toLocaleString()}
+                            {(
+                              parseFloat(item.unitPrice) * item.quantity
+                            ).toLocaleString()}
                           </span>
                         </div>
                         {item.modifiers?.map((m: any, j: number) => (
-                          <div key={j} className="flex justify-between text-[10px] text-stone-400 pl-2 ml-0">
+                          <div
+                            key={j}
+                            className="flex justify-between text-[10px] text-stone-400 pl-2 ml-0"
+                          >
                             <span>+ {m.name}</span>
-                            <span>{m.priceDelta > 0 ? `+${m.priceDelta}` : ""}</span>
+                            <span>
+                              {m.priceDelta > 0 ? `+${m.priceDelta}` : ""}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -513,11 +593,19 @@ export default function LiveOrderBoard({
                     <div className="space-y-2">
                       {(() => {
                         const o = paymentOrderDetails.order;
-                        const sub = paymentOrderItems.reduce((sum: number, item: any) => {
-                          const base = parseFloat(item.unitPrice) * item.quantity;
-                          const mods = (item.modifiers || []).reduce((s: number, m: any) => s + m.priceDelta, 0) * item.quantity;
-                          return sum + base + mods;
-                        }, 0);
+                        const sub = paymentOrderItems.reduce(
+                          (sum: number, item: any) => {
+                            const base =
+                              parseFloat(item.unitPrice) * item.quantity;
+                            const mods =
+                              (item.modifiers || []).reduce(
+                                (s: number, m: any) => s + m.priceDelta,
+                                0,
+                              ) * item.quantity;
+                            return sum + base + mods;
+                          },
+                          0,
+                        );
                         const vat = parseFloat(o.vatAmount || "0");
                         const svc = parseFloat(o.serviceCharge || "0");
                         const disc = parseFloat(o.discountAmount || "0");
@@ -553,8 +641,12 @@ export default function LiveOrderBoard({
                               </div>
                             )}
                             <div className="border-t-2 border-stone-900 pt-2 flex justify-between">
-                              <span className="text-sm font-black text-stone-900 uppercase">Total</span>
-                              <span className="text-sm font-black text-stone-900">{parseFloat(o.totalAmount).toLocaleString()} ETB</span>
+                              <span className="text-sm font-black text-stone-900 uppercase">
+                                Total
+                              </span>
+                              <span className="text-sm font-black text-stone-900">
+                                {parseFloat(o.totalAmount).toLocaleString()} ETB
+                              </span>
                             </div>
                           </>
                         );
@@ -584,12 +676,17 @@ export default function LiveOrderBoard({
                 ) : (
                   <>
                     <DollarSign className="w-4 h-4" />
-                    {confirmPaymentOrder.order_type === "digital" ? "Confirm Payment" : "Mark as Paid"}
+                    {confirmPaymentOrder.order_type === "digital"
+                      ? "Confirm Payment"
+                      : "Mark as Paid"}
                   </>
                 )}
               </button>
               <button
-                onClick={() => { setConfirmPaymentOrder(null); setPaymentOrderItems(null); }}
+                onClick={() => {
+                  setConfirmPaymentOrder(null);
+                  setPaymentOrderItems(null);
+                }}
                 className="w-full py-4 border border-stone-200 text-stone-400 text-[10px] font-black uppercase tracking-widest hover:text-stone-900 transition-all rounded-[6px]"
               >
                 Cancel

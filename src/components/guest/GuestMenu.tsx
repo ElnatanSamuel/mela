@@ -65,6 +65,16 @@ interface MenuItem {
   hasModifiers: boolean;
   categoryId: string;
   estimatedPrepTime: number | null;
+  dietaryTagIds?: string[];
+}
+
+interface DietaryTag {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  color: string | null;
+  isAllergen: boolean;
 }
 
 interface Category {
@@ -133,12 +143,10 @@ export default function GuestMenu({
   const [currentOrderPaymentType, setCurrentOrderPaymentType] = useState<
     string | null
   >(null);
-  const [showReceipt, setShowReceipt] = useState(false);
-  const [currentPaymentStatus, setCurrentPaymentStatus] = useState<
-    string | null
-  >(null);
-  const [showPaymentSheet, setShowPaymentSheet] = useState(false);
-  const [showSearchInput, setShowSearchInput] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [activeDietaryFilter, setActiveDietaryFilter] = useState<string | null>(
+    null,
+  );
 
   const fasting = useMemo(() => getFastingState(), []);
 
@@ -162,6 +170,15 @@ export default function GuestMenu({
     queryKey: ["guest-combos", hotelId],
     queryFn: async () => {
       const res = await fetch(`/api/combos?hotelId=${hotelId}`);
+      return res.json();
+    },
+  });
+
+  const { data: dietaryTags = [] } = useQuery<DietaryTag[]>({
+    queryKey: ["guest-dietary-tags", hotelId],
+    queryFn: async () => {
+      const res = await fetch(`/api/dietary-tags?hotelId=${hotelId}`);
+      if (!res.ok) return [];
       return res.json();
     },
   });
@@ -267,19 +284,57 @@ export default function GuestMenu({
 
   const placeOrderMutation = useMutation({
     mutationFn: async (paymentMethod: "digital" | "cash") => {
+      const orderPayload = {
+        hotelId,
+        tableId,
+        cartItems: cart,
+        orderType: paymentMethod,
+        promoCodeId: appliedPromo?.promoCode?.id || null,
+        discountAmount: appliedPromo?.discount?.toFixed(2) || "0",
+        tipAmount: (selectedTip > 0 ? selectedTip : 0).toFixed(2),
+        customerPhone: customerPhone || undefined,
+      };
+
+      // Offline: queue order for later sync
+      if (!navigator.onLine) {
+        const db = await new Promise<IDBDatabase>((resolve) => {
+          const request = indexedDB.open("mela-offline", 1);
+          request.onupgradeneeded = (e) => {
+            const db = (e.target as IDBOpenDBRequest).result;
+            if (!db.objectStoreNames.contains("pendingOrders")) {
+              db.createObjectStore("pendingOrders", {
+                keyPath: "id",
+                autoIncrement: true,
+              });
+            }
+          };
+          request.onsuccess = (e) =>
+            resolve((e.target as IDBOpenDBRequest).result);
+        });
+        const tx = db.transaction("pendingOrders", "readwrite");
+        tx.objectStore("pendingOrders").add({
+          ...orderPayload,
+          offlineQueuedAt: new Date().toISOString(),
+          cartSnapshot: JSON.parse(JSON.stringify(cart)),
+        });
+
+        // Notify service worker to sync when online
+        navigator.serviceWorker?.controller?.postMessage({
+          type: "SYNC_ORDERS",
+        });
+
+        return {
+          id: `offline-${Date.now()}`,
+          status: "pending",
+          totalAmount: cartSubtotal.toFixed(2),
+          offline: true,
+        };
+      }
+
       const res = await fetch("/api/guest/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          hotelId,
-          tableId,
-          cartItems: cart,
-          orderType: paymentMethod,
-          promoCodeId: appliedPromo?.promoCode?.id || null,
-          discountAmount: appliedPromo?.discount?.toFixed(2) || "0",
-          tipAmount: (selectedTip > 0 ? selectedTip : 0).toFixed(2),
-          customerPhone: customerPhone || undefined,
-        }),
+        body: JSON.stringify(orderPayload),
       });
       if (!res.ok) {
         const errData = await res
@@ -292,6 +347,21 @@ export default function GuestMenu({
     onSuccess: async (data, paymentMethod) => {
       setCurrentOrderTotal(data.totalAmount);
       setCurrentOrderPaymentType(paymentMethod);
+
+      // Offline order — show pending state
+      if (data.offline) {
+        setActiveOrderId(data.id);
+        setOrderStatus("pending");
+        setCart({});
+        setAppliedPromo(null);
+        setPromoCodeInput("");
+        setSelectedTip(0);
+        setCustomTipAmount("");
+        setCustomerPhone("");
+        setIsCheckoutOpen(false);
+        return;
+      }
+
       if (paymentMethod === "digital") {
         try {
           const shortId = data.id.slice(0, 8);
@@ -372,6 +442,31 @@ export default function GuestMenu({
     onSuccess: () => {
       setShowComplaintModal(false);
       setComplaintMessage("");
+    },
+  });
+
+  const cancelOrderMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeOrderId) throw new Error("No order to cancel");
+      const res = await fetch(`/api/guest/orders/${activeOrderId}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hotelId }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to cancel order");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      setActiveOrderId(null);
+      setOrderStatus("pending");
+      setShowCancelConfirm(false);
+    },
+    onError: (error: Error) => {
+      alert(error.message);
+      setShowCancelConfirm(false);
     },
   });
 
@@ -484,6 +579,12 @@ export default function GuestMenu({
     )
     .filter(
       (item) => activeCategory === "all" || item.categoryId === activeCategory,
+    )
+    .filter(
+      (item) =>
+        !activeDietaryFilter ||
+        (item.dietaryTagIds &&
+          item.dietaryTagIds.includes(activeDietaryFilter)),
     );
 
   const groupedItems = categories
@@ -522,133 +623,119 @@ export default function GuestMenu({
     const normalizedIdx = currentStepIdx === -1 ? 0 : currentStepIdx;
 
     return (
-      <div className="px-4 py-6">
-        <div className="max-w-sm mx-auto">
-          <button
-            onClick={() => {
-              setActiveOrderId(null);
-              setShowReceipt(false);
-            }}
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-stone-400 hover:text-stone-900 transition-colors mb-8"
+      <div className="px-4 py-12">
+        <div className="max-w-sm mx-auto text-center">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="w-20 h-20 bg-stone-900 rounded-3xl flex items-center justify-center mx-auto mb-6"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back
-          </button>
+            <CheckCircle2 className="w-10 h-10 text-white" />
+          </motion.div>
 
-          <div className="text-center mb-10">
-            <h2 className="text-2xl font-black text-stone-900 tracking-tight mb-2">
-              {orderStatus === "served"
-                ? "Order Ready!"
-                : orderStatus === "cancelled"
-                  ? "Order Cancelled"
-                  : "Order Placed"}
-            </h2>
-            <p className="text-sm text-stone-400">
-              {orderStatus === "served"
-                ? "Your food is ready"
-                : orderStatus === "cancelled"
-                  ? "This order has been cancelled"
-                  : "Sit tight, we're working on it"}
-            </p>
-          </div>
+          <h2 className="text-2xl font-black text-stone-900 uppercase tracking-tight mb-2">
+            {orderStatus === "served" ? "Order Ready!" : "Order Placed"}
+          </h2>
+          <p className="text-sm text-stone-400 mb-10">
+            {orderStatus === "served"
+              ? "Your food is ready to enjoy"
+              : "Sit tight, we're working on it"}
+          </p>
 
-          {orderStatus !== "cancelled" && (
-            <div className="space-y-0 mb-10">
-              {steps.map((step, idx) => {
-                const isCompleted =
-                  idx < normalizedIdx || orderStatus === "served";
-                const isActive = idx === normalizedIdx;
-                return (
-                  <div key={step.id} className="flex items-start gap-4 relative">
-                    {idx < steps.length - 1 && (
-                      <div className="absolute left-[15px] top-8 w-[2px] h-8">
-                        <div
-                          className={cn(
-                            "w-full h-full transition-colors duration-500",
-                            isCompleted ? "bg-stone-900" : "bg-stone-200",
-                          )}
-                        />
-                      </div>
+          <div className="space-y-0 mb-10">
+            {steps.map((step, idx) => {
+              const isCompleted =
+                idx < currentStepIdx || orderStatus === "served";
+              const isActive = idx === currentStepIdx;
+              return (
+                <div key={step.id} className="flex items-start gap-4 relative">
+                  {idx < steps.length - 1 && (
+                    <div className="absolute left-[15px] top-8 w-[2px] h-8">
+                      <div
+                        className={cn(
+                          "w-full h-full transition-colors duration-500",
+                          isCompleted ? "bg-stone-900" : "bg-stone-200",
+                        )}
+                      />
+                    </div>
+                  )}
+                  <div
+                    className={cn(
+                      "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-500 z-10",
+                      isCompleted
+                        ? "bg-stone-900"
+                        : isActive
+                          ? "bg-stone-900 ring-4 ring-stone-100"
+                          : "bg-stone-200",
                     )}
-                    <div
+                  >
+                    {isCompleted && (
+                      <CheckCircle2 className="w-4 h-4 text-white" />
+                    )}
+                    {isActive && !isCompleted && (
+                      <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+                    )}
+                  </div>
+                  <div className="pb-8 pt-1">
+                    <p
                       className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-500 z-10",
-                        isCompleted
-                          ? "bg-stone-900"
-                          : isActive
-                            ? "bg-stone-900 ring-4 ring-stone-100"
-                            : "bg-stone-200",
+                        "text-sm font-bold transition-colors",
+                        isCompleted || isActive
+                          ? "text-stone-900"
+                          : "text-stone-300",
                       )}
                     >
-                      {isCompleted && (
-                        <CheckCircle2 className="w-4 h-4 text-white" />
+                      {step.label}
+                    </p>
+                    <p
+                      className={cn(
+                        "text-xs transition-colors",
+                        isCompleted || isActive
+                          ? "text-stone-400"
+                          : "text-stone-200",
                       )}
-                      {isActive && !isCompleted && (
-                        <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                      )}
-                    </div>
-                    <div className="pb-8 pt-1">
-                      <p
-                        className={cn(
-                          "text-sm font-bold transition-colors",
-                          isCompleted || isActive
-                            ? "text-stone-900"
-                            : "text-stone-300",
-                        )}
-                      >
-                        {step.label}
-                      </p>
-                      <p
-                        className={cn(
-                          "text-xs transition-colors",
-                          isCompleted || isActive
-                            ? "text-stone-400"
-                            : "text-stone-200",
-                        )}
-                      >
-                        {step.sub}
-                      </p>
-                    </div>
+                    >
+                      {step.sub}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="space-y-3">
-            {orderStatus === "served" && currentPaymentStatus !== "paid" && (
-              <button
-                onClick={() => setShowPaymentSheet(true)}
-                className="w-full bg-stone-900 text-white py-4 rounded-xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-2 shadow-lg hover:bg-stone-800"
-              >
-                <Receipt className="w-4 h-4" />
-                Pay Now
-              </button>
-            )}
-            {orderStatus === "served" && currentPaymentStatus === "paid" && (
-              <div className="w-full bg-green-50 border border-green-200 text-green-700 py-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                Paid
-              </div>
-            )}
-
-            <button
-              onClick={() => {
-                setActiveOrderId(null);
-                setShowReceipt(false);
-              }}
-              className="w-full bg-stone-900 text-white py-4 rounded-xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform hover:bg-stone-800"
-            >
-              {orderStatus === "served" ? "Order Again" : "Back to Menu"}
-            </button>
-
-            <button
-              onClick={() => setShowComplaintModal(true)}
-              className="w-full text-stone-400 py-3 text-xs font-bold uppercase tracking-widest hover:text-stone-600 transition-colors"
-            >
-              Report an Issue
-            </button>
+                </div>
+              );
+            })}
           </div>
+
+          {orderStatus === "served" && currentOrderPaymentType === "cash" && (
+            <button
+              onClick={() => payNowMutation.mutate()}
+              disabled={payNowMutation.isPending}
+              className="w-full bg-stone-900 text-white py-4 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {payNowMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Pay with Chapa Now"
+              )}
+            </button>
+          )}
+          <button
+            onClick={() => setActiveOrderId(null)}
+            className="w-full bg-stone-900 text-white py-4 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform"
+          >
+            Order Again
+          </button>
+          {orderStatus === "pending" && (
+            <button
+              onClick={() => setShowCancelConfirm(true)}
+              className="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform mt-2"
+            >
+              Cancel Order
+            </button>
+          )}
+          <button
+            onClick={() => setShowComplaintModal(true)}
+            className="w-full text-stone-400 py-3 text-xs font-bold uppercase tracking-widest mt-2"
+          >
+            Report an Issue
+          </button>
 
           {showComplaintModal && (
             <div
@@ -700,53 +787,44 @@ export default function GuestMenu({
             </div>
           )}
 
-          <AnimatePresence>
-            {showPaymentSheet && (
-              <div className="fixed inset-0 z-[100]" onClick={() => setShowPaymentSheet(false)}>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-                <motion.div
-                  initial={{ y: "100%" }}
-                  animate={{ y: 0 }}
-                  exit={{ y: "100%" }}
-                  transition={{ type: "spring", damping: 30, stiffness: 300 }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl"
-                >
-                  <div className="flex justify-center pt-3 pb-2">
-                    <div className="w-10 h-1 bg-stone-200 rounded-full" />
-                  </div>
-                  <div className="px-6 pb-8 space-y-3">
-                    <h3 className="text-lg font-black text-stone-900 uppercase tracking-tight text-center mb-6">
-                      Choose Payment
-                    </h3>
-                    <button
-                      onClick={() => { setShowPaymentSheet(false); payNowMutation.mutate(); }}
-                      disabled={payNowMutation.isPending}
-                      className="w-full bg-stone-900 text-white py-4 rounded-xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-3 disabled:opacity-50 shadow-lg hover:bg-stone-800"
-                    >
-                      {payNowMutation.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>Pay with Chapa — {currentOrderTotal ? formatCurrency(currentOrderTotal) : ""}</>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => { setShowPaymentSheet(false); setShowReceipt(true); }}
-                      className="w-full border-2 border-stone-200 text-stone-500 py-4 rounded-xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform hover:border-stone-300"
-                    >
-                      Pay at Counter
-                    </button>
-                    <button
-                      onClick={() => setShowPaymentSheet(false)}
-                      className="w-full text-stone-400 py-2 text-[10px] font-bold uppercase tracking-widest hover:text-stone-600 transition-colors"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </motion.div>
+          {showCancelConfirm && (
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+              onClick={() => setShowCancelConfirm(false)}
+            >
+              <div
+                className="bg-white rounded-3xl w-full max-w-md p-6 shadow-xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 className="text-lg font-black uppercase tracking-tight text-stone-900 mb-2">
+                  Cancel Order?
+                </h3>
+                <p className="text-sm text-stone-400 mb-6">
+                  Are you sure you want to cancel this order? This cannot be
+                  undone.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => cancelOrderMutation.mutate()}
+                    disabled={cancelOrderMutation.isPending}
+                    className="flex-1 py-3 bg-red-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-600 transition-all disabled:opacity-50"
+                  >
+                    {cancelOrderMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                    ) : (
+                      "Yes, Cancel"
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setShowCancelConfirm(false)}
+                    className="flex-1 py-3 border border-stone-200 text-stone-400 text-xs font-bold uppercase tracking-widest rounded-xl"
+                  >
+                    Keep Order
+                  </button>
+                </div>
               </div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -756,7 +834,10 @@ export default function GuestMenu({
     return (
       <div className="px-4 py-8 space-y-4">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-28 bg-white rounded-xl animate-pulse shadow-sm" />
+          <div
+            key={i}
+            className="h-28 bg-white rounded-xl animate-pulse shadow-sm"
+          />
         ))}
       </div>
     );
@@ -778,7 +859,10 @@ export default function GuestMenu({
               className="w-full bg-white border border-stone-200 rounded-xl py-3.5 pl-11 pr-11 text-sm focus:outline-none focus:border-stone-900 focus:ring-2 focus:ring-stone-900/5 transition-all shadow-sm"
             />
             <button
-              onClick={() => { setShowSearchInput(false); setSearch(""); }}
+              onClick={() => {
+                setShowSearchInput(false);
+                setSearch("");
+              }}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-300 hover:text-stone-500 transition-colors"
             >
               <X className="w-4 h-4" />
@@ -888,6 +972,76 @@ export default function GuestMenu({
         </div>
       )}
 
+      {/* Category Pills */}
+      <div className="mb-8 -mx-4 px-4">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <button
+            onClick={() => setActiveCategory("all")}
+            className={cn(
+              "px-5 py-2.5 rounded-full text-xs font-bold transition-all shrink-0",
+              activeCategory === "all"
+                ? "bg-stone-900 text-white shadow-lg"
+                : "bg-white text-stone-400 border border-stone-200",
+            )}
+          >
+            All
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.id)}
+              className={cn(
+                "px-5 py-2.5 rounded-full text-xs font-bold transition-all shrink-0",
+                activeCategory === cat.id
+                  ? "bg-stone-900 text-white shadow-lg"
+                  : "bg-white text-stone-400 border border-stone-200",
+              )}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Dietary Filter Pills */}
+      {dietaryTags.length > 0 && (
+        <div className="mb-6 -mx-4 px-4">
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            <button
+              onClick={() => setActiveDietaryFilter(null)}
+              className={cn(
+                "px-4 py-2 rounded-full text-[10px] font-bold transition-all shrink-0 border",
+                activeDietaryFilter === null
+                  ? "bg-stone-900 text-white border-stone-900"
+                  : "bg-white text-stone-400 border-stone-200",
+              )}
+            >
+              All
+            </button>
+            {dietaryTags.map((tag) => (
+              <button
+                key={tag.id}
+                onClick={() =>
+                  setActiveDietaryFilter(
+                    activeDietaryFilter === tag.id ? null : tag.id,
+                  )
+                }
+                className={cn(
+                  "px-4 py-2 rounded-full text-[10px] font-bold transition-all shrink-0 border flex items-center gap-1",
+                  activeDietaryFilter === tag.id
+                    ? "bg-stone-900 text-white border-stone-900"
+                    : tag.isAllergen
+                      ? "bg-red-50 text-red-600 border-red-200"
+                      : "bg-white text-stone-400 border-stone-200",
+                )}
+              >
+                {tag.icon} {tag.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Grouped Menu */}
       <div className="space-y-8">
         {groupedItems.map((group) => (
@@ -954,7 +1108,7 @@ export default function GuestMenu({
                             {item.description}
                           </p>
                         )}
-                        <div className="flex items-center gap-2 pt-0.5">
+                        <div className="flex items-center gap-2 mt-2 flex-wrap">
                           {item.isVegetarian && (
                             <span className="inline-flex items-center gap-1 text-[8px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded-md">
                               <Leaf className="w-2.5 h-2.5" /> Veg
@@ -965,6 +1119,23 @@ export default function GuestMenu({
                               <Flame className="w-2.5 h-2.5" /> Spicy
                             </span>
                           )}
+                          {item.dietaryTagIds?.map((tagId) => {
+                            const tag = dietaryTags.find((t) => t.id === tagId);
+                            if (!tag) return null;
+                            return (
+                              <span
+                                key={tag.id}
+                                className={cn(
+                                  "inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full",
+                                  tag.isAllergen
+                                    ? "text-red-600 bg-red-50"
+                                    : "text-stone-500 bg-stone-50",
+                                )}
+                              >
+                                {tag.icon} {tag.name}
+                              </span>
+                            );
+                          })}
                           {item.estimatedPrepTime && (
                             <span className="inline-flex items-center gap-1 text-[8px] font-bold text-stone-400">
                               <Clock className="w-2.5 h-2.5" />{" "}
@@ -1026,7 +1197,9 @@ export default function GuestMenu({
       {groupedItems.length === 0 && !isLoading && (
         <div className="py-20 text-center">
           <Utensils className="w-10 h-10 text-stone-200 mx-auto mb-3" />
-          <p className="text-sm font-bold text-stone-300 uppercase tracking-wider">No items found</p>
+          <p className="text-sm font-bold text-stone-300 uppercase tracking-wider">
+            No items found
+          </p>
           <p className="text-xs text-stone-300 mt-1">
             Try a different search or category
           </p>

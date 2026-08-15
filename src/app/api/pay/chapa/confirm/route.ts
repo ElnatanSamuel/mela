@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { orders, transactions } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(req: Request) {
   try {
@@ -69,6 +70,15 @@ export async function POST(req: Request) {
     }
 
     console.log("[Chapa Confirm] Done — order", orderId, "paid via confirm");
+
+    await logAudit({
+      hotelId: order.hotelId,
+      userId: null,
+      action: 'CONFIRM_PAYMENT',
+      entityType: 'transaction',
+      entityId: orderId,
+      newData: { txRef, amount: order.totalAmount },
+    });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { menuItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
   req: Request,
@@ -43,6 +44,15 @@ export async function PATCH(
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
 
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'UPDATE_MENU_ITEM',
+    entityType: 'menu_item',
+    entityId: id,
+    newData: updatedItem,
+  });
+
   return NextResponse.json(updatedItem);
 }
 
@@ -73,6 +83,14 @@ export async function DELETE(
   if (!deletedItem) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'DELETE_MENU_ITEM',
+    entityType: 'menu_item',
+    entityId: id,
+  });
 
   return NextResponse.json({ success: true });
 }
