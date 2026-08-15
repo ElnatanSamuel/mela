@@ -17,6 +17,8 @@ import {
   ChevronRight,
   User,
   ChefHat,
+  CreditCard,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
@@ -24,9 +26,11 @@ import { supabase } from "@/lib/supabase";
 interface DashboardSidebarProps {
   role: string;
   email?: string;
+  isOnBranch?: boolean;
+  branchName?: string;
 }
 
-export default function DashboardSidebar({ role, email }: DashboardSidebarProps) {
+export default function DashboardSidebar({ role, email, isOnBranch, branchName }: DashboardSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [badges, setBadges] = useState<Record<string, number>>({});
@@ -34,10 +38,16 @@ export default function DashboardSidebar({ role, email }: DashboardSidebarProps)
   const isAdmin = role === "owner" || role === "manager";
 
   useEffect(() => {
-    fetch("/api/dashboard/badges")
-      .then((r) => r.json())
-      .then((d) => setBadges(d))
-      .catch(() => {});
+    const fetchBadges = () => {
+      fetch("/api/dashboard/badges")
+        .then((r) => r.json())
+        .then((d) => setBadges(d))
+        .catch(() => {});
+    };
+
+    fetchBadges();
+    const interval = setInterval(fetchBadges, 30_000); // every 30 seconds
+    return () => clearInterval(interval);
   }, []);
 
   const navigation = [
@@ -50,6 +60,8 @@ export default function DashboardSidebar({ role, email }: DashboardSidebarProps)
     { name: "Staff", href: "/dashboard/staff", icon: Users, show: isAdmin },
     { name: "Promos", href: "/dashboard/promos", icon: Tag, show: isAdmin },
     { name: "Complaints", href: "/dashboard/complaints", icon: AlertTriangle, show: isAdmin, badge: "complaints" },
+    { name: "Branches", href: "/dashboard/branches", icon: Building2, show: isAdmin },
+    { name: "Subscription", href: "/dashboard/subscription", icon: CreditCard, show: isAdmin },
     { name: "Settings", href: "/dashboard/settings", icon: Settings, show: isAdmin },
   ].filter((item) => item.show);
 
@@ -88,6 +100,27 @@ export default function DashboardSidebar({ role, email }: DashboardSidebarProps)
       </div>
 
       <div className="border-t border-border">
+        {isOnBranch && (
+          <div className="px-5 py-3 bg-blue-500/5 border-b border-blue-500/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 min-w-0">
+                <Building2 className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-blue-500 truncate">
+                  {branchName}
+                </span>
+              </div>
+              <button
+                onClick={async () => {
+                  await fetch("/api/branch/switch", { method: "DELETE" });
+                  window.location.href = "/dashboard";
+                }}
+                className="text-[9px] font-black uppercase tracking-widest text-blue-500 hover:text-blue-700 transition-colors shrink-0"
+              >
+                Back
+              </button>
+            </div>
+          </div>
+        )}
         <div className="px-5 py-4 bg-muted/50 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-[4px] bg-muted border border-border flex items-center justify-center">

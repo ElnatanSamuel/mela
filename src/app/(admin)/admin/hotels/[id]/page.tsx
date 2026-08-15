@@ -14,7 +14,6 @@ import {
   ExternalLink,
   ShieldCheck,
   Clock,
-  ChevronRight,
   Wallet,
   Globe,
   Building2,
@@ -37,7 +36,7 @@ export default async function HotelDetailsPage({
     .select()
     .from(hotels)
     .where(isUuid ? eq(hotels.id, hotelId) : eq(hotels.slug, hotelId));
-  
+
   if (!hotel) notFound();
 
   const staff = await db
@@ -73,30 +72,69 @@ export default async function HotelDetailsPage({
     .orderBy(desc(orders.createdAt))
     .limit(8);
 
+  const branches = await db
+    .select({
+      id: hotels.id,
+      name: hotels.name,
+      slug: hotels.slug,
+      location: hotels.location,
+      phone: hotels.phone,
+      subscriptionStatus: hotels.subscriptionStatus,
+      subscriptionExpiresAt: hotels.subscriptionExpiresAt,
+      createdAt: hotels.createdAt,
+    })
+    .from(hotels)
+    .where(eq(hotels.parentId, hotel.id))
+    .orderBy(desc(hotels.createdAt));
+
+  const branchAnalytics = await Promise.all(
+    branches.map(async (branch) => {
+      const [bOrderCount] = await db
+        .select({ value: count() })
+        .from(orders)
+        .where(eq(orders.hotelId, branch.id));
+      const [bRevenue] = await db
+        .select({ value: sum(orders.totalAmount) })
+        .from(orders)
+        .where(eq(orders.hotelId, branch.id));
+      const [bMenuCount] = await db
+        .select({ value: count() })
+        .from(menuItems)
+        .where(eq(menuItems.hotelId, branch.id));
+      const [bStaffCount] = await db
+        .select({ value: count() })
+        .from(hotelUsers)
+        .where(eq(hotelUsers.hotelId, branch.id));
+      return {
+        branchId: branch.id,
+        orderCount: bOrderCount?.value || 0,
+        revenue: Number(bRevenue?.value || 0),
+        menuItems: bMenuCount?.value || 0,
+        staffCount: bStaffCount?.value || 0,
+      };
+    })
+  );
+
   const stats = [
     {
       label: "Total Revenue",
       value: `ETB ${Number(totalRevenue?.value || 0).toLocaleString()}`,
       icon: Wallet,
-      trend: "+12.5%",
     },
     {
       label: "Total Orders",
       value: orderCount.value,
       icon: ShoppingBag,
-      trend: "Live",
     },
     {
       label: "Menu Items",
       value: menuCount.value,
       icon: Utensils,
-      trend: "Items",
     },
     {
       label: "Staff Members",
       value: staff.length,
       icon: Users,
-      trend: "Active",
     },
   ];
 
@@ -158,9 +196,7 @@ export default async function HotelDetailsPage({
                   Expires:{" "}
                   <span className="text-white">
                     {hotel.subscriptionExpiresAt
-                      ? new Date(
-                          hotel.subscriptionExpiresAt,
-                        ).toLocaleDateString()
+                      ? new Date(hotel.subscriptionExpiresAt).toLocaleDateString()
                       : "Lifetime Access"}
                   </span>
                 </p>
@@ -172,6 +208,12 @@ export default async function HotelDetailsPage({
                   <Phone className="w-4 h-4 text-white" />
                   {hotel.phone || "+251 900 000 000"}
                 </p>
+                {branches.length > 0 && (
+                  <p className="text-white text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-2.5">
+                    <Building2 className="w-4 h-4 text-white" />
+                    {branches.length} Branch{branches.length !== 1 ? "es" : ""}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -208,6 +250,86 @@ export default async function HotelDetailsPage({
             </div>
           ))}
         </div>
+
+        {branches.length > 0 && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-lg font-black text-foreground uppercase tracking-tight flex items-center gap-3">
+                <Building2 className="w-5 h-5 text-muted-foreground" />
+                Branches
+              </h2>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1">
+                {branches.length} location{branches.length !== 1 ? "s" : ""} — share menu &amp; subscription, separate orders &amp; staff
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {branches.map((branch) => {
+                const analytics = branchAnalytics.find((a) => a.branchId === branch.id);
+                return (
+                  <div
+                    key={branch.id}
+                    className="bg-card border border-border rounded-[6px] p-5 hover:border-muted-foreground/30 transition-all"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-sm font-black text-foreground uppercase tracking-tight">
+                          {branch.name}
+                        </h3>
+                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
+                          /{branch.slug}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border ${
+                          branch.subscriptionStatus === "active"
+                            ? "bg-green-50 text-green-600 border-green-200"
+                            : branch.subscriptionStatus === "trialing"
+                            ? "bg-blue-50 text-blue-600 border-blue-200"
+                            : "bg-red-50 text-red-600 border-red-200"
+                        }`}
+                      >
+                        {branch.subscriptionStatus}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-[9px] font-bold text-muted-foreground mb-4">
+                      {branch.location && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-2.5 h-2.5" /> {branch.location}
+                        </span>
+                      )}
+                      {branch.phone && (
+                        <span className="flex items-center gap-1">
+                          <Phone className="w-2.5 h-2.5" /> {branch.phone}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-muted rounded-[4px] p-3">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Orders</p>
+                        <p className="text-sm font-black text-foreground mt-0.5">{analytics?.orderCount || 0}</p>
+                      </div>
+                      <div className="bg-muted rounded-[4px] p-3">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Revenue</p>
+                        <p className="text-sm font-black text-foreground mt-0.5">ETB {(analytics?.revenue || 0).toLocaleString()}</p>
+                      </div>
+                      <div className="bg-muted rounded-[4px] p-3">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Menu</p>
+                        <p className="text-sm font-black text-foreground mt-0.5">{analytics?.menuItems || 0} items</p>
+                      </div>
+                      <div className="bg-muted rounded-[4px] p-3">
+                        <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Staff</p>
+                        <p className="text-sm font-black text-foreground mt-0.5">{analytics?.staffCount || 0}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-6">
@@ -331,7 +453,7 @@ export default async function HotelDetailsPage({
                       Status
                     </p>
                     <span className="px-2 py-0.5 bg-green-50 text-green-600 text-[8px] font-black uppercase tracking-widest border border-green-100 rounded-full">
-                      Active
+                      {hotel.subscriptionStatus}
                     </span>
                   </div>
                   <div>

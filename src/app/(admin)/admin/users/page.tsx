@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
 import { hotelUsers, hotels } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, isNull } from "drizzle-orm";
 import { Users, Shield, ChefHat, Building2, UserCheck } from "lucide-react";
 import { UserRowActions } from "@/components/admin/UserActions";
 import { AddStaffButton } from "@/components/admin/AddStaffButton";
@@ -22,7 +22,7 @@ export default async function StaffManagementPage() {
     .leftJoin(hotels, eq(hotels.id, hotelUsers.hotelId))
     .orderBy(desc(hotelUsers.createdAt));
 
-  const hotelsList = await db.select({ id: hotels.id, name: hotels.name }).from(hotels);
+  const hotelsList = await db.select({ id: hotels.id, name: hotels.name }).from(hotels).where(isNull(hotels.parentId));
 
   const roleIcon: Record<string, React.ReactNode> = {
     platform_admin: <Shield className="w-3.5 h-3.5" />,

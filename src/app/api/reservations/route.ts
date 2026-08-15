@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { reservations, tables } from "@/db/schema";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET(req: Request) {
   const roleInfo = await getUserRole();
@@ -72,6 +73,15 @@ export async function POST(req: Request) {
     endTime: new Date(endTime),
     notes: notes || null,
   }).returning();
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'CREATE_RESERVATION',
+    entityType: 'reservation',
+    entityId: reservation.id,
+    newData: reservation,
+  });
 
   return NextResponse.json(reservation);
 }

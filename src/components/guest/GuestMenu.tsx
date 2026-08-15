@@ -53,6 +53,16 @@ interface MenuItem {
   hasModifiers: boolean;
   categoryId: string;
   estimatedPrepTime: number | null;
+  dietaryTagIds?: string[];
+}
+
+interface DietaryTag {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  color: string | null;
+  isAllergen: boolean;
 }
 
 interface Category {
@@ -107,6 +117,8 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
   const [complaintMessage, setComplaintMessage] = useState("");
   const [currentOrderTotal, setCurrentOrderTotal] = useState<string | null>(null);
   const [currentOrderPaymentType, setCurrentOrderPaymentType] = useState<string | null>(null);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [activeDietaryFilter, setActiveDietaryFilter] = useState<string | null>(null);
 
   const fasting = useMemo(() => getFastingState(), []);
 
@@ -130,6 +142,15 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
     queryKey: ["guest-combos", hotelId],
     queryFn: async () => {
       const res = await fetch(`/api/combos?hotelId=${hotelId}`);
+      return res.json();
+    },
+  });
+
+  const { data: dietaryTags = [] } = useQuery<DietaryTag[]>({
+    queryKey: ["guest-dietary-tags", hotelId],
+    queryFn: async () => {
+      const res = await fetch(`/api/dietary-tags?hotelId=${hotelId}`);
+      if (!res.ok) return [];
       return res.json();
     },
   });
@@ -173,16 +194,48 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
 
   const placeOrderMutation = useMutation({
     mutationFn: async (paymentMethod: "digital" | "cash") => {
+      const orderPayload = {
+        hotelId, tableId, cartItems: cart, orderType: paymentMethod,
+        promoCodeId: appliedPromo?.promoCode?.id || null,
+        discountAmount: appliedPromo?.discount?.toFixed(2) || "0",
+        tipAmount: (selectedTip > 0 ? selectedTip : 0).toFixed(2),
+        customerPhone: customerPhone || undefined,
+      };
+
+      // Offline: queue order for later sync
+      if (!navigator.onLine) {
+        const db = await new Promise<IDBDatabase>((resolve) => {
+          const request = indexedDB.open("mela-offline", 1);
+          request.onupgradeneeded = (e) => {
+            const db = (e.target as IDBOpenDBRequest).result;
+            if (!db.objectStoreNames.contains("pendingOrders")) {
+              db.createObjectStore("pendingOrders", { keyPath: "id", autoIncrement: true });
+            }
+          };
+          request.onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result);
+        });
+        const tx = db.transaction("pendingOrders", "readwrite");
+        tx.objectStore("pendingOrders").add({
+          ...orderPayload,
+          offlineQueuedAt: new Date().toISOString(),
+          cartSnapshot: JSON.parse(JSON.stringify(cart)),
+        });
+
+        // Notify service worker to sync when online
+        navigator.serviceWorker?.controller?.postMessage({ type: "SYNC_ORDERS" });
+
+        return {
+          id: `offline-${Date.now()}`,
+          status: "pending",
+          totalAmount: cartSubtotal.toFixed(2),
+          offline: true,
+        };
+      }
+
       const res = await fetch("/api/guest/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          hotelId, tableId, cartItems: cart, orderType: paymentMethod,
-          promoCodeId: appliedPromo?.promoCode?.id || null,
-          discountAmount: appliedPromo?.discount?.toFixed(2) || "0",
-          tipAmount: (selectedTip > 0 ? selectedTip : 0).toFixed(2),
-          customerPhone: customerPhone || undefined,
-        }),
+        body: JSON.stringify(orderPayload),
       });
       if (!res.ok) throw new Error("Failed to place order");
       return res.json();
@@ -190,6 +243,21 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
     onSuccess: async (data, paymentMethod) => {
       setCurrentOrderTotal(data.totalAmount);
       setCurrentOrderPaymentType(paymentMethod);
+
+      // Offline order — show pending state
+      if (data.offline) {
+        setActiveOrderId(data.id);
+        setOrderStatus("pending");
+        setCart({});
+        setAppliedPromo(null);
+        setPromoCodeInput("");
+        setSelectedTip(0);
+        setCustomTipAmount("");
+        setCustomerPhone("");
+        setIsCheckoutOpen(false);
+        return;
+      }
+
       if (paymentMethod === "digital") {
         try {
           const txRef = `mela-${data.id}-${Date.now()}`;
@@ -233,6 +301,31 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
       return res.json();
     },
     onSuccess: () => { setShowComplaintModal(false); setComplaintMessage(""); },
+  });
+
+  const cancelOrderMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeOrderId) throw new Error("No order to cancel");
+      const res = await fetch(`/api/guest/orders/${activeOrderId}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hotelId }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to cancel order");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      setActiveOrderId(null);
+      setOrderStatus("pending");
+      setShowCancelConfirm(false);
+    },
+    onError: (error: Error) => {
+      alert(error.message);
+      setShowCancelConfirm(false);
+    },
   });
 
   const payNowMutation = useMutation({
@@ -302,7 +395,8 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
 
   const filteredItems = sortedItems.filter(
     (item) => item.name.toLowerCase().includes(search.toLowerCase()) || (item.nameAm && item.nameAm.toLowerCase().includes(search.toLowerCase())),
-  ).filter((item) => activeCategory === "all" || item.categoryId === activeCategory);
+  ).filter((item) => activeCategory === "all" || item.categoryId === activeCategory)
+   .filter((item) => !activeDietaryFilter || (item.dietaryTagIds && item.dietaryTagIds.includes(activeDietaryFilter)));
 
   const groupedItems = categories
     .map((cat) => ({ ...cat, items: filteredItems.filter((item) => item.categoryId === cat.id) }))
@@ -363,6 +457,11 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
           <button onClick={() => setActiveOrderId(null)} className="w-full bg-stone-900 text-white py-4 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform">
             Order Again
           </button>
+          {orderStatus === "pending" && (
+            <button onClick={() => setShowCancelConfirm(true)} className="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform mt-2">
+              Cancel Order
+            </button>
+          )}
           <button onClick={() => setShowComplaintModal(true)} className="w-full text-stone-400 py-3 text-xs font-bold uppercase tracking-widest mt-2">
             Report an Issue
           </button>
@@ -378,6 +477,23 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
                   </button>
                   <button onClick={() => { setShowComplaintModal(false); setComplaintMessage(""); }} className="flex-1 py-3 border border-stone-200 text-stone-400 text-xs font-bold uppercase tracking-widest rounded-xl">
                     Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showCancelConfirm && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowCancelConfirm(false)}>
+              <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                <h3 className="text-lg font-black uppercase tracking-tight text-stone-900 mb-2">Cancel Order?</h3>
+                <p className="text-sm text-stone-400 mb-6">Are you sure you want to cancel this order? This cannot be undone.</p>
+                <div className="flex gap-3">
+                  <button onClick={() => cancelOrderMutation.mutate()} disabled={cancelOrderMutation.isPending} className="flex-1 py-3 bg-red-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-red-600 transition-all disabled:opacity-50">
+                    {cancelOrderMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Yes, Cancel"}
+                  </button>
+                  <button onClick={() => setShowCancelConfirm(false)} className="flex-1 py-3 border border-stone-200 text-stone-400 text-xs font-bold uppercase tracking-widest rounded-xl">
+                    Keep Order
                   </button>
                 </div>
               </div>
@@ -492,6 +608,41 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
         </div>
       </div>
 
+      {/* Dietary Filter Pills */}
+      {dietaryTags.length > 0 && (
+        <div className="mb-6 -mx-4 px-4">
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            <button
+              onClick={() => setActiveDietaryFilter(null)}
+              className={cn(
+                "px-4 py-2 rounded-full text-[10px] font-bold transition-all shrink-0 border",
+                activeDietaryFilter === null
+                  ? "bg-stone-900 text-white border-stone-900"
+                  : "bg-white text-stone-400 border-stone-200"
+              )}
+            >
+              All
+            </button>
+            {dietaryTags.map((tag) => (
+              <button
+                key={tag.id}
+                onClick={() => setActiveDietaryFilter(activeDietaryFilter === tag.id ? null : tag.id)}
+                className={cn(
+                  "px-4 py-2 rounded-full text-[10px] font-bold transition-all shrink-0 border flex items-center gap-1",
+                  activeDietaryFilter === tag.id
+                    ? "bg-stone-900 text-white border-stone-900"
+                    : tag.isAllergen
+                      ? "bg-red-50 text-red-600 border-red-200"
+                      : "bg-white text-stone-400 border-stone-200"
+                )}
+              >
+                {tag.icon} {tag.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Grouped Menu */}
       <div className="space-y-10">
         {groupedItems.map((group) => (
@@ -546,7 +697,7 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
                         {item.description && (
                           <p className="text-xs text-stone-400 mt-1.5 line-clamp-2 leading-relaxed">{item.description}</p>
                         )}
-                        <div className="flex items-center gap-2 mt-2">
+                        <div className="flex items-center gap-2 mt-2 flex-wrap">
                           {item.isVegetarian && (
                             <span className="inline-flex items-center gap-1 text-[9px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
                               <Leaf className="w-2.5 h-2.5" /> Veg
@@ -557,6 +708,21 @@ export default function GuestMenu({ hotelId, tableId, hotelName }: GuestMenuProp
                               <Flame className="w-2.5 h-2.5" /> Spicy
                             </span>
                           )}
+                          {item.dietaryTagIds?.map((tagId) => {
+                            const tag = dietaryTags.find((t) => t.id === tagId);
+                            if (!tag) return null;
+                            return (
+                              <span
+                                key={tag.id}
+                                className={cn(
+                                  "inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full",
+                                  tag.isAllergen ? "text-red-600 bg-red-50" : "text-stone-500 bg-stone-50"
+                                )}
+                              >
+                                {tag.icon} {tag.name}
+                              </span>
+                            );
+                          })}
                           {item.estimatedPrepTime && (
                             <span className="inline-flex items-center gap-1 text-[9px] font-bold text-stone-400">
                               <Clock className="w-2.5 h-2.5" /> {item.estimatedPrepTime}m

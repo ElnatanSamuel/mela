@@ -12,6 +12,8 @@ export async function GET() {
     .select({
       id: tables.id,
       tableNumber: tables.tableNumber,
+      capacity: tables.capacity,
+      status: tables.status,
       hotelSlug: hotels.slug,
     })
     .from(tables)

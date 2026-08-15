@@ -1,11 +1,21 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { hotels, hotelUsers } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { hotels, hotelUsers, dietaryTags, systemSettings } from "@/db/schema";
+import { desc, eq, isNull } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 
+const DEFAULT_DIETARY_TAGS = [
+  { name: "Vegetarian", slug: "vegetarian", icon: "🌱", color: "green", isAllergen: false },
+  { name: "Vegan", slug: "vegan", icon: "🍃", color: "green", isAllergen: false },
+  { name: "Spicy", slug: "spicy", icon: "🌶️", color: "red", isAllergen: false },
+  { name: "Gluten-Free", slug: "gluten-free", icon: "🌾", color: "amber", isAllergen: true },
+  { name: "Halal", slug: "halal", icon: "🥩", color: "blue", isAllergen: false },
+  { name: "Nut-Free", slug: "nut-free", icon: "🥜", color: "amber", isAllergen: true },
+  { name: "Dairy-Free", slug: "dairy-free", icon: "🧈", color: "amber", isAllergen: true },
+];
+
 export async function GET() {
-  const allHotels = await db.select().from(hotels).orderBy(desc(hotels.createdAt));
+  const allHotels = await db.select().from(hotels).where(isNull(hotels.parentId)).orderBy(desc(hotels.createdAt));
   return NextResponse.json(allHotels);
 }
 
@@ -22,12 +32,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "A hotel with this slug already exists" }, { status: 409 });
     }
 
+    const [settings] = await db.select().from(systemSettings).limit(1);
+    const trialDays = settings?.trialDays || 14;
+    const trialStart = new Date();
+    const trialEnd = new Date();
+    trialEnd.setDate(trialEnd.getDate() + trialDays);
+
     const [hotel] = await db.insert(hotels).values({
       name,
       slug,
       location,
       phone,
       logoUrl,
+      subscriptionStatus: "trialing",
+      trialStartedAt: trialStart,
+      subscriptionExpiresAt: trialEnd,
+      currentPeriodStart: trialStart,
+      currentPeriodEnd: trialEnd,
     }).returning();
 
     await db.insert(hotelUsers).values({
@@ -36,6 +57,14 @@ export async function POST(req: Request) {
       name: fullName || null,
       role: "owner",
     });
+
+    await db.insert(dietaryTags).values(
+      DEFAULT_DIETARY_TAGS.map((tag, i) => ({
+        ...tag,
+        hotelId: hotel.id,
+        sortOrder: i,
+      }))
+    );
 
     return NextResponse.json(hotel);
   } catch (err: any) {

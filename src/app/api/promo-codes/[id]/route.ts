@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { promoCodes } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
   req: Request,
@@ -34,6 +35,15 @@ export async function PATCH(
     return NextResponse.json({ error: "Promo code not found" }, { status: 404 });
   }
 
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'UPDATE_PROMO_CODE',
+    entityType: 'promo_code',
+    entityId: id,
+    newData: updated,
+  });
+
   return NextResponse.json(updated);
 }
 
@@ -54,6 +64,14 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: "Promo code not found" }, { status: 404 });
   }
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'DELETE_PROMO_CODE',
+    entityType: 'promo_code',
+    entityId: id,
+  });
 
   return NextResponse.json({ success: true });
 }

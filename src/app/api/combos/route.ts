@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { combos, comboItems, menuItems } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -82,6 +83,15 @@ export async function POST(req: Request) {
       quantity: quantities?.[idx] || 1,
     })),
   );
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'CREATE_COMBO',
+    entityType: 'combo',
+    entityId: combo.id,
+    newData: combo,
+  });
 
   return NextResponse.json(combo);
 }

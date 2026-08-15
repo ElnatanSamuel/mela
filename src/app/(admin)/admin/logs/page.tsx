@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
 import { auditLogs, hotels } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, isNull } from "drizzle-orm";
 import { AuditLogList } from "@/components/admin/AuditLogList";
 
 export default async function AuditLogsPage() {
@@ -24,7 +24,7 @@ export default async function AuditLogsPage() {
     .orderBy(desc(auditLogs.createdAt))
     .limit(50);
 
-  const allHotels = await db.select().from(hotels);
+  const allHotels = await db.select().from(hotels).where(isNull(hotels.parentId));
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">

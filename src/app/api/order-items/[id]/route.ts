@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { orderItems } from "@/db/schema";
+import { orderItems, orders } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { deductInventory, restoreInventory } from "@/lib/inventory";
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   pending: ["preparing", "cancelled"],
@@ -78,6 +79,45 @@ export async function PATCH(
 
   if (!updated) {
     return NextResponse.json({ error: "Item was already updated" }, { status: 409 });
+  }
+
+  // Auto-deduct inventory when kitchen starts preparing
+  if (status === "preparing") {
+    const [order] = await db
+      .select({ hotelId: orders.hotelId, id: orders.id })
+      .from(orders)
+      .where(eq(orders.id, updated.orderId))
+      .limit(1);
+
+    if (order) {
+      const result = await deductInventory({
+        hotelId: order.hotelId,
+        menuItemId: updated.menuItemId,
+        quantity: updated.quantity,
+        orderId: order.id,
+      });
+      if (!result.success) {
+        console.warn("[inventory] Deduction issues:", result.errors);
+      }
+    }
+  }
+
+  // Restore inventory when item is cancelled
+  if (status === "cancelled" && current.status !== "cancelled") {
+    const [order] = await db
+      .select({ hotelId: orders.hotelId, id: orders.id })
+      .from(orders)
+      .where(eq(orders.id, updated.orderId))
+      .limit(1);
+
+    if (order) {
+      await restoreInventory({
+        hotelId: order.hotelId,
+        menuItemId: updated.menuItemId,
+        quantity: updated.quantity,
+        orderId: order.id,
+      });
+    }
   }
 
   return NextResponse.json(updated);

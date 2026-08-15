@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { tableSections } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   const roleInfo = await getUserRole();
@@ -35,6 +36,15 @@ export async function POST(req: Request) {
     name,
     priority: priority || 0,
   }).returning();
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'CREATE_TABLE_SECTION',
+    entityType: 'table_section',
+    entityId: section.id,
+    newData: section,
+  });
 
   return NextResponse.json(section);
 }

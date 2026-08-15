@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { complaints } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole, getSession } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
   request: Request,
@@ -60,6 +61,15 @@ export async function PATCH(
     if (data.length === 0) {
       return NextResponse.json({ error: "Complaint not found" }, { status: 404 });
     }
+
+    await logAudit({
+      hotelId: role.hotelId,
+      userId: user.id,
+      action: 'RESPOND_COMPLAINT',
+      entityType: 'complaint',
+      entityId: id,
+      newData: updates,
+    });
 
     return NextResponse.json(data[0]);
   } catch (error) {

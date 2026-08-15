@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { receiptSettings, hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -64,6 +65,15 @@ export async function POST(req: Request) {
       .values({ ...body, hotelId: roleInfo.hotelId })
       .returning();
   }
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'UPDATE_RECEIPT_SETTINGS',
+    entityType: 'receipt_settings',
+    entityId: result.id,
+    newData: result,
+  });
 
   return NextResponse.json(result);
 }

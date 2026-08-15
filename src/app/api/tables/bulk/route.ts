@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { tables } from "@/db/schema";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(req: Request) {
   const roleInfo = await getUserRole();
@@ -23,6 +24,14 @@ export async function POST(req: Request) {
   }));
 
   const created = await db.insert(tables).values(values).returning();
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'CREATE_TABLES',
+    entityType: 'table',
+    newData: { count: created.length },
+  });
 
   return NextResponse.json({ count: created.length, tables: created });
 }

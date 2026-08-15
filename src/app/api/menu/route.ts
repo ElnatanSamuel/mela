@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { menuItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -46,6 +47,15 @@ export async function POST(req: Request) {
     ...body,
     hotelId: roleInfo.hotelId,
   }).returning();
+
+  await logAudit({
+    hotelId: roleInfo.hotelId!,
+    userId: roleInfo.userId,
+    action: 'CREATE_MENU_ITEM',
+    entityType: 'menu_item',
+    entityId: newItem.id,
+    newData: newItem,
+  });
 
   return NextResponse.json(newItem);
 }

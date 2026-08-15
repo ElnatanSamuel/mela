@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { promoCodes } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   const roleInfo = await getUserRole();
@@ -49,6 +50,15 @@ export async function POST(req: Request) {
     validFrom: validFrom ? new Date(validFrom) : new Date(),
     validUntil: validUntil ? new Date(validUntil) : null,
   }).returning();
+
+  await logAudit({
+    hotelId: roleInfo.hotelId,
+    userId: roleInfo.userId,
+    action: 'CREATE_PROMO_CODE',
+    entityType: 'promo_code',
+    entityId: newCode.id,
+    newData: newCode,
+  });
 
   return NextResponse.json(newCode);
 }

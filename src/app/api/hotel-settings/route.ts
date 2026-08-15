@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 // GET — Get hotel settings
 export async function GET() {
@@ -48,6 +49,15 @@ export async function POST(req: Request) {
       .set({ settings: merged, updatedAt: new Date() })
       .where(eq(hotels.id, roleInfo.hotelId))
       .returning();
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: roleInfo.userId,
+      action: 'UPDATE_HOTEL_SETTINGS',
+      entityType: 'hotel',
+      entityId: roleInfo.hotelId,
+      newData: newSettings,
+    });
 
     return NextResponse.json(updated.settings);
   } catch (error) {

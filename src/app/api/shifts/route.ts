@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { shifts, orders } from "@/db/schema";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   const roleInfo = await getUserRole();
@@ -33,6 +34,15 @@ export async function POST(req: Request) {
       openedBy: roleInfo.userId || null,
       cashAtOpen: cashAtOpen || "0",
     }).returning();
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: roleInfo.userId,
+      action: 'OPEN_SHIFT',
+      entityType: 'shift',
+      entityId: shift.id,
+      newData: shift,
+    });
 
     return NextResponse.json(shift);
   }
@@ -68,6 +78,15 @@ export async function POST(req: Request) {
       })
       .where(eq(shifts.id, activeShift[0].id))
       .returning();
+
+    await logAudit({
+      hotelId: roleInfo.hotelId,
+      userId: roleInfo.userId,
+      action: 'CLOSE_SHIFT',
+      entityType: 'shift',
+      entityId: closed.id,
+      newData: closed,
+    });
 
     return NextResponse.json(closed);
   }

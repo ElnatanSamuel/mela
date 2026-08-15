@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { serviceRequests } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
   req: Request,
@@ -29,6 +30,15 @@ export async function PATCH(
   if (!updated) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+
+  await logAudit({
+    hotelId: roleInfo.hotelId!,
+    userId: roleInfo.userId,
+    action: 'UPDATE_SERVICE_REQUEST',
+    entityType: 'service_request',
+    entityId: id,
+    newData: { status },
+  });
 
   return NextResponse.json(updated);
 }

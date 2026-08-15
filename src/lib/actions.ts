@@ -4,36 +4,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { hotelUsers, hotels, auditLogs, systemSettings } from "@/db/schema";
+import { hotelUsers, hotels, systemSettings } from "@/db/schema";
 import { getSession } from "./auth-utils";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { supabaseAdmin } from "./supabase-admin";
-
-// --- Audit Logging Helper ---
-async function logAction(
-    hotelId: string, 
-    userId: string | null, 
-    action: string, 
-    entityType: string, 
-    entityId: string, 
-    oldData: any = null, 
-    newData: any = null
-) {
-    try {
-        await db.insert(auditLogs).values({
-            hotelId,
-            userId,
-            action,
-            entityType,
-            entityId,
-            oldData,
-            newData
-        });
-    } catch (e) {
-        console.error("Audit Logging Failed:", e);
-    }
-}
+import { logAudit } from "./audit";
 
 // --- Storage Utilities ---
 async function uploadToStorage(file: File, path: string) {
@@ -155,16 +131,14 @@ export async function createHotel(formData: FormData) {
         settings: { vatRate, serviceChargeRate }
     }).returning();
 
-    // Log the action
-    await logAction(
-        newHotel.id,
-        null, // Could be current admin session
-        'ONBOARD_HOTEL',
-        'hotel',
-        newHotel.id,
-        null,
-        newHotel
-    );
+    await logAudit({
+        hotelId: newHotel.id,
+        userId: null,
+        action: 'ONBOARD_HOTEL',
+        entityType: 'hotel',
+        entityId: newHotel.id,
+        newData: newHotel,
+    });
 
     // 3. Create the Owner
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -241,16 +215,15 @@ export async function updateHotel(id: string, formData: FormData) {
 
     const [hotel] = await db.select().from(hotels).where(eq(hotels.id, id));
 
-    // Log the action
-    await logAction(
-        id,
-        null,
-        'UPDATE_HOTEL_CONFIG',
-        'hotel',
-        id,
-        hotel,
-        updatedHotel
-    );
+    await logAudit({
+        hotelId: id,
+        userId: null,
+        action: 'UPDATE_HOTEL_CONFIG',
+        entityType: 'hotel',
+        entityId: id,
+        oldData: hotel,
+        newData: updatedHotel,
+    });
 
     revalidatePath('/admin/hotels');
     revalidatePath(`/admin/hotels/${id}`);
@@ -261,7 +234,13 @@ export async function updateHotel(id: string, formData: FormData) {
 export async function deleteHotel(id: string) {
     await db.delete(hotels).where(eq(hotels.id, id));
 
-    await logAction(id, null, 'DECOMMISSION_HOTEL', 'hotel', id, null, null);
+    await logAudit({
+        hotelId: id,
+        userId: null,
+        action: 'DECOMMISSION_HOTEL',
+        entityType: 'hotel',
+        entityId: id,
+    });
 
     revalidatePath('/admin/hotels');
     revalidatePath('/admin');
@@ -318,7 +297,14 @@ export async function createStaff(formData: FormData) {
         -------------------------------------------
     `);
 
-    await logAction(hotelId!, null, 'CREATE_STAFF', 'user', authData.user!.id, null, newStaff);
+    await logAudit({
+        hotelId: hotelId!,
+        userId: null,
+        action: 'CREATE_STAFF',
+        entityType: 'user',
+        entityId: authData.user!.id,
+        newData: newStaff,
+    });
 
     revalidatePath('/admin/hotels/[id]', 'page');
     revalidatePath('/admin');
@@ -337,7 +323,14 @@ export async function createSubscriptionPlan(formData: FormData) {
         features: JSON.parse(formData.get('features') as string || '[]'),
     }).returning();
 
-    await logAction('PLATFORM', null, 'CREATE_PLAN', 'subscription_plan', newPlan.id, null, newPlan);
+    await logAudit({
+        hotelId: 'PLATFORM',
+        userId: null,
+        action: 'CREATE_PLAN',
+        entityType: 'subscription_plan',
+        entityId: newPlan.id,
+        newData: newPlan,
+    });
 
     revalidatePath('/admin/subscriptions');
     return;
@@ -366,7 +359,13 @@ export async function manageHotelSubscription(hotelId: string, action: 'restart'
         await db.update(hotels).set({ 
             subscriptionExpiresAt: new Date() 
         }).where(eq(hotels.id, hotelId));
-        await logAction(hotelId, null, 'TERMINATE_SUBSCRIPTION', 'hotel', hotelId, null, null);
+        await logAudit({
+            hotelId,
+            userId: null,
+            action: 'TERMINATE_SUBSCRIPTION',
+            entityType: 'hotel',
+            entityId: hotelId,
+        });
     } else if (action === 'restart') {
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 30);
@@ -375,7 +374,14 @@ export async function manageHotelSubscription(hotelId: string, action: 'restart'
             subscriptionPlan: 'Standard' 
         }).where(eq(hotels.id, hotelId));
 
-        await logAction(hotelId, null, 'RESTART_SUBSCRIPTION', 'hotel', hotelId, null, { expiresAt });
+        await logAudit({
+            hotelId,
+            userId: null,
+            action: 'RESTART_SUBSCRIPTION',
+            entityType: 'hotel',
+            entityId: hotelId,
+            newData: { expiresAt },
+        });
     } else if (action === 'update_plan') {
         updateData.subscriptionPlanId = data.planId;
         updateData.subscriptionPlan = data.planName;
@@ -418,7 +424,15 @@ export async function updateSystemSettings(formData: FormData) {
         .where(eq(systemSettings.id, oldSettings.id))
         .returning();
 
-    await logAction('PLATFORM', null, 'SAVE_SYSTEM_SETTINGS', 'system_settings', newSettings.id, oldSettings, newSettings);
+    await logAudit({
+        hotelId: 'PLATFORM',
+        userId: null,
+        action: 'SAVE_SYSTEM_SETTINGS',
+        entityType: 'system_settings',
+        entityId: newSettings.id,
+        oldData: oldSettings,
+        newData: newSettings,
+    });
 
     revalidatePath('/admin/settings');
     return;
@@ -440,7 +454,14 @@ export async function sendBroadcast(formData: FormData) {
         isActive: true,
     }).returning();
 
-    await logAction('PLATFORM', null, 'SEND_BROADCAST', 'broadcast_notifications', newBroadcast.id, null, newBroadcast);
+    await logAudit({
+        hotelId: 'PLATFORM',
+        userId: null,
+        action: 'SEND_BROADCAST',
+        entityType: 'broadcast_notifications',
+        entityId: newBroadcast.id,
+        newData: newBroadcast,
+    });
 
     revalidatePath('/admin/notifications');
     return;
@@ -454,7 +475,15 @@ export async function toggleBroadcast(id: string, isActive: boolean) {
         .where(eq(broadcastNotifications.id, id))
         .returning();
 
-    await logAction('PLATFORM', null, 'TOGGLE_BROADCAST', 'broadcast_notifications', id, { isActive: !isActive }, { isActive });
+    await logAudit({
+        hotelId: 'PLATFORM',
+        userId: null,
+        action: 'TOGGLE_BROADCAST',
+        entityType: 'broadcast_notifications',
+        entityId: id,
+        oldData: { isActive: !isActive },
+        newData: { isActive },
+    });
 
     revalidatePath('/admin/notifications');
     return;

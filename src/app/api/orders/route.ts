@@ -79,14 +79,21 @@ export async function GET(req: Request) {
     }
   }
 
+  const cutoff24h = new Date();
+  cutoff24h.setHours(cutoff24h.getHours() - 24);
+
   const whereClause = tableIds
     ? and(
         eq(orders.hotelId, hotelId),
+        eq(orders.isArchived, false),
+        sql`${orders.createdAt} > ${cutoff24h}`,
         sql`${orders.tableId} IN ${tableIds}`,
         activeOnly ? sql`${orders.status} IN ('pending', 'confirmed', 'preparing', 'served')` : undefined
       )
     : and(
         eq(orders.hotelId, hotelId),
+        eq(orders.isArchived, false),
+        sql`${orders.createdAt} > ${cutoff24h}`,
         activeOnly ? sql`${orders.status} IN ('pending', 'confirmed', 'preparing', 'served')` : undefined
       );
 

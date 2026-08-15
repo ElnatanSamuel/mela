@@ -310,6 +310,27 @@ export default function LiveOrderBoard({
                       )}
                     </button>
                   )}
+                  {role !== "waiter" && order.status === "pending" && (
+                    <button
+                      onClick={() =>
+                        updateStatusMutation.mutate({
+                          id: order.id,
+                          status: "cancelled",
+                        })
+                      }
+                      disabled={isUpdating}
+                      className="w-full bg-red-50 text-red-600 border border-red-200 font-black py-2.5 rounded-[6px] hover:bg-red-100 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest disabled:opacity-50"
+                    >
+                      {isUpdating ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <X className="w-3.5 h-3.5" />
+                          Cancel Order
+                        </>
+                      )}
+                    </button>
+                  )}
                   {role !== "waiter" && !nextStatus && !needsPayment && (
                     <div className="flex items-center justify-center gap-2 text-green-600 text-[10px] font-black uppercase tracking-widest py-3 bg-green-50 rounded-xl border border-green-100">
                       <CheckCircle2 className="w-4 h-4" />
