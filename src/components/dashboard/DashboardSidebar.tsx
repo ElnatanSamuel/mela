@@ -89,7 +89,6 @@ export default function DashboardSidebar({
       show: isAdmin,
     },
     { name: "Staff", href: "/dashboard/staff", icon: Users, show: isAdmin },
-    { name: "Loyalty", href: "/dashboard/loyalty", icon: Star, show: isAdmin },
     { name: "Promos", href: "/dashboard/promos", icon: Tag, show: isAdmin },
     {
       name: "Complaints",

@@ -56,11 +56,12 @@ export async function middleware(request: NextRequest) {
 
   const isClock = request.nextUrl.pathname.startsWith("/auth/clock");
   const isKitchen = request.nextUrl.pathname.startsWith("/kitchen");
-  const isWaiter = request.nextUrl.pathname.startsWith("/waiter");
-  const isPayment = request.nextUrl.pathname.startsWith("/payment");
+  const isSubscriptionPage = request.nextUrl.pathname.startsWith(
+    "/dashboard/subscription",
+  );
+  const isAuth = request.nextUrl.pathname.startsWith("/auth");
 
-  // 0. Always allow public pages (no auth needed)
-  if (isClock || isKitchen || isWaiter || isPayment) return response;
+  if (isClock || isKitchen || isSubscriptionPage || isAuth) return response;
 
   const {
     data: { user },
