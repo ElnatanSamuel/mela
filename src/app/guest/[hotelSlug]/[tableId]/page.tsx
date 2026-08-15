@@ -97,7 +97,7 @@ export default async function GuestPage({ params }: GuestPageProps) {
 
       {/* Menu Content */}
       <main className="max-w-2xl mx-auto px-4">
-        <GuestMenu hotelId={hotel.id} tableId={displayTable.id} hotelName={hotel.name} hotelSlug={hotelSlug} vatRate={settings?.vatRate || 0.15} serviceChargeRate={settings?.serviceChargeRate || 0.10} />
+        <GuestMenu hotelId={hotel.id} tableId={displayTable.id} hotelName={hotel.name} />
       </main>
 
       {/* Footer */}
