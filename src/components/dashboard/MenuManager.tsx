@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency, cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import {
@@ -112,12 +113,13 @@ export default function MenuManager() {
   const { data: authInfo, isLoading: authLoading } = useQuery({
     queryKey: ["auth-me"],
     queryFn: async () => {
-      const res = await fetch("/api/auth/debug");
+      const res = await fetch("/api/auth/me");
+      if (!res.ok) return null;
       return res.json();
     },
   });
 
-  const userRole = authInfo?.role?.role || "waiter";
+  const userRole = authInfo?.role || "waiter";
   const isManager = ["owner", "manager", "platform_admin"].includes(userRole);
 
   // Form State
@@ -144,22 +146,16 @@ export default function MenuManager() {
 
     try {
       setIsUploading(true);
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `menu-items/${fileName}`;
-
-      const { data, error } = await supabase.storage
-        .from("menu-images")
-        .upload(filePath, file);
-      if (error) throw error;
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("menu-images").getPublicUrl(filePath);
-      setFormData((prev) => ({ ...prev, imageUrl: publicUrl }));
-    } catch (err) {
+      const uploadForm = new FormData();
+      uploadForm.append("file", file);
+      uploadForm.append("path", "menu");
+      const res = await fetch("/api/upload", { method: "POST", body: uploadForm });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      setFormData((prev) => ({ ...prev, imageUrl: data.url }));
+    } catch (err: any) {
       console.error("Upload error:", err);
-      addToast("Upload failed. Make sure 'menu-images' bucket exists and is public.", "error");
+      addToast(err.message || "Upload failed.", "error");
     } finally {
       setIsUploading(false);
     }
@@ -237,7 +233,7 @@ export default function MenuManager() {
 
   const { data: versions = [] } = useQuery<MenuVersion[]>({
     queryKey: ["menu-versions"],
-    queryFn: () => fetch("/api/menu/versions").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/menu/versions"),
   });
 
   const saveVersionMutation = useMutation({

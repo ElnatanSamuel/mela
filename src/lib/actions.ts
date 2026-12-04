@@ -1,41 +1,44 @@
 "use server";
 
+import crypto from "crypto";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { hotelUsers, hotels, systemSettings } from "@/db/schema";
-import { getSession } from "./auth-utils";
+import { getUserRole } from "./auth-utils";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { supabaseAdmin } from "./supabase-admin";
 import { logAudit } from "./audit";
+import { uploadHotelAsset } from "./storage";
+
+async function requirePlatformAdmin() {
+  const roleInfo = await getUserRole();
+  if (!roleInfo || roleInfo.role !== "platform_admin") {
+    throw new Error("Forbidden: platform_admin required");
+  }
+  return roleInfo;
+}
+
+async function requireHotelAdminOrPlatformAdmin(hotelId: string | null) {
+  const roleInfo = await getUserRole();
+  if (!roleInfo) throw new Error("Unauthorized");
+  if (roleInfo.role === "platform_admin") return roleInfo;
+  if (
+    hotelId &&
+    roleInfo.hotelId === hotelId &&
+    ["owner", "manager"].includes(roleInfo.role)
+  ) {
+    return roleInfo;
+  }
+  throw new Error("Forbidden");
+}
 
 // --- Storage Utilities ---
 async function uploadToStorage(file: File, path: string) {
-    if (!file || file.size === 0) return null;
-    
-    // Ensure bucket exists (platform admin power)
-    const { data: buckets } = await supabaseAdmin.storage.listBuckets();
-    if (!buckets?.find(b => b.name === 'hotel-assets')) {
-        await supabaseAdmin.storage.createBucket('hotel-assets', { public: true });
-    }
-
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-    const filePath = `${path}/${fileName}`;
-
-    const { error: uploadError } = await supabaseAdmin.storage
-        .from('hotel-assets')
-        .upload(filePath, file);
-
-    if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
-
-    const { data: { publicUrl } } = supabaseAdmin.storage
-        .from('hotel-assets')
-        .getPublicUrl(filePath);
-
-    return publicUrl;
+  if (!file || file.size === 0) return null;
+  return uploadHotelAsset(file, path);
 }
 
 // --- Auth Actions ---
@@ -63,36 +66,9 @@ export async function signOut() {
   redirect("/auth/login");
 }
 
-export async function fixMyAdmin() {
-  const session = await getSession();
-  const user = session?.data?.user;
-  if (!user) throw new Error("No authenticated user found");
-
-  const existing = await db
-    .select()
-    .from(hotelUsers)
-    .where(eq(hotelUsers.userId, user.id))
-    .limit(1);
-
-  if (existing.length > 0) {
-    await db
-      .update(hotelUsers)
-      .set({ role: "platform_admin" })
-      .where(eq(hotelUsers.userId, user.id));
-  } else {
-    await db.insert(hotelUsers).values({
-      userId: user.id,
-      role: "platform_admin",
-      hotelId: null,
-    });
-  }
-
-  revalidatePath("/auth/diagnostic");
-  redirect("/admin");
-}
-
 // --- Hotel Actions ---
 export async function createHotel(formData: FormData) {
+    await requirePlatformAdmin();
     const name = formData.get('name') as string;
     const slug = formData.get('slug') as string;
     const location = formData.get('location') as string;
@@ -162,6 +138,7 @@ export async function createHotel(formData: FormData) {
 }
 
 export async function updateHotel(id: string, formData: FormData) {
+    await requireHotelAdminOrPlatformAdmin(id);
     const name = formData.get('name') as string;
     const location = formData.get('location') as string;
     const phone = formData.get('phone') as string;
@@ -232,6 +209,7 @@ export async function updateHotel(id: string, formData: FormData) {
 }
 
 export async function deleteHotel(id: string) {
+    await requirePlatformAdmin();
     await db.delete(hotels).where(eq(hotels.id, id));
 
     await logAudit({
@@ -249,6 +227,7 @@ export async function deleteHotel(id: string) {
 
 // --- User/Staff Actions ---
 export async function deleteUser(id: string, userId: string, hotelId?: string) {
+    await requirePlatformAdmin();
     await db.delete(hotelUsers).where(eq(hotelUsers.id, id));
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (error) console.error("⚠️ Failed to delete user from Supabase:", error.message);
@@ -264,17 +243,18 @@ export async function createStaff(formData: FormData) {
     const name = formData.get('name') as string;
     const role = formData.get('role') as any; 
     const hotelId = formData.get('hotelId') as string || null;
+    await requireHotelAdminOrPlatformAdmin(hotelId);
     let pin = formData.get('pin') as string;
 
     if (!email || !role) throw new Error("Email and Role are required");
 
     // Auto-generate PIN if not provided
     if (!pin || pin.trim().length < 4) {
-      pin = String(1000 + Math.floor(Math.random() * 9000));
+      pin = String(crypto.randomInt(1000, 10000));
     }
 
     // 1. Generate Secure Random Password
-    const tempPassword = Math.random().toString(36).slice(-10) + "!";
+    const tempPassword = crypto.randomBytes(12).toString("base64url") + "!";
 
     // 2. Create in Auth
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -294,16 +274,6 @@ export async function createStaff(formData: FormData) {
         role
     }).returning();
 
-    // 3. Dispatch Email (Mock for now, plug in Resend/SendGrid key in env)
-    console.log(`
-        -------------------------------------------
-        MAIL DISPATCH: Staff Credentials
-        TO: ${email}
-        PASSWORD: ${tempPassword}
-        ROLE: ${role}
-        -------------------------------------------
-    `);
-
     await logAudit({
         hotelId: hotelId!,
         userId: null,
@@ -320,6 +290,7 @@ export async function createStaff(formData: FormData) {
 
 // --- Subscription Actions ---
 export async function createSubscriptionPlan(formData: FormData) {
+    await requirePlatformAdmin();
     const { subscriptionPlans } = require('@/db/schema');
     
     const [newPlan] = await db.insert(subscriptionPlans).values({
@@ -344,6 +315,7 @@ export async function createSubscriptionPlan(formData: FormData) {
 }
 
 export async function updateSubscriptionPlan(id: string, formData: FormData) {
+    await requirePlatformAdmin();
     const name = formData.get('name') as string;
     const price = formData.get('price') as string;
     const billingCycle = formData.get('billingCycle') as any;
@@ -360,6 +332,7 @@ export async function updateSubscriptionPlan(id: string, formData: FormData) {
 }
 
 export async function manageHotelSubscription(hotelId: string, action: 'restart' | 'terminate' | 'update_plan', data?: any) {
+    await requirePlatformAdmin();
     const updateData: any = { updatedAt: new Date() };
 
     if (action === 'terminate') {
@@ -405,6 +378,7 @@ export async function manageHotelSubscription(hotelId: string, action: 'restart'
 }
 
 export async function updateSystemSettings(formData: FormData) {
+    await requirePlatformAdmin();
     const { systemSettings } = require('@/db/schema');
     
     const [oldSettings] = await db.select().from(systemSettings).limit(1);
@@ -446,6 +420,7 @@ export async function updateSystemSettings(formData: FormData) {
 }
 
 export async function sendBroadcast(formData: FormData) {
+    await requirePlatformAdmin();
     const { broadcastNotifications } = require('@/db/schema');
     
     const title = formData.get('title') as string;
@@ -475,6 +450,7 @@ export async function sendBroadcast(formData: FormData) {
 }
 
 export async function toggleBroadcast(id: string, isActive: boolean) {
+    await requirePlatformAdmin();
     const { broadcastNotifications } = require('@/db/schema');
     
     const [updated] = await db.update(broadcastNotifications)

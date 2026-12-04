@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useRef, Suspense } from "react";
 import { supabase } from "@/lib/supabase";
-import { Lock, Mail, Loader2, ArrowRight, ShieldAlert } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  Loader2,
+  ArrowRight,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 function LoginContent() {
@@ -10,8 +18,10 @@ function LoginContent() {
   const reason = searchParams.get("reason");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,25 +29,15 @@ function LoginContent() {
     setError(null);
 
     try {
-      // 1. Sign in with Supabase
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
       if (signInError) throw signInError;
       if (!data.user) throw new Error("No user found");
 
-      // 2. Fetch role from our API to decide where to go
-      let res = await fetch("/api/auth/me");
-      
-      // Auto-fix if no role found
-      if (!res.ok) {
-        const fixRes = await fetch("/api/auth/fix-admin", { method: "POST" });
-        if (fixRes.ok) {
-          res = await fetch("/api/auth/me");
-        }
-      }
+      const res = await fetch("/api/auth/me");
 
       if (!res.ok) {
         window.location.href = "/dashboard";
@@ -46,7 +46,6 @@ function LoginContent() {
 
       const { role } = await res.json();
 
-      // 3. Smart Redirect
       if (role === "platform_admin") {
         window.location.href = "/admin";
       } else if (role === "waiter") {
@@ -54,73 +53,114 @@ function LoginContent() {
       } else {
         window.location.href = "/dashboard";
       }
-
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Could not sign in. Check your details.";
+      setError(message);
       setLoading(false);
+      requestAnimationFrame(() => errorRef.current?.focus());
     }
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-12 animate-in fade-in zoom-in duration-500">
-        <div className="bg-white border border-neutral-300 rounded-[6px] p-10 shadow-sm relative overflow-hidden">
-          <div className="flex flex-col items-center mb-10">
-              <h1 className="text-2xl font-bold text-neutral-900 tracking-tighter uppercase">
-                Mela
-              </h1>
-              <p className="text-neutral-400 text-[10px] font-black uppercase tracking-[0.2em] mt-2">
-                Sign in to your account
-              </p>
+    <main className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <div className="bg-card border border-border rounded-[6px] p-8 sm:p-10">
+          <div className="flex flex-col items-center mb-8">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight uppercase">
+              Mela
+            </h1>
+            <p className="text-foreground/70 text-[10px] font-bold uppercase tracking-[0.2em] mt-2">
+              Sign in to your account
+            </p>
           </div>
-          
-          <form onSubmit={handleLogin} className="space-y-8 relative z-10">
+
+          <form onSubmit={handleLogin} className="space-y-6">
             {reason === "session_expired" && !error && (
-              <div className="bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest p-4 rounded-[4px] flex items-center gap-3 animate-in slide-in-from-top-2 border border-black shadow-lg">
-                <ShieldAlert className="w-4 h-4 text-orange-400" />
-                Session expired. Sign in again.
+              <div
+                role="status"
+                className="bg-accent border border-primary/30 text-accent-foreground text-[11px] font-bold uppercase tracking-widest p-3.5 rounded-[4px] flex items-center gap-3"
+              >
+                <ShieldAlert className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                <span>Session expired. Sign in again.</span>
               </div>
             )}
 
             {error && (
-              <div className="bg-red-50 border border-red-100 text-red-600 text-[10px] font-black uppercase tracking-widest p-4 rounded-[4px] flex items-center gap-3 animate-in slide-in-from-top-2">
-                <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse"></div>
-                {error}
+              <div
+                ref={errorRef}
+                role="alert"
+                tabIndex={-1}
+                className="bg-destructive/10 border border-destructive/40 text-destructive text-xs font-medium p-3.5 rounded-[4px] flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="w-2 h-2 bg-destructive rounded-full shrink-0" aria-hidden="true" />
+                <span>{error}</span>
               </div>
             )}
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400 ml-1">
+                <label
+                  htmlFor="email"
+                  className="block text-[10px] font-bold uppercase tracking-widest text-foreground/75 ml-0.5"
+                >
                   Email
                 </label>
                 <div className="relative group">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-300 group-focus-within:text-neutral-900 transition-colors" />
+                  <Mail
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none"
+                    aria-hidden="true"
+                  />
                   <input
+                    id="email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                    className="w-full bg-background border border-input rounded-[4px] py-3.5 pl-11 pr-4 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-primary transition-colors placeholder:text-muted-foreground"
                     placeholder="name@hotel.com"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400 ml-1">
+                <label
+                  htmlFor="password"
+                  className="block text-[10px] font-bold uppercase tracking-widest text-foreground/75 ml-0.5"
+                >
                   Password
                 </label>
                 <div className="relative group">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-300 group-focus-within:text-neutral-900 transition-colors" />
+                  <Lock
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none"
+                    aria-hidden="true"
+                  />
                   <input
-                    type="password"
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                    className="w-full bg-background border border-input rounded-[4px] py-3.5 pl-11 pr-11 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-primary transition-colors placeholder:text-muted-foreground"
                     placeholder="••••••••"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-[4px] text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
             </div>
@@ -128,40 +168,36 @@ function LoginContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-neutral-900 text-white font-black py-5 rounded-[4px] text-[10px] uppercase tracking-widest hover:bg-black transition-all flex items-center justify-center gap-3 group active:scale-[0.98] disabled:opacity-50 shadow-xl"
+              className="w-full bg-primary text-primary-foreground font-bold py-4 px-6 rounded-[4px] text-xs uppercase tracking-widest hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card transition-colors flex items-center justify-center gap-2.5 group active:scale-[0.99] disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               ) : (
                 <>
-                  Sign In
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <span>Sign In</span>
+                  <ArrowRight
+                    className="w-4 h-4 motion-safe:group-hover:translate-x-0.5 transition-transform"
+                    aria-hidden="true"
+                  />
                 </>
               )}
             </button>
           </form>
-
-          <div className="mt-6 text-center">
-            <a
-              href="/auth/onboard"
-              className="text-[10px] font-black uppercase tracking-widest text-neutral-400 hover:text-neutral-900 transition-colors"
-            >
-              Register your hotel
-            </a>
-          </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-neutral-200" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
       <LoginContent />
     </Suspense>
   );

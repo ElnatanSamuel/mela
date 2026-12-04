@@ -11,6 +11,9 @@ export async function POST(
 ) {
   const roleInfo = await getUserRole();
   if (!roleInfo || !roleInfo.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!["owner", "manager", "platform_admin"].includes(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const { id } = await params;
   const { reason } = await req.json();

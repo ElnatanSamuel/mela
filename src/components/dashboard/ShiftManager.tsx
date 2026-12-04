@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency } from "@/lib/utils";
 import { useToastStore } from "@/lib/toast-store";
 import { Clock, Play, Square, Loader2 } from "lucide-react";
@@ -26,7 +27,7 @@ export default function ShiftManager({ autoOpen = false }: { autoOpen?: boolean 
 
   const { data: activeShift } = useQuery<Shift | null>({
     queryKey: ["active-shift"],
-    queryFn: () => fetch("/api/shifts").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/shifts"),
     refetchInterval: 10000,
   });
 

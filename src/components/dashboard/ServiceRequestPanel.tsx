@@ -57,17 +57,20 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
   const handleAction = async (id: string, status: "acknowledged" | "resolved") => {
     setLoading(id);
     try {
-      await fetch(`/api/service-requests/${id}`, {
+      const res = await fetch(`/api/service-requests/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
+      if (!res.ok) throw new Error("Failed to update service request");
       if (status === "resolved") {
         setRequests((prev) => prev.filter((r) => r.id !== id));
       } else {
         setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
       }
-    } catch {}
+    } catch (err) {
+      console.error(err);
+    }
     setLoading(null);
   };
 

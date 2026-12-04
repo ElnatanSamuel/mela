@@ -97,7 +97,11 @@ export async function POST(req: Request) {
         })
         .returning();
 
-      return NextResponse.json({ ...record, role: found.role, name: found.name || searchTerm });
+      return NextResponse.json({
+        ...(roleInfo?.hotelId ? record : { id: record.id, clockIn: record.clockIn }),
+        role: found.role,
+        name: found.name || searchTerm,
+      });
     }
 
     if (action === "out") {
@@ -124,7 +128,11 @@ export async function POST(req: Request) {
         .where(eq(staffAttendance.id, openRecord.id))
         .returning();
 
-      return NextResponse.json({ ...updated, role: found.role, name: found.name || searchTerm });
+      return NextResponse.json({
+        ...(roleInfo?.hotelId ? updated : { id: updated.id, clockOut: updated.clockOut }),
+        role: found.role,
+        name: found.name || searchTerm,
+      });
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
@@ -142,7 +150,9 @@ export async function GET(req: Request) {
     const hotelIdParam = searchParams.get("hotelId");
 
     const roleInfo = await getUserRole().catch(() => null);
-    const hotelId = hotelIdParam || roleInfo?.hotelId;
+    const hotelId = roleInfo?.role === "platform_admin" && hotelIdParam
+      ? hotelIdParam
+      : roleInfo?.hotelId || hotelIdParam;
 
     if (!hotelId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -166,6 +176,11 @@ export async function GET(req: Request) {
           s.role.toLowerCase().includes(search)
         );
       });
+    }
+
+    // Only expose userId to authenticated hotel/platform staff
+    if (!roleInfo?.hotelId && roleInfo?.role !== "platform_admin") {
+      return NextResponse.json(filtered.map(({ name, role }) => ({ name, role })));
     }
 
     return NextResponse.json(filtered);

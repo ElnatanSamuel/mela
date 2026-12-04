@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency, cn } from "@/lib/utils";
 import {
   TrendingUp,
@@ -70,7 +71,7 @@ function PieTooltip({ active, payload }: any) {
 export default function OverviewStats() {
   const { data: stats, isLoading } = useQuery<Stats>({
     queryKey: ["dashboard-stats"],
-    queryFn: () => fetch("/api/dashboard/stats").then((res) => res.json()),
+    queryFn: () => fetchJson("/api/dashboard/stats"),
     refetchInterval: 30000,
   });
 

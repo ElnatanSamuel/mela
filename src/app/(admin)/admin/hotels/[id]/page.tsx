@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
 import { hotels, hotelUsers, menuItems, orders } from "@/db/schema";
-import { eq, count, sum, desc } from "drizzle-orm";
+import { eq, count, sum, desc, inArray } from "drizzle-orm";
 import {
   MapPin,
   Phone,
@@ -87,33 +87,38 @@ export default async function HotelDetailsPage({
     .where(eq(hotels.parentId, hotel.id))
     .orderBy(desc(hotels.createdAt));
 
-  const branchAnalytics = await Promise.all(
-    branches.map(async (branch) => {
-      const [bOrderCount] = await db
-        .select({ value: count() })
-        .from(orders)
-        .where(eq(orders.hotelId, branch.id));
-      const [bRevenue] = await db
-        .select({ value: sum(orders.totalAmount) })
-        .from(orders)
-        .where(eq(orders.hotelId, branch.id));
-      const [bMenuCount] = await db
-        .select({ value: count() })
-        .from(menuItems)
-        .where(eq(menuItems.hotelId, branch.id));
-      const [bStaffCount] = await db
-        .select({ value: count() })
-        .from(hotelUsers)
-        .where(eq(hotelUsers.hotelId, branch.id));
-      return {
-        branchId: branch.id,
-        orderCount: bOrderCount?.value || 0,
-        revenue: Number(bRevenue?.value || 0),
-        menuItems: bMenuCount?.value || 0,
-        staffCount: bStaffCount?.value || 0,
-      };
-    })
-  );
+  const branchIds = branches.map((b) => b.id);
+  const [branchOrders, branchMenus, branchStaff] = branchIds.length > 0
+    ? await Promise.all([
+        db.select({ hotelId: orders.hotelId, orderCount: count(), revenue: sum(orders.totalAmount) })
+          .from(orders)
+          .where(inArray(orders.hotelId, branchIds))
+          .groupBy(orders.hotelId),
+        db.select({ hotelId: menuItems.hotelId, menuCount: count() })
+          .from(menuItems)
+          .where(inArray(menuItems.hotelId, branchIds))
+          .groupBy(menuItems.hotelId),
+        db.select({ hotelId: hotelUsers.hotelId, staffCount: count() })
+          .from(hotelUsers)
+          .where(inArray(hotelUsers.hotelId, branchIds))
+          .groupBy(hotelUsers.hotelId),
+      ])
+    : [[], [], []];
+
+  const orderMap = new Map(branchOrders.map((r) => [r.hotelId, r]));
+  const menuMap = new Map(branchMenus.map((r) => [r.hotelId, r.menuCount]));
+  const staffMap = new Map(branchStaff.map((r) => [r.hotelId, r.staffCount]));
+
+  const branchAnalytics = branches.map((branch) => {
+    const o = orderMap.get(branch.id);
+    return {
+      branchId: branch.id,
+      orderCount: Number(o?.orderCount || 0),
+      revenue: Number(o?.revenue || 0),
+      menuItems: Number(menuMap.get(branch.id) || 0),
+      staffCount: Number(staffMap.get(branch.id) || 0),
+    };
+  });
 
   const stats = [
     {
@@ -139,7 +144,7 @@ export default async function HotelDetailsPage({
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-20 -m-8">
+    <div className="min-h-screen bg-background pb-20 -m-6 lg:-m-8">
       <div className="relative h-[300px] w-full overflow-hidden bg-neutral-900">
         {hotel.bannerUrl ? (
           <img
@@ -150,14 +155,14 @@ export default async function HotelDetailsPage({
         ) : (
           <div className="w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-neutral-200 to-neutral-400 opacity-20" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-neutral-100 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/40 to-transparent" />
 
         <div className="absolute top-8 left-8 flex items-center gap-4 z-20">
           <Link
             href="/admin/hotels"
-            className="p-3 bg-white backdrop-blur-md border border-white/20 rounded-[6px] text-white hover:bg-white hover:text-black transition-all shadow-lg"
+            className="p-3 bg-black/40 backdrop-blur-md border border-white/20 rounded-[6px] text-white hover:bg-white hover:text-black transition-all shadow-lg"
           >
-            <ArrowLeft className="w-4 h-4 text-black" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
         </div>
 
@@ -185,7 +190,7 @@ export default async function HotelDetailsPage({
                 <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
                   <MapPin className="w-3.5 h-3.5 text-white/60" />
                   <span className="text-[11px] font-black text-white uppercase tracking-widest">
-                    {hotel.location || "Addis Ababa, Ethiopia"}
+                    {hotel.location || "Location not set"}
                   </span>
                 </div>
               </div>
@@ -202,11 +207,11 @@ export default async function HotelDetailsPage({
                 </p>
                 <p className="text-white text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-2.5">
                   <Globe className="w-4 h-4 text-white" />
-                  {hotel.slug}.mela.et
+                  /{hotel.slug}
                 </p>
                 <p className="text-white text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-2.5">
                   <Phone className="w-4 h-4 text-white" />
-                  {hotel.phone || "+251 900 000 000"}
+                  {hotel.phone || "No phone"}
                 </p>
                 {branches.length > 0 && (
                   <p className="text-white text-[11px] font-black uppercase tracking-[0.3em] flex items-center gap-2.5">
@@ -363,10 +368,20 @@ export default async function HotelDetailsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {recentOrders.map((order) => (
+                  {recentOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-8 py-12 text-center">
+                        <ShoppingBag className="w-6 h-6 text-muted-foreground/40 mx-auto mb-2" />
+                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                          No orders yet
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    recentOrders.map((order) => (
                     <tr
                       key={order.id}
-                      className="border-b border-border hover:bg-muted transition-colors cursor-pointer"
+                      className="border-b border-border hover:bg-muted transition-colors"
                     >
                         <td className="px-8 py-5">
                           <div className="flex items-center gap-4">
@@ -414,7 +429,8 @@ export default async function HotelDetailsPage({
                           </p>
                         </td>
                       </tr>
-                    ))}
+                    ))
+                  )}
                   </tbody>
                 </table>
               </div>
@@ -452,7 +468,15 @@ export default async function HotelDetailsPage({
                     <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-1">
                       Status
                     </p>
-                    <span className="px-2 py-0.5 bg-green-50 text-green-600 text-[8px] font-black uppercase tracking-widest border border-green-100 rounded-full">
+                    <span
+                      className={`px-2 py-0.5 text-[8px] font-black uppercase tracking-widest border rounded-full ${
+                        hotel.subscriptionStatus === "active"
+                          ? "bg-green-500/10 text-green-500 border-green-500/20"
+                          : hotel.subscriptionStatus === "trialing"
+                            ? "bg-blue-500/10 text-blue-500 border-blue-500/20"
+                            : "bg-red-500/10 text-red-500 border-red-500/20"
+                      }`}
+                    >
                       {hotel.subscriptionStatus}
                     </span>
                   </div>
@@ -530,14 +554,13 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-neutral-900 text-white rounded-[6px] p-8 shadow-lg relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-bl-full transform translate-x-16 -translate-y-16 group-hover:scale-110 transition-transform duration-700" />
+            <div className="bg-card border border-border text-foreground rounded-[6px] p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden group">
               <h3 className="text-xs font-black uppercase tracking-widest mb-8 flex items-center gap-3">
                 Financial Info
               </h3>
               <div className="space-y-6">
                 <div className="space-y-1">
-                  <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest">
+                  <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
                     VAT / TIN Number
                   </p>
                   <p className="text-lg font-black tracking-tight">
@@ -546,19 +569,19 @@ export default async function HotelDetailsPage({
                 </div>
                 <div className="grid grid-cols-2 gap-8">
                   <div className="space-y-1">
-                    <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest">
+                    <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
                       VAT Rate
                     </p>
                     <p className="text-lg font-black tracking-tight">
-                      {(hotel.settings as any)?.vatRate * 100 || 15}%
+                      {((hotel.settings as any)?.vatRate ?? 0.15) * 100}%
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest">
+                    <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
                       Service Charge
                     </p>
                     <p className="text-lg font-black tracking-tight">
-                      {(hotel.settings as any)?.serviceChargeRate * 100 || 10}%
+                      {((hotel.settings as any)?.serviceChargeRate ?? 0.1) * 100}%
                     </p>
                   </div>
                 </div>

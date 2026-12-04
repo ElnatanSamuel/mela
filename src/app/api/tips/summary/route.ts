@@ -9,10 +9,13 @@ export async function GET(req: Request) {
   const hotelIdParam = searchParams.get("hotelId");
 
   const roleInfo = await getUserRole();
-  const hotelId = hotelIdParam || roleInfo?.hotelId;
+  if (!roleInfo) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const hotelId = roleInfo.role === "platform_admin" && hotelIdParam ? hotelIdParam : roleInfo.hotelId;
 
   if (!hotelId) {
-    return NextResponse.json({ error: "Unauthorized or missing hotelId" }, { status: 401 });
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const today = new Date();

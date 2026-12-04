@@ -20,6 +20,19 @@ export async function GET(
   const [hotel] = await db.select().from(hotels).where(eq(hotels.id, hotelId)).limit(1);
   if (!hotel) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  if (roleInfo.role !== "platform_admin") {
+    const [userHotel] = await db
+      .select({ id: hotels.id, parentId: hotels.parentId })
+      .from(hotels)
+      .where(eq(hotels.id, roleInfo.hotelId))
+      .limit(1);
+    const userGroup = userHotel?.parentId || userHotel?.id;
+    const targetGroup = hotel.parentId || hotel.id;
+    if (!userGroup || userGroup !== targetGroup) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
+
   const parentId = hotel.parentId || hotelId;
 
   const branches = await db
@@ -70,6 +83,9 @@ export async function POST(
   }
 
   const { hotelId } = await params;
+  if (roleInfo.role !== "platform_admin" && hotelId !== roleInfo.hotelId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   const body = await req.json();
   const { name, slug, location, phone } = body;
 

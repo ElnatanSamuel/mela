@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { Clock, LogIn, LogOut, Loader2, Search, User, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -16,7 +17,7 @@ export default function ClockInOut() {
 
   const { data: staff = [] } = useQuery<StaffMember[]>({
     queryKey: ["staff-list"],
-    queryFn: () => fetch("/api/staff/clock-by-name").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/staff/clock-by-name"),
   });
 
   const clockMutation = useMutation({

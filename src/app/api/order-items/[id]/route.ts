@@ -33,9 +33,10 @@ export async function PATCH(
   }
 
   const [current] = await db
-    .select({ status: orderItems.status })
+    .select({ status: orderItems.status, hotelId: orders.hotelId })
     .from(orderItems)
-    .where(eq(orderItems.id, id))
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
+    .where(and(eq(orderItems.id, id), eq(orders.hotelId, roleInfo.hotelId)))
     .limit(1);
 
   if (!current) {

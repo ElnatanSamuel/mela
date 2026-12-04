@@ -3,9 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   LayoutDashboard,
   UtensilsCrossed,
+  Menu,
+  X,
   ClipboardList,
   QrCode,
   Package,
@@ -39,13 +42,13 @@ export default function DashboardSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [badges, setBadges] = useState<Record<string, number>>({});
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = role === "owner" || role === "manager";
 
   useEffect(() => {
     const fetchBadges = () => {
-      fetch("/api/dashboard/badges")
-        .then((r) => r.json())
+      fetchJson("/api/dashboard/badges")
         .then((d) => setBadges(d))
         .catch(() => {});
     };
@@ -118,13 +121,36 @@ export default function DashboardSidebar({
   ].filter((item) => item.show);
 
   return (
-    <aside className="w-56 border-r border-border flex flex-col bg-card z-50">
+    <>
+      <button
+        type="button"
+        aria-label="Open navigation menu"
+        onClick={() => setMobileOpen(true)}
+        className="md:hidden fixed top-3.5 left-4 z-40 p-2 rounded-[6px] bg-card border border-border text-foreground cursor-pointer"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="md:hidden fixed inset-0 bg-black/50 z-40"
+        />
+      )}
+      <aside className={`${mobileOpen ? "fixed inset-y-0 left-0 flex" : "hidden"} md:static md:flex w-56 border-r border-border flex-col bg-card z-50`}>
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileOpen(false)}
+          className="md:hidden absolute top-4 right-4 p-1.5 rounded-[6px] text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
       <div className="p-6 flex-1 flex flex-col">
         <div className="flex items-center gap-2 mb-10">
           <span className="text-xl font-black tracking-tighter uppercase text-foreground">
             Mela
           </span>
-          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground border border-border px-1.5 py-0.5 rounded-[4px]">
+          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border border-border px-1.5 py-0.5 rounded-[4px]">
             Hotel
           </span>
         </div>
@@ -193,7 +219,7 @@ export default function DashboardSidebar({
               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">
                 {email || role}
               </span>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80">
                 {role}
               </span>
             </div>
@@ -214,5 +240,6 @@ export default function DashboardSidebar({
         </button>
       </div>
     </aside>
+    </>
   );
 }

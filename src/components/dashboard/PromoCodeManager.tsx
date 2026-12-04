@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency } from "@/lib/utils";
 import {
   Plus,
@@ -48,7 +49,7 @@ export default function PromoCodeManager() {
 
   const { data: promoCodeList = [] } = useQuery<PromoCode[]>({
     queryKey: ["promo-codes"],
-    queryFn: () => fetch("/api/promo-codes").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/promo-codes"),
   });
 
   const createMutation = useMutation({

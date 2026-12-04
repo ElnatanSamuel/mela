@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { Save, Loader2, Receipt, ToggleLeft, ToggleRight, Check } from "lucide-react";
 
 interface ReceiptSettingsResponse {
@@ -54,7 +55,7 @@ export default function ReceiptSettings() {
 
   const { data, isLoading } = useQuery<ReceiptSettingsResponse>({
     queryKey: ["receipt-settings"],
-    queryFn: () => fetch("/api/receipt-settings").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/receipt-settings"),
   });
 
   const hotel = data?.hotel;

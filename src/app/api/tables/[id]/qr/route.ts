@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { tables, hotels } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { generateTableQR } from "@/lib/qr";
 import { getUserRole } from "@/lib/auth-utils";
 
@@ -11,9 +11,17 @@ export async function GET(
 ) {
   const roleInfo = await getUserRole();
   if (!roleInfo) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (roleInfo.role !== "platform_admin" && !roleInfo.hotelId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const { id: tableId } = await params;
-  
+
+  const whereClause =
+    roleInfo.role === "platform_admin"
+      ? eq(tables.id, tableId)
+      : and(eq(tables.id, tableId), eq(tables.hotelId, roleInfo.hotelId!));
+
   const [tableInfo] = await db
     .select({
       tableNumber: tables.tableNumber,
@@ -22,7 +30,7 @@ export async function GET(
     })
     .from(tables)
     .innerJoin(hotels, eq(tables.hotelId, hotels.id))
-    .where(eq(tables.id, tableId));
+    .where(whereClause);
 
   if (!tableInfo) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

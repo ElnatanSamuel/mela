@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { serviceRequests } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
 
@@ -10,7 +10,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const roleInfo = await getUserRole();
-  if (!roleInfo) {
+  if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -24,7 +24,7 @@ export async function PATCH(
   const [updated] = await db
     .update(serviceRequests)
     .set({ status })
-    .where(eq(serviceRequests.id, id))
+    .where(and(eq(serviceRequests.id, id), eq(serviceRequests.hotelId, roleInfo.hotelId)))
     .returning();
 
   if (!updated) {

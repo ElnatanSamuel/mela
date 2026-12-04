@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { serviceRequests, tables, hotels, tableAssignments } from "@/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 
 export async function POST(req: Request) {
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
           ? and(
               eq(serviceRequests.hotelId, roleInfo.hotelId),
               eq(serviceRequests.status, "pending"),
-              sql`${serviceRequests.tableId} IN ${assignedTableIds}`
+              inArray(serviceRequests.tableId, assignedTableIds)
             )
           : and(
               eq(serviceRequests.hotelId, roleInfo.hotelId),

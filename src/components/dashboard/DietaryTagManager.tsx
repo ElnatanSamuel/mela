@@ -27,7 +27,7 @@ const COLOR_OPTIONS = [
   { value: "red", label: "Red", class: "bg-red-100 text-red-700 border-red-200" },
   { value: "amber", label: "Amber", class: "bg-amber-100 text-amber-700 border-amber-200" },
   { value: "blue", label: "Blue", class: "bg-blue-100 text-blue-700 border-blue-200" },
-  { value: "purple", label: "Purple", class: "bg-purple-100 text-purple-700 border-purple-200" },
+  { value: "slate", label: "Slate", class: "bg-slate-100 text-slate-700 border-slate-200" },
 ];
 
 const ICON_OPTIONS = [

@@ -60,7 +60,7 @@ function LiveClock() {
 
 const ROLE_COLORS: Record<string, string> = {
   waiter: "bg-blue-500/10 text-blue-400",
-  biller: "bg-purple-500/10 text-purple-400",
+  biller: "bg-sky-500/10 text-sky-400",
   chef: "bg-orange-500/10 text-orange-400",
   kitchen: "bg-amber-500/10 text-amber-400",
   busboy: "bg-green-500/10 text-green-400",

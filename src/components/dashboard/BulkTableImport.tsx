@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { ChevronDown, ChevronRight, Loader2, Upload, Plus, X } from "lucide-react";
 
 interface Section {
@@ -18,7 +19,7 @@ export default function BulkTableImport() {
 
   const { data: sections = [] } = useQuery<Section[]>({
     queryKey: ["table-sections"],
-    queryFn: () => fetch("/api/table-sections").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/table-sections"),
   });
 
   const parsedNumbers = input

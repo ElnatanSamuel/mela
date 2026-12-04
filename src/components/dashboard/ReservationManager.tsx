@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   CalendarDays,
   Plus,
@@ -67,7 +68,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
 
   const { data: tables = [] } = useQuery<Table[]>({
     queryKey: ["tables"],
-    queryFn: () => fetch("/api/tables").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/tables"),
   });
 
   const statusMutation = useMutation({

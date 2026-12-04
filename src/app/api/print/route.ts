@@ -1,34 +1,44 @@
 import { NextResponse } from "next/server";
-import * as net from "net";
+import { db } from "@/db";
+import { hotels } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { getUserRole } from "@/lib/auth-utils";
+import { getKitchenSession } from "@/lib/kitchen-auth";
+import { isDisallowedPrinterHost, sendRawToPrinter } from "@/lib/printer-tcp";
 
 export async function POST(req: Request) {
-  const { printerIp, printerPort, data } = await req.json();
+  const roleInfo = await getUserRole();
+  const kitchenSession = roleInfo?.hotelId ? null : await getKitchenSession(req);
+  const hotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
 
-  if (!printerIp || !printerPort || !data) {
-    return NextResponse.json({ error: "Missing printer config" }, { status: 400 });
+  if (!hotelId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { data } = await req.json();
+  if (!Array.isArray(data) || data.length === 0) {
+    return NextResponse.json({ error: "Missing print data" }, { status: 400 });
+  }
+
+  const [hotel] = await db
+    .select({ settings: hotels.settings })
+    .from(hotels)
+    .where(eq(hotels.id, hotelId))
+    .limit(1);
+
+  const settings = (hotel?.settings as any) || {};
+  const printerIp = settings.printerIp;
+  const printerPort = Number(settings.printerPort || 9100);
+
+  if (!printerIp || typeof printerIp !== "string" || isDisallowedPrinterHost(printerIp)) {
+    return NextResponse.json({ error: "Printer not configured or invalid host" }, { status: 400 });
+  }
+  if (!Number.isInteger(printerPort) || printerPort < 1 || printerPort > 65535) {
+    return NextResponse.json({ error: "Invalid printer port" }, { status: 400 });
   }
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      const client = new net.Socket();
-      const timeout = setTimeout(() => {
-        client.destroy();
-        reject(new Error("Printer connection timeout"));
-      }, 5000);
-
-      client.connect(printerPort, printerIp, () => {
-        client.write(new Uint8Array(data), () => {
-          clearTimeout(timeout);
-          client.destroy();
-          resolve();
-        });
-      });
-
-      client.on("error", (err) => {
-        clearTimeout(timeout);
-        reject(err);
-      });
-    });
+    await sendRawToPrinter(printerIp, printerPort, data);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getSession, getUserRole } from "@/lib/auth-utils";
 import {
   ShieldCheck,
@@ -6,11 +7,13 @@ import {
   Key,
   Server,
   LogOut,
-  Wand2,
 } from "lucide-react";
-import { signOut, fixMyAdmin } from "@/lib/actions";
+import { signOut } from "@/lib/actions";
 
 export default async function DiagnosticPage() {
+  if (process.env.NODE_ENV === "production") {
+    notFound();
+  }
   const {
     data: { user },
     error,
@@ -39,16 +42,6 @@ export default async function DiagnosticPage() {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* THE FIX MY ADMIN BUTTON */}
-            {user && !roleInfo && (
-              <form action={fixMyAdmin}>
-                <button className="bg-neutral-900 text-white px-6 py-4 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-black transition-all flex items-center gap-2 shadow-xl">
-                  <Wand2 className="w-4 h-4" />
-                  Fix Admin Role
-                </button>
-              </form>
-            )}
-
             {/* THE NUCLEAR RESET BUTTON */}
             <form action={signOut}>
               <button className="border border-neutral-200 text-neutral-400 px-6 py-4 rounded-lg text-xs font-black uppercase tracking-widest hover:text-red-500 hover:border-red-200 transition-all flex items-center gap-2">

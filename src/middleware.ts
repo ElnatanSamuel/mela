@@ -69,9 +69,6 @@ export async function middleware(request: NextRequest) {
 
   const isDashboard = request.nextUrl.pathname.startsWith("/dashboard");
   const isAdmin = request.nextUrl.pathname.startsWith("/admin");
-  const isDiagnostic = request.nextUrl.pathname === "/auth/diagnostic";
-
-  if (isDiagnostic) return response;
 
   if (!user && (isDashboard || isAdmin)) {
     return NextResponse.redirect(new URL("/auth/login", request.url));
@@ -79,21 +76,21 @@ export async function middleware(request: NextRequest) {
 
   if (user && isDashboard && !isAdmin) {
     try {
-      const { data: hotelUser } = await supabase
+      const { data: hotelUsersRows } = await supabase
         .from("hotel_users")
         .select("hotel_id, role")
         .eq("user_id", user.id)
-        .limit(1)
-        .single();
+        .limit(1);
 
+      const hotelUser = hotelUsersRows?.[0];
       if (hotelUser?.hotel_id) {
-        const { data: hotel } = await supabase
+        const { data: hotelRows } = await supabase
           .from("hotels")
           .select("subscription_status, subscription_expires_at")
           .eq("id", hotelUser.hotel_id)
-          .limit(1)
-          .single();
+          .limit(1);
 
+        const hotel = hotelRows?.[0];
         if (hotel) {
           const status = hotel.subscription_status;
           const expiresAt = hotel.subscription_expires_at;
@@ -115,8 +112,11 @@ export async function middleware(request: NextRequest) {
           }
         }
       }
-    } catch {
-      // Silently fail
+    } catch (err) {
+      console.error("Middleware subscription check failed:", err);
+      return NextResponse.redirect(
+        new URL("/dashboard/subscription?status=error", request.url),
+      );
     }
   }
 

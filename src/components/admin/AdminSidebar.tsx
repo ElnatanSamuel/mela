@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   BarChart3,
   Building2,
@@ -17,6 +18,8 @@ import {
   User,
   ChevronRight,
   Clock,
+  Menu,
+  X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -56,10 +59,10 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [pendingCount, setPendingCount] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    fetch("/api/hotels")
-      .then((r) => r.json())
+    fetchJson("/api/hotels")
       .then((data) => {
         const pending = data.filter((h: any) => h.status === "pending").length;
         setPendingCount(pending);
@@ -68,7 +71,30 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
   }, []);
 
   return (
-    <aside className="w-64 border-r border-border flex flex-col bg-card overflow-hidden">
+    <>
+      <button
+        type="button"
+        aria-label="Open navigation menu"
+        onClick={() => setMobileOpen(true)}
+        className="md:hidden fixed top-3.5 left-4 z-40 p-2 rounded-[6px] bg-card border border-border text-foreground cursor-pointer"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="md:hidden fixed inset-0 bg-black/50 z-40"
+        />
+      )}
+      <aside className={`${mobileOpen ? "fixed inset-y-0 left-0 flex" : "hidden"} md:static md:flex w-64 border-r border-border flex-col bg-card overflow-hidden z-50`}>
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileOpen(false)}
+          className="md:hidden absolute top-4 right-4 p-1.5 rounded-[6px] text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
       <div className="p-6 flex-1 flex flex-col">
         <div className="flex items-center gap-2 mb-10">
           <span className="text-lg font-black tracking-tighter uppercase text-foreground">
@@ -94,7 +120,7 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
                       href={item.href}
                       className={`flex items-center gap-3 px-4 py-2.5 rounded-[4px] text-[10px] font-black uppercase tracking-widest transition-all ${
                         isActive
-                          ? "bg-orange-500/10 text-orange-500"
+                          ? "bg-primary/10 text-primary"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >
@@ -140,5 +166,6 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
         </button>
       </div>
     </aside>
+    </>
   );
 }

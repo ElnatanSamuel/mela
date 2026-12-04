@@ -2,9 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { SignJWT } from "jose";
-
-const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "mela-kitchen-secret-key-2024");
+import { signKitchenSession } from "@/lib/kitchen-auth";
 
 export async function POST(req: Request) {
   try {
@@ -41,24 +39,20 @@ export async function POST(req: Request) {
     }
 
     const settings = (hotel.settings as any) || {};
-    const correctPin = type === "clock" ? (settings.clockPin || "1234") : (settings.kitchenPin || "1234");
+    const correctPin = type === "clock" ? settings.clockPin : settings.kitchenPin;
 
-    if (pin !== correctPin) {
+    if (!correctPin || pin !== correctPin) {
       return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
     }
 
     // For kitchen type, create a session cookie
     if (type === "kitchen") {
-      const kitchenToken = await new SignJWT({
+      const kitchenToken = await signKitchenSession({
         hotelId: hotel.id,
         hotelName: hotel.name,
         staffName: "Kitchen Staff",
         role: "kitchen",
-      })
-        .setProtectedHeader({ alg: "HS256" })
-        .setExpirationTime("12h")
-        .setIssuedAt()
-        .sign(JWT_SECRET);
+      });
 
       const response = NextResponse.json({
         success: true,

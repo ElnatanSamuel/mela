@@ -408,7 +408,7 @@ export default function WaiterTokenPage() {
                 placeholder="Enter waiter PIN"
                 maxLength={6}
                 autoFocus
-                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
+                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
               />
             </div>
             {pinError && <p className="text-xs font-bold text-red-500 text-center">{pinError}</p>}
@@ -445,7 +445,7 @@ export default function WaiterTokenPage() {
                 placeholder="Your 4-6 digit PIN"
                 maxLength={6}
                 autoFocus
-                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
+                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
               />
             </div>
             {staffPinError && <p className="text-xs font-bold text-red-500 text-center">{staffPinError}</p>}
@@ -593,7 +593,7 @@ export default function WaiterTokenPage() {
                               "text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-[3px]",
                               order.status === "pending" && "bg-yellow-500/10 text-yellow-600",
                               order.status === "confirmed" && "bg-blue-500/10 text-blue-600",
-                              order.status === "preparing" && "bg-purple-500/10 text-purple-600",
+                              order.status === "preparing" && "bg-blue-500/10 text-blue-600",
                               isServed && "bg-green-500/10 text-green-600"
                             )}
                           >

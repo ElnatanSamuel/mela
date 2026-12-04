@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { orders, transactions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
+import { isChapaAmountValid, isTxRefForOrder } from "@/lib/order-pricing";
 
 export async function POST(req: Request) {
   try {
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     }
 
     console.log("[Chapa Confirm] Verifying txRef:", txRef, "for orderId:", orderId);
-    const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${txRef}`, {
+    const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(txRef)}`, {
       headers: { Authorization: `Bearer ${secretKey}` },
     });
     const verifyData = await verifyRes.json();
@@ -30,15 +31,38 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Payment not verified" }, { status: 400 });
     }
 
-    // Get the order to find hotelId
+    // Get the order to find hotelId and expected amount
     const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
+    if (!isTxRefForOrder(txRef, orderId)) {
+      return NextResponse.json({ error: "Transaction reference does not match order" }, { status: 400 });
+    }
+
+    if (!isChapaAmountValid(Number(verifyData.data?.amount), Number(order.totalAmount), verifyData.data?.currency)) {
+      return NextResponse.json({ error: "Paid amount does not match order total" }, { status: 400 });
+    }
+
     // Skip if already paid
     if (order.paymentStatus === "paid") {
       return NextResponse.json({ success: true, message: "Already confirmed" });
+    }
+
+    // Check if transaction already exists before updating order (prevents replay)
+    const providerRef = verifyData.data?.ref_id || txRef;
+    const [existingTx] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.providerReference, providerRef))
+      .limit(1);
+
+    if (existingTx) {
+      if (existingTx.orderId === orderId) {
+        return NextResponse.json({ success: true, message: "Already confirmed" });
+      }
+      return NextResponse.json({ error: "Transaction already used for another order" }, { status: 409 });
     }
 
     console.log("[Chapa Confirm] Confirming order", orderId, "as paid");
@@ -47,27 +71,15 @@ export async function POST(req: Request) {
       .set({ paymentStatus: "paid" })
       .where(eq(orders.id, orderId));
 
-    // Check if transaction already exists before inserting (idempotent)
-    const providerRef = verifyData.data?.ref_id || txRef;
-    const [existingTx] = await db
-      .select()
-      .from(transactions)
-      .where(eq(transactions.providerReference, providerRef))
-      .limit(1);
-
-    if (!existingTx) {
-      await db.insert(transactions).values({
-        orderId,
-        hotelId: order.hotelId,
-        amount: order.totalAmount,
-        paymentMethod: "chapa",
-        providerReference: providerRef,
-        status: "success",
-      });
-      console.log("[Chapa Confirm] Transaction recorded for order", orderId);
-    } else {
-      console.log("[Chapa Confirm] Transaction already exists for order", orderId, "- skipped");
-    }
+    await db.insert(transactions).values({
+      orderId,
+      hotelId: order.hotelId,
+      amount: order.totalAmount,
+      paymentMethod: "chapa",
+      providerReference: providerRef,
+      status: "success",
+    });
+    console.log("[Chapa Confirm] Transaction recorded for order", orderId);
 
     console.log("[Chapa Confirm] Done — order", orderId, "paid via confirm");
 

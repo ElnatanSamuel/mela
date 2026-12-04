@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { promoCodes } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const [existing] = await db
     .select()
     .from(promoCodes)
-    .where(eq(promoCodes.code, code))
+    .where(and(eq(promoCodes.hotelId, roleInfo.hotelId), eq(promoCodes.code, code)))
     .limit(1);
 
   if (existing) {

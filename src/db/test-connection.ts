@@ -1,6 +1,13 @@
+import dns from 'node:dns';
+import net from 'node:net';
 import postgres from 'postgres';
 import * as dotenv from 'dotenv';
 import path from 'path';
+
+dns.setDefaultResultOrder('ipv4first');
+if (typeof net.setDefaultAutoSelectFamily === 'function') {
+  net.setDefaultAutoSelectFamily(false);
+}
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 

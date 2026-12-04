@@ -1,14 +1,18 @@
+import dns from "node:dns";
+import net from "node:net";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
-import * as dotenv from "dotenv";
 
-dotenv.config();
+dns.setDefaultResultOrder("ipv4first");
+if (typeof net.setDefaultAutoSelectFamily === "function") {
+  net.setDefaultAutoSelectFamily(false);
+}
 
 const connectionString = process.env.DATABASE_URL!;
 
 // Use a global variable to store the connection in development to prevent
-// creating a new connection  on every hot-reload.
+// creating a new connection on every hot-reload.
 const globalForPostgres = global as unknown as {
   client: postgres.Sql<{}> | undefined;
 };
@@ -19,7 +23,8 @@ const client =
   postgres(connectionString, {
     prepare: false,
     ssl: "require",
-    max: 1,
+    connect_timeout: 10,
+    max: process.env.NODE_ENV === "production" ? 10 : 5,
   });
 
 if (process.env.NODE_ENV !== "production") globalForPostgres.client = client;

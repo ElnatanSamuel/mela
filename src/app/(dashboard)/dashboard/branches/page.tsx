@@ -2,26 +2,20 @@
 
 import { useQuery } from "@tanstack/react-query";
 import BranchManager from "@/components/dashboard/BranchManager";
+import { fetchJson } from "@/lib/fetch-json";
 
 export default function BranchesPage() {
   const { data: authInfo } = useQuery({
     queryKey: ["auth-me"],
-    queryFn: async () => {
-      const res = await fetch("/api/auth/debug");
-      return res.json();
-    },
+    queryFn: () => fetchJson("/api/auth/me"),
   });
 
-  const currentHotelId = authInfo?.role?.hotelId;
+  const currentHotelId = authInfo?.hotelId;
 
   // Get the parent hotel ID to list all branches
   const { data: branchData } = useQuery({
     queryKey: ["branches-parent", currentHotelId],
-    queryFn: async () => {
-      if (!currentHotelId) return null;
-      const res = await fetch(`/api/hotels/${currentHotelId}/branches`);
-      return res.json();
-    },
+    queryFn: () => (currentHotelId ? fetchJson(`/api/hotels/${currentHotelId}/branches`) : null),
     enabled: !!currentHotelId,
   });
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   Plus,
   QrCode,
@@ -47,18 +48,18 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
 
   const { data: tables = [], isLoading } = useQuery<Table[]>({
     queryKey: ["tables"],
-    queryFn: () => fetch("/api/tables").then((res) => res.json()),
+    queryFn: () => fetchJson("/api/tables"),
   });
 
   const { data: assignments = [] } = useQuery<Assignment[]>({
     queryKey: ["table-assignments"],
-    queryFn: () => fetch("/api/table-assignments").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/table-assignments"),
     enabled: assignmentEnabled,
   });
 
   const { data: waiters = [] } = useQuery<StaffMember[]>({
     queryKey: ["hotel-waiters"],
-    queryFn: () => fetch("/api/staff/clock-by-name").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/staff/clock-by-name"),
     enabled: assignmentEnabled,
   });
 

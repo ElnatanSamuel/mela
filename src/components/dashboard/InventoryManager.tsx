@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   Package,
   Plus,
@@ -52,13 +53,13 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
     queryFn: () => {
       const params = new URLSearchParams({ hotelId });
       if (search) params.set("search", search);
-      return fetch(`/api/inventory?${params}`).then((r) => r.json());
+      return fetchJson(`/api/inventory?${params}`);
     },
   });
 
   const { data: lowStock = [] } = useQuery<LowStockItem[]>({
     queryKey: ["inventory-low-stock", hotelId],
-    queryFn: () => fetch(`/api/inventory/low-stock?hotelId=${hotelId}`).then((r) => r.json()),
+    queryFn: () => fetchJson(`/api/inventory/low-stock?hotelId=${hotelId}`),
     refetchInterval: 30000,
   });
 

@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { inventoryItems, recipeIngredients } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
 
 export async function deductInventory(params: {
@@ -26,33 +26,42 @@ export async function deductInventory(params: {
   if (recipes.length === 0) return { success: true };
 
   const errors: string[] = [];
+  const auditEntries: Array<{
+    action: string;
+    entityId: string;
+    oldData: Record<string, unknown>;
+    newData: Record<string, unknown>;
+  }> = [];
 
-  for (const recipe of recipes) {
-    const needed = parseFloat(recipe.quantity) * quantity;
-    const current = parseFloat(recipe.stockQuantity);
-    const newStock = current - needed;
+  await db.transaction(async (tx) => {
+    for (const recipe of recipes) {
+      const needed = parseFloat(recipe.quantity) * quantity;
 
-    if (newStock < 0) {
-      errors.push(`Insufficient ${recipe.itemName}: need ${needed}, have ${current}`);
-      continue;
-    }
+      const [updated] = await tx
+        .update(inventoryItems)
+        .set({
+          stockQuantity: sql`ROUND((${inventoryItems.stockQuantity}::numeric - ${needed}), 2)::text`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(inventoryItems.id, recipe.inventoryItemId),
+            sql`${inventoryItems.stockQuantity}::numeric >= ${needed}`
+          )
+        )
+        .returning();
 
-    const [updated] = await db
-      .update(inventoryItems)
-      .set({ stockQuantity: newStock.toFixed(2), updatedAt: new Date() })
-      .where(eq(inventoryItems.id, recipe.inventoryItemId))
-      .returning();
+      if (!updated) {
+        errors.push(`Insufficient ${recipe.itemName}: need ${needed}`);
+        continue;
+      }
 
-    if (updated) {
-      await logAudit({
-        hotelId,
-        userId: null,
+      auditEntries.push({
         action: "DEDUCT_INVENTORY",
-        entityType: "inventory_item",
         entityId: recipe.inventoryItemId,
         oldData: { stockQuantity: recipe.stockQuantity },
         newData: {
-          stockQuantity: newStock.toFixed(2),
+          stockQuantity: updated.stockQuantity,
           menuItemId,
           quantityDeducted: needed,
           orderId,
@@ -60,21 +69,32 @@ export async function deductInventory(params: {
       });
 
       const threshold = parseFloat(updated.lowStockThreshold);
-      if (threshold > 0 && newStock <= threshold) {
-        await logAudit({
-          hotelId,
-          userId: null,
+      const newStockNum = parseFloat(updated.stockQuantity);
+      if (threshold > 0 && newStockNum <= threshold) {
+        auditEntries.push({
           action: "LOW_STOCK_ALERT",
-          entityType: "inventory_item",
           entityId: recipe.inventoryItemId,
+          oldData: {},
           newData: {
-            stockQuantity: newStock.toFixed(2),
+            stockQuantity: updated.stockQuantity,
             lowStockThreshold: updated.lowStockThreshold,
             itemName: recipe.itemName,
           },
         });
       }
     }
+  });
+
+  for (const entry of auditEntries) {
+    await logAudit({
+      hotelId,
+      userId: null,
+      action: entry.action,
+      entityType: "inventory_item",
+      entityId: entry.entityId,
+      oldData: entry.oldData,
+      newData: entry.newData,
+    });
   }
 
   if (errors.length > 0 && errors.length === recipes.length) {
@@ -105,12 +125,13 @@ export async function restoreInventory(params: {
 
   for (const recipe of recipes) {
     const toRestore = parseFloat(recipe.quantity) * quantity;
-    const current = parseFloat(recipe.stockQuantity);
-    const newStock = current + toRestore;
 
     const [updated] = await db
       .update(inventoryItems)
-      .set({ stockQuantity: newStock.toFixed(2), updatedAt: new Date() })
+      .set({
+        stockQuantity: sql`ROUND((${inventoryItems.stockQuantity}::numeric + ${toRestore}), 2)::text`,
+        updatedAt: new Date(),
+      })
       .where(eq(inventoryItems.id, recipe.inventoryItemId))
       .returning();
 
@@ -123,7 +144,7 @@ export async function restoreInventory(params: {
         entityId: recipe.inventoryItemId,
         oldData: { stockQuantity: recipe.stockQuantity },
         newData: {
-          stockQuantity: newStock.toFixed(2),
+          stockQuantity: updated.stockQuantity,
           menuItemId,
           quantityRestored: toRestore,
           orderId,

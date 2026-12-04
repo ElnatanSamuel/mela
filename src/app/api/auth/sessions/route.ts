@@ -33,8 +33,16 @@ export async function POST(request: Request) {
     const userAgent = request.headers.get("user-agent") || null;
     const ipAddress = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip") || null;
 
-    // Look up hotelId from user's role if not provided
-    let hotelId = body.hotelId || null;
+    // Verify hotelId belongs to user, or fall back to user's first hotel
+    let hotelId: string | null = null;
+    if (body.hotelId) {
+      const [verified] = await db
+        .select({ hotelId: hotelUsers.hotelId })
+        .from(hotelUsers)
+        .where(and(eq(hotelUsers.userId, user.id), eq(hotelUsers.hotelId, body.hotelId)))
+        .limit(1);
+      hotelId = verified?.hotelId || null;
+    }
     if (!hotelId) {
       const [roleEntry] = await db
         .select({ hotelId: hotelUsers.hotelId })
@@ -48,7 +56,7 @@ export async function POST(request: Request) {
       .insert(userSessions)
       .values({
         userId: user.id,
-        hotelId: body.hotelId || null,
+        hotelId,
         token,
         ipAddress,
         userAgent,

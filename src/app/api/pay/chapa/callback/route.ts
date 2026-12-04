@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { orders, transactions } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
+import { isChapaAmountValid } from "@/lib/order-pricing";
 
 export async function GET(req: Request) {
   return handleCallback(req);
@@ -33,7 +34,7 @@ async function handleCallback(req: Request) {
     }
 
     // Verify with Chapa API
-    const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${trxRef}`, {
+    const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(trxRef)}`, {
       headers: { Authorization: `Bearer ${secretKey}` },
     });
     const verifyData = await verifyRes.json();
@@ -44,20 +45,27 @@ async function handleCallback(req: Request) {
       return new NextResponse("Payment not verified", { status: 400 });
     }
 
-    // Extract shortId from tx_ref (format: mel-{shortId}-{shortTs})
-    const parts = trxRef.split("-");
-    const shortId = parts.length >= 2 ? parts[1] : null;
-    console.log("[TX REF]", trxRef, "[SHORT ID]", shortId);
+    // Extract order UUID (mela-{uuid}-{ts}) or 8-char prefix (mel-{shortId}-{ts})
+    const uuidMatch = trxRef.match(/^mela-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i);
+    const shortMatch = trxRef.match(/^mel-([0-9a-f]{8})-/i);
 
-    if (!shortId) {
+    let orderRow: { id: string; hotel_id: string; total_amount: string; payment_status: string } | undefined;
+    if (uuidMatch) {
+      const [found] = await db
+        .select({ id: orders.id, hotel_id: orders.hotelId, total_amount: orders.totalAmount, payment_status: orders.paymentStatus })
+        .from(orders)
+        .where(eq(orders.id, uuidMatch[1]))
+        .limit(1);
+      orderRow = found;
+    } else if (shortMatch) {
+      const rows = await db.execute(
+        sql`SELECT id, hotel_id, total_amount, payment_status FROM orders WHERE id::text LIKE ${shortMatch[1] + '%'} LIMIT 1`
+      );
+      orderRow = rows?.[0] as { id: string; hotel_id: string; total_amount: string; payment_status: string } | undefined;
+    } else {
       return new NextResponse("Invalid tx_ref format", { status: 400 });
     }
 
-    // Look up order by matching first 8 chars of UUID (parameterized)
-    const rows = await db.execute(
-      sql`SELECT id, hotel_id, total_amount, payment_status FROM orders WHERE id::text LIKE ${shortId + '%'} LIMIT 1`
-    );
-    const orderRow = rows?.[0] as { id: string; hotel_id: string; total_amount: string; payment_status: string } | undefined;
     if (!orderRow) {
       return new NextResponse("Order not found", { status: 404 });
     }
@@ -66,11 +74,16 @@ async function handleCallback(req: Request) {
     const totalAmount = orderRow.total_amount;
     const paymentStatus = orderRow.payment_status;
 
+    if (!isChapaAmountValid(Number(verifyData.data?.amount), Number(totalAmount), verifyData.data?.currency)) {
+      return new NextResponse("Paid amount mismatch", { status: 400 });
+    }
+
+    const providerRef = refId || verifyData.data?.ref_id || trxRef;
     // Skip if already processed (idempotent)
     const [existingTx] = await db
       .select()
       .from(transactions)
-      .where(eq(transactions.providerReference, trxRef))
+      .where(eq(transactions.providerReference, providerRef))
       .limit(1);
     if (existingTx) {
       return new NextResponse("Already processed", { status: 200 });

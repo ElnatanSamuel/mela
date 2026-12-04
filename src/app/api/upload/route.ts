@@ -1,40 +1,25 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getSession } from "@/lib/auth-utils";
+import { uploadHotelAsset, UploadValidationError } from "@/lib/storage";
 
 export async function POST(req: Request) {
   try {
+    const session = await getSession();
+    if (!session?.data?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const formData = await req.formData();
     const file = formData.get("file") as File;
-    const path = (formData.get("path") as string) || "logos";
+    const rawPath = (formData.get("path") as string) || "logos";
 
-    if (!file || file.size === 0) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
-    }
-
-    const { data: buckets } = await supabaseAdmin.storage.listBuckets();
-    if (!buckets?.find(b => b.name === "hotel-assets")) {
-      await supabaseAdmin.storage.createBucket("hotel-assets", { public: true });
-    }
-
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-    const filePath = `${path}/${fileName}`;
-
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from("hotel-assets")
-      .upload(filePath, file);
-
-    if (uploadError) {
-      return NextResponse.json({ error: `Upload failed: ${uploadError.message}` }, { status: 500 });
-    }
-
-    const { data: { publicUrl } } = supabaseAdmin.storage
-      .from("hotel-assets")
-      .getPublicUrl(filePath);
-
-    return NextResponse.json({ url: publicUrl });
+    const url = await uploadHotelAsset(file, rawPath);
+    return NextResponse.json({ url });
   } catch (err) {
+    if (err instanceof UploadValidationError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     console.error("Upload error:", err);
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Upload failed" }, { status: 500 });
   }
 }

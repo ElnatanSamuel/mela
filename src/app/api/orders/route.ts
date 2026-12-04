@@ -3,27 +3,7 @@ import { db } from "@/db";
 import { orders, tables, transactions, tableAssignments, hotels, orderItems, menuItems } from "@/db/schema";
 import { eq, desc, sql, inArray, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { jwtVerify } from "jose";
-
-const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "mela-kitchen-secret-key-2024");
-
-async function getKitchenSession(req: Request): Promise<{ hotelId: string } | null> {
-  try {
-    const cookieHeader = req.headers.get("cookie") || "";
-    const cookies = Object.fromEntries(
-      cookieHeader.split(";").map((c) => {
-        const [key, ...val] = c.trim().split("=");
-        return [key, val.join("=")];
-      })
-    );
-    const token = cookies["kitchen-session"];
-    if (!token) return null;
-    const { payload } = await jwtVerify(token, JWT_SECRET);
-    return { hotelId: payload.hotelId as string };
-  } catch {
-    return null;
-  }
-}
+import { getKitchenSession } from "@/lib/kitchen-auth";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -37,13 +17,13 @@ export async function GET(req: Request) {
 
   const roleInfo = await getUserRole();
   if (roleInfo?.hotelId) {
-    hotelId = queryHotelId || roleInfo.hotelId;
+    hotelId = roleInfo.role === "platform_admin" && queryHotelId ? queryHotelId : roleInfo.hotelId;
     userRole = roleInfo.role;
     userId = roleInfo.userId;
   } else {
     const kitchenSession = await getKitchenSession(req);
     if (kitchenSession) {
-      hotelId = queryHotelId || kitchenSession.hotelId;
+      hotelId = kitchenSession.hotelId;
       userRole = "kitchen";
     }
   }
@@ -87,7 +67,7 @@ export async function GET(req: Request) {
         eq(orders.hotelId, hotelId),
         eq(orders.isArchived, false),
         sql`${orders.createdAt} > ${cutoff24h}`,
-        sql`${orders.tableId} IN ${tableIds}`,
+        inArray(orders.tableId, tableIds),
         activeOnly ? sql`${orders.status} IN ('pending', 'confirmed', 'preparing', 'served')` : undefined
       )
     : and(

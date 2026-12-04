@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     }
 
     console.log("[Chapa Verify] Calling Chapa API for tx_ref:", txRef);
-    const res = await fetch(`${CHAPA_API}/${txRef}`, {
+    const res = await fetch(`${CHAPA_API}/${encodeURIComponent(txRef)}`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${secretKey}`,

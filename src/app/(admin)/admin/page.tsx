@@ -6,10 +6,9 @@ import { hotels, orders, auditLogs, tables } from "@/db/schema";
 import { count, sum, desc, eq, gte, sql, isNull } from "drizzle-orm";
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient";
 
-const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-const sevenDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
-
 async function getDashboardData() {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
   const [
     [hotelCount],
     [totalRevenue],
@@ -51,7 +50,7 @@ async function getDashboardData() {
       .leftJoin(orders, eq(hotels.id, orders.hotelId))
       .where(isNull(hotels.parentId))
       .groupBy(hotels.id)
-      .orderBy(desc(sum(orders.totalAmount)))
+      .orderBy(desc(sql`COALESCE(SUM(${orders.totalAmount}), 0)`))
       .limit(3),
     db.select({
       id: auditLogs.id,

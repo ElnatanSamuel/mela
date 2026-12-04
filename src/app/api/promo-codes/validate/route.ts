@@ -4,16 +4,16 @@ import { promoCodes } from "@/db/schema";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 
 export async function POST(req: Request) {
-  const { code, orderAmount } = await req.json();
+  const { hotelId, code, orderAmount } = await req.json();
 
-  if (!code || orderAmount === undefined) {
-    return NextResponse.json({ error: "code and orderAmount are required" }, { status: 400 });
+  if (!hotelId || !code || orderAmount === undefined) {
+    return NextResponse.json({ error: "hotelId, code, and orderAmount are required" }, { status: 400 });
   }
 
   const [promoCode] = await db
     .select()
     .from(promoCodes)
-    .where(eq(promoCodes.code, code))
+    .where(and(eq(promoCodes.hotelId, hotelId), eq(promoCodes.code, code)))
     .limit(1);
 
   if (!promoCode) {

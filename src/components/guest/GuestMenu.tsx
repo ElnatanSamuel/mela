@@ -322,7 +322,7 @@ export default function GuestMenu({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              amount: parseFloat(data.totalAmount),
+              orderId: data.id,
               txRef,
               firstName: "Guest",
               hotelName,
@@ -407,7 +407,7 @@ export default function GuestMenu({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: parseFloat(currentOrderTotal),
+          orderId: activeOrderId,
           txRef,
           firstName: "Guest",
           hotelName,
@@ -1194,6 +1194,7 @@ export default function GuestMenu({
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
+                              hotelId,
                               code: promoCodeInput.trim(),
                               orderAmount: cartSubtotal.toString(),
                             }),

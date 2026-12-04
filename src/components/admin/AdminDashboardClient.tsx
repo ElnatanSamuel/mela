@@ -20,14 +20,13 @@ import {
   Grid,
   Activity,
   Globe,
-  PlusCircle,
   ShoppingBag,
   Zap,
-  Clock,
   ArrowUpRight,
 } from "lucide-react";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
+import { OnboardHotelButton } from "@/components/admin/HotelActions";
 
 interface TopHotel {
   id: string;
@@ -173,9 +172,6 @@ export default function AdminDashboardClient({
               >
                 <stat.icon className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest flex items-center gap-1">
-                <Clock className="w-3 h-3" /> Live
-              </span>
             </div>
             <div className="space-y-1">
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
@@ -195,13 +191,7 @@ export default function AdminDashboardClient({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          href="/admin/hotels"
-          className="inline-flex items-center gap-2 bg-neutral-900 text-white py-3 px-6 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Add Hotel
-        </Link>
+        <OnboardHotelButton />
         <Link
           href="/admin/orders"
           className="inline-flex items-center gap-2 bg-card border border-border text-foreground py-3 px-6 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:border-foreground transition-all"
@@ -287,7 +277,7 @@ export default function AdminDashboardClient({
           </h3>
           {hasStatusData ? (
             <div className="flex flex-col items-center">
-              <div className="h-48">
+              <div className="w-full h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -373,7 +363,7 @@ export default function AdminDashboardClient({
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {log.action.replace("_", " ")} on{" "}
+                      {log.action.replaceAll("_", " ")} on{" "}
                       <span className="font-bold text-foreground uppercase text-[10px]">
                         {log.entityType}
                       </span>
@@ -444,12 +434,12 @@ export default function AdminDashboardClient({
 
           <Link
             href="/admin/hotels"
-            className="flex items-center justify-between bg-neutral-900 rounded-[6px] p-5 shadow-lg border border-black/20 group hover:bg-neutral-800 transition-all"
+            className="flex items-center justify-between bg-card border border-border rounded-[6px] p-5 shadow-sm group hover:border-foreground transition-all"
           >
-            <span className="text-[10px] font-black text-white uppercase tracking-widest">
+            <span className="text-[10px] font-black text-foreground uppercase tracking-widest">
               All Hotels
             </span>
-            <ArrowUpRight className="w-4 h-4 text-neutral-400 group-hover:text-white transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
           </Link>
         </div>
       </div>

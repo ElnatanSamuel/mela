@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency } from "@/lib/utils";
 import { Search, Phone, Star, Users, TrendingUp, Loader2 } from "lucide-react";
 
@@ -20,7 +21,7 @@ export default function LoyaltyCustomers({ hotelId }: { hotelId: string }) {
 
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["loyalty-customers"],
-    queryFn: () => fetch("/api/loyalty/customers").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/loyalty/customers"),
   });
 
   const filtered = search

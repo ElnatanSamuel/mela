@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { hotels, subscriptionInvoices } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
+import { isChapaAmountValid } from "@/lib/order-pricing";
 
 export async function GET(req: Request) {
   try {
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
     }
 
     // Verify with Chapa API
-    const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${trxRef}`, {
+    const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(trxRef)}`, {
       headers: { Authorization: `Bearer ${secretKey}` },
     });
     const verifyData = await verifyRes.json();
@@ -34,30 +35,34 @@ export async function GET(req: Request) {
       return new NextResponse("Invoice not found", { status: 404 });
     }
 
+    if (!isChapaAmountValid(Number(verifyData.data?.amount), Number(invoice.amount), verifyData.data?.currency)) {
+      return new NextResponse("Paid amount mismatch", { status: 400 });
+    }
+
     // Skip if already paid
     if (invoice.status === "paid") {
       return new NextResponse("Already processed", { status: 200 });
     }
 
-    // Update invoice
-    await db.update(subscriptionInvoices)
-      .set({
-        status: "paid",
-        paidAt: new Date(),
-        paymentReference: verifyData.data?.ref_id || trxRef,
-      })
-      .where(eq(subscriptionInvoices.id, invoice.id));
+    await db.transaction(async (tx) => {
+      await tx.update(subscriptionInvoices)
+        .set({
+          status: "paid",
+          paidAt: new Date(),
+          paymentReference: verifyData.data?.ref_id || trxRef,
+        })
+        .where(eq(subscriptionInvoices.id, invoice.id));
 
-    // Update hotel subscription
-    await db.update(hotels)
-      .set({
-        subscriptionStatus: "active",
-        subscriptionExpiresAt: invoice.periodEnd,
-        currentPeriodStart: invoice.periodStart,
-        currentPeriodEnd: invoice.periodEnd,
-        updatedAt: new Date(),
-      })
-      .where(eq(hotels.id, invoice.hotelId));
+      await tx.update(hotels)
+        .set({
+          subscriptionStatus: "active",
+          subscriptionExpiresAt: invoice.periodEnd,
+          currentPeriodStart: invoice.periodStart,
+          currentPeriodEnd: invoice.periodEnd,
+          updatedAt: new Date(),
+        })
+        .where(eq(hotels.id, invoice.hotelId));
+    });
 
     await logAudit({
       hotelId: invoice.hotelId,

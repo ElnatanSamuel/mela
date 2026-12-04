@@ -1,13 +1,35 @@
 import { NextResponse } from "next/server";
+import { db } from "@/db";
+import { orders } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 const CHAPA_API = "https://api.chapa.co/v1/transaction/initialize";
 
 export async function POST(req: Request) {
   try {
-    const { amount, email, firstName, lastName, phone, txRef, hotelName, orderId } = await req.json();
+    const { email, firstName, lastName, phone, txRef, hotelName, orderId } = await req.json();
 
-    if (!amount || !txRef) {
-      return NextResponse.json({ error: "Amount and txRef required" }, { status: 400 });
+    if (!orderId || !txRef) {
+      return NextResponse.json({ error: "orderId and txRef required" }, { status: 400 });
+    }
+
+    const [order] = await db
+      .select({ id: orders.id, totalAmount: orders.totalAmount, paymentStatus: orders.paymentStatus })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    if (order.paymentStatus === "paid") {
+      return NextResponse.json({ error: "Order is already paid" }, { status: 400 });
+    }
+
+    const amount = parseFloat(order.totalAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json({ error: "Invalid order amount" }, { status: 400 });
     }
 
     const secretKey = process.env.CHAPA_SECRET_KEY;

@@ -45,10 +45,12 @@ export function HotelModal({
   isOpen,
   onClose,
   hotel,
+  onSuccess,
 }: {
   isOpen: boolean;
   onClose: () => void;
   hotel?: Hotel | null;
+  onSuccess?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const { addToast } = useToastStore();
@@ -111,6 +113,7 @@ export function HotelModal({
       } else {
         await createHotel(formData);
       }
+      onSuccess?.();
       onClose();
     } catch (err: any) {
       addToast(err.message || "Failed to save hotel", "error");
@@ -137,12 +140,12 @@ export function HotelModal({
         <div className="space-y-6">
           {/* Identity Group */}
           <div className="space-y-4">
-              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-300">
-                Name & Slug
+              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                Name &amp; Slug
               </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                   Hotel Name
                 </label>
                 <input
@@ -152,11 +155,11 @@ export function HotelModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="E.G. HILTON ADDIS"
-                  className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-neutral-900"
+                  className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest text-foreground focus:outline-none focus:border-foreground"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                   Slug {hotel && "(Read Only)"}
                 </label>
                 <input
@@ -167,46 +170,46 @@ export function HotelModal({
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="hilton-addis"
-                  className={`w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900 ${hotel ? "bg-neutral-50 text-neutral-400 border-neutral-100" : ""}`}
+                  className={`w-full p-3.5 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground ${hotel ? "bg-muted text-muted-foreground" : "bg-card text-foreground"}`}
                 />
               </div>
             </div>
           </div>
 
           {!hotel && (
-            <div className="space-y-4 pt-4 border-t border-neutral-100">
-              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-900 flex items-center gap-2">
-                <ShieldCheck className="w-3 h-3 text-orange-500" />
+            <div className="space-y-4 pt-4 border-t border-border">
+              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-foreground flex items-center gap-2">
+                <ShieldCheck className="w-3 h-3 text-primary" />
                 Admin Login
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Admin Email
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-300" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                     <input
                       name="adminEmail"
                       required
                       type="email"
                       placeholder="manager@hotel.com"
-                      className="w-full p-4 pl-11 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                      className="w-full p-3.5 pl-11 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                     />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-300" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                     <input
                       name="adminPassword"
                       required
                       type="text"
                       placeholder="••••••••"
-                      className="w-full p-4 pl-11 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                      className="w-full p-3.5 pl-11 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                     />
                   </div>
                 </div>
@@ -215,16 +218,16 @@ export function HotelModal({
           )}
 
           {/* Assets Group */}
-          <div className="space-y-4 pt-4 border-t border-neutral-100">
-              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-300">
+          <div className="space-y-4 pt-4 border-t border-border">
+              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">
                 Images
               </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400 block">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block">
                   Hotel Logo
                 </label>
-                <div className="relative group aspect-square w-32 h-32 bg-neutral-50 border-2 border-dashed border-neutral-200 rounded-[6px] flex flex-col items-center justify-center overflow-hidden hover:border-neutral-900 transition-all cursor-pointer">
+                <div className="relative group aspect-square w-32 h-32 bg-muted border-2 border-dashed border-border rounded-[6px] flex flex-col items-center justify-center overflow-hidden hover:border-foreground transition-all cursor-pointer">
                   {logoPreview ? (
                     <img
                       src={logoPreview}
@@ -233,8 +236,8 @@ export function HotelModal({
                     />
                   ) : (
                     <>
-                      <Upload className="w-5 h-5 text-neutral-300 group-hover:text-neutral-900 transition-colors" />
-                      <span className="text-[8px] font-black uppercase text-neutral-400 mt-2">
+                      <Upload className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                      <span className="text-[8px] font-black uppercase text-muted-foreground mt-2">
                         Upload Logo
                       </span>
                     </>
@@ -249,10 +252,10 @@ export function HotelModal({
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400 block">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block">
                   Brand Banner
                 </label>
-                <div className="relative group aspect-video w-full h-32 bg-neutral-50 border-2 border-dashed border-neutral-200 rounded-[6px] flex flex-col items-center justify-center overflow-hidden hover:border-neutral-900 transition-all cursor-pointer">
+                <div className="relative group aspect-video w-full h-32 bg-muted border-2 border-dashed border-border rounded-[6px] flex flex-col items-center justify-center overflow-hidden hover:border-foreground transition-all cursor-pointer">
                   {bannerPreview ? (
                     <img
                       src={bannerPreview}
@@ -261,8 +264,8 @@ export function HotelModal({
                     />
                   ) : (
                     <>
-                      <Upload className="w-5 h-5 text-neutral-300 group-hover:text-neutral-900 transition-colors" />
-                      <span className="text-[8px] font-black uppercase text-neutral-400 mt-2">
+                      <Upload className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                      <span className="text-[8px] font-black uppercase text-muted-foreground mt-2">
                         Upload Banner
                       </span>
                     </>
@@ -280,13 +283,13 @@ export function HotelModal({
           </div>
 
           {/* Fiscal Config */}
-          <div className="space-y-4 pt-4 border-t border-neutral-100">
-              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-300">
-                Tax & Fees
+          <div className="space-y-4 pt-4 border-t border-border">
+              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                Tax &amp; Fees
               </h4>
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                   Tax ID
                 </label>
                 <input
@@ -294,12 +297,12 @@ export function HotelModal({
                   defaultValue={hotel?.vatNumber || ""}
                   type="text"
                   placeholder="123456789"
-                  className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                  className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                       VAT Rate
                     </label>
                   <input
@@ -307,11 +310,11 @@ export function HotelModal({
                     defaultValue={hotel?.settings?.vatRate ?? 0.15}
                     step="0.01"
                     type="number"
-                    className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                    className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                   />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                       Service Charge
                     </label>
                   <input
@@ -319,7 +322,7 @@ export function HotelModal({
                     defaultValue={hotel?.settings?.serviceChargeRate ?? 0.1}
                     step="0.01"
                     type="number"
-                    className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                    className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                   />
                 </div>
               </div>
@@ -327,33 +330,33 @@ export function HotelModal({
           </div>
 
           {/* Subscription Access */}
-          <div className="space-y-4 pt-4 border-t border-neutral-100">
-              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-300">
+          <div className="space-y-4 pt-4 border-t border-border">
+              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">
                 Access
               </h4>
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Expires On
                   </label>
                 <input
                   name="subscriptionExpiresAt"
                   defaultValue={hotel?.subscriptionExpiresAt ? new Date(hotel.subscriptionExpiresAt).toISOString().split('T')[0] : ""}
                   type="date"
-                  className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                  className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                 />
               </div>
             </div>
           </div>
 
           {/* Contact */}
-          <div className="space-y-4 pt-4 border-t border-neutral-100">
-              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-300">
+          <div className="space-y-4 pt-4 border-t border-border">
+              <h4 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">
                 Contact
               </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                   Location
                 </label>
                 <input
@@ -361,11 +364,11 @@ export function HotelModal({
                   defaultValue={hotel?.location || ""}
                   type="text"
                   placeholder="Addis Ababa"
-                  className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                  className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                   Phone
                 </label>
                 <input
@@ -373,7 +376,7 @@ export function HotelModal({
                   defaultValue={hotel?.phone || ""}
                   type="text"
                   placeholder="+251..."
-                  className="w-full p-4 border border-neutral-200 rounded-[4px] text-xs font-bold focus:outline-none focus:border-neutral-900"
+                  className="w-full p-3.5 bg-card border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground"
                 />
               </div>
             </div>
@@ -398,14 +401,14 @@ export function HotelModal({
   );
 }
 
-export function OnboardHotelButton() {
+export function OnboardHotelButton({ onSuccess }: { onSuccess?: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-3 px-8 py-5 bg-neutral-900 text-white rounded-[8px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+        className="flex items-center gap-2 px-6 py-3 bg-neutral-900 text-white rounded-[4px] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-all"
       >
         <Plus className="w-4 h-4" />
         Add Hotel
@@ -413,12 +416,13 @@ export function OnboardHotelButton() {
       <HotelModal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
+        onSuccess={onSuccess}
       />
     </>
   );
 }
 
-export function HotelRowActions({ hotel }: { hotel: Hotel }) {
+export function HotelRowActions({ hotel, onMutate }: { hotel: Hotel; onMutate?: () => void }) {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -432,8 +436,9 @@ export function HotelRowActions({ hotel }: { hotel: Hotel }) {
     setLoading(true);
     try {
       await deleteHotel(hotel.id);
-      addToast(`${hotel.name} decommissioned`, "success");
+      addToast(`${hotel.name} removed`, "success");
       setShowDeleteConfirm(false);
+      onMutate?.();
     } catch (err: any) {
       addToast(err.message || "Failed to delete hotel", "error");
     } finally {
@@ -445,7 +450,7 @@ export function HotelRowActions({ hotel }: { hotel: Hotel }) {
     <div className="flex items-center gap-2">
       <Link
         href={`/admin/hotels/${hotel.id}`}
-        className="p-2.5 bg-neutral-50 border border-neutral-200 rounded-[4px] text-neutral-400 hover:text-neutral-900 hover:border-neutral-900 transition-all group"
+        className="p-2.5 bg-muted border border-border rounded-[4px] text-muted-foreground hover:text-foreground hover:border-foreground transition-all group"
         title="Details"
       >
         <Eye className="w-3.5 h-3.5" />
@@ -453,7 +458,7 @@ export function HotelRowActions({ hotel }: { hotel: Hotel }) {
 
       <ActionMenu
         actions={[
-          { label: "Preview", icon: <Eye className="w-3.5 h-3.5" />, onClick: () => window.open(`/guest/${hotel.slug}`, "_blank") },
+          { label: "Preview", icon: <Eye className="w-3.5 h-3.5" />, onClick: () => window.open(`/guest/${hotel.slug}/default`, "_blank") },
           { label: "Edit", icon: <Edit2 className="w-3.5 h-3.5" />, onClick: () => setIsEditOpen(true) },
           { label: "Delete", icon: <Trash2 className="w-3.5 h-3.5" />, onClick: handleDelete, danger: true },
         ]}
@@ -463,6 +468,7 @@ export function HotelRowActions({ hotel }: { hotel: Hotel }) {
         isOpen={isEditOpen}
         onClose={() => setIsEditOpen(false)}
         hotel={hotel}
+        onSuccess={onMutate}
       />
 
       <ConfirmModal

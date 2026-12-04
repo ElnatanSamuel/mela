@@ -28,10 +28,14 @@ export default function StaffClockPanel({
 
   const { data: authInfo } = useQuery({
     queryKey: ["auth-me"],
-    queryFn: () => fetch("/api/auth/debug").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/auth/me");
+      if (!res.ok) return null;
+      return res.json();
+    },
   });
 
-  const currentUserId = authInfo?.user?.id;
+  const currentUserId = authInfo?.userId;
 
   const { data: attendance = [], isLoading } = useQuery<AttendanceRecord[]>({
     queryKey: ["staff-attendance", hotelId, today],

@@ -31,37 +31,28 @@ export async function POST(req: Request) {
     periodEnd.setMonth(periodEnd.getMonth() + 1);
   }
 
-  // Cash: create invoice and activate immediately
+  // Cash: create a pending invoice for platform_admin approval (never self-activate)
   if (paymentMethod === "cash") {
     const [invoice] = await db.insert(subscriptionInvoices).values({
       hotelId: roleInfo.hotelId,
       amount: price,
-      status: "paid",
-      description: `${hotel.subscriptionPlan} — ${cycle} renewal`,
+      status: "pending",
+      description: `${hotel.subscriptionPlan} — ${cycle} cash renewal (pending admin approval)`,
       periodStart: hotel.currentPeriodEnd || now,
       periodEnd,
       paymentMethod: "cash",
-      paidAt: now,
     }).returning();
-
-    await db.update(hotels).set({
-      subscriptionStatus: "active",
-      subscriptionExpiresAt: periodEnd,
-      currentPeriodStart: now,
-      currentPeriodEnd: periodEnd,
-      updatedAt: now,
-    }).where(eq(hotels.id, roleInfo.hotelId));
 
     await logAudit({
       hotelId: roleInfo.hotelId,
       userId: roleInfo.userId,
-      action: "SUBSCRIPTION_RENEWED_CASH",
+      action: "SUBSCRIPTION_CASH_REQUESTED",
       entityType: "subscription_invoice",
       entityId: invoice.id,
       newData: { amount: price, cycle, periodEnd },
     });
 
-    return NextResponse.json({ invoice, checkoutUrl: null });
+    return NextResponse.json({ invoice, checkoutUrl: null, pendingApproval: true });
   }
 
   // Chapa: initiate checkout FIRST, only create invoice after success

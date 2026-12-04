@@ -47,8 +47,6 @@ export default async function GuestPage({ params }: GuestPageProps) {
     id: "00000000-0000-0000-0000-000000000000",
   };
 
-  const settings = (hotel.settings as { vatRate?: number; serviceChargeRate?: number }) || { vatRate: 0.15, serviceChargeRate: 0.10 };
-
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       {/* Hero Banner */}

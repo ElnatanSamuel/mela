@@ -20,6 +20,10 @@ export default async function DashboardLayout({
     redirect("/admin");
   }
 
+  if (!["owner", "manager", "waiter"].includes(roleInfo.role)) {
+    redirect("/auth/login");
+  }
+
   const cookieStore = await cookies();
   const branchId = cookieStore.get("mela-branch")?.value;
   const isOnBranch = !!branchId && branchId !== roleInfo.hotelId;
@@ -32,7 +36,7 @@ export default async function DashboardLayout({
         <header className="h-16 border-b border-border flex items-center justify-between px-8 bg-card">
           <div className="flex items-center gap-4">
             <div className="px-3 py-1.5 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-[10px] font-black uppercase tracking-widest rounded-[4px]">
-              {roleInfo.role === "owner" ? "Owner" : "Manager"}
+              {roleInfo.role === "owner" ? "Owner" : roleInfo.role === "manager" ? "Manager" : "Waiter"}
             </div>
             {isOnBranch && (
               <div className="px-3 py-1.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 text-[10px] font-black uppercase tracking-widest rounded-[4px]">

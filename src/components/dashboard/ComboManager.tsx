@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency } from "@/lib/utils";
 import {
   Plus,
@@ -36,12 +37,12 @@ export default function ComboManager() {
 
   const { data: combos = [] } = useQuery<Combo[]>({
     queryKey: ["combos"],
-    queryFn: () => fetch("/api/combos").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/combos"),
   });
 
   const { data: menuItems = [] } = useQuery<MenuItem[]>({
     queryKey: ["menu-items"],
-    queryFn: () => fetch("/api/menu").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/menu"),
   });
 
   const createComboMutation = useMutation({

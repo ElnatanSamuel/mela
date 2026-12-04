@@ -27,11 +27,38 @@ export default function HotelDirectoryPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showPending, setShowPending] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviting, setInviting] = useState(false);
+
+  const handleGenerateInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail.trim()) return;
+    setInviting(true);
+    try {
+      const res = await fetch("/api/admin/invites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: inviteEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate invite");
+      await navigator.clipboard?.writeText(data.inviteUrl).catch(() => {});
+      addToast(`Invite link copied for ${inviteEmail.trim()}`, "success");
+      setInviteEmail("");
+    } catch (err: any) {
+      addToast(err.message, "error");
+    } finally {
+      setInviting(false);
+    }
+  };
 
   const fetchHotels = () => {
     setLoading(true);
     fetch("/api/hotels")
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (!r.ok) throw new Error("Failed to load hotels");
+        return r.json();
+      })
       .then((data) => {
         setAllHotels(
           data.map((h: any) => ({
@@ -40,8 +67,11 @@ export default function HotelDirectoryPage() {
             settings: h.settings as { vatRate: number; serviceChargeRate: number } | undefined,
           })),
         );
-        setLoading(false);
-      });
+      })
+      .catch((err: any) => {
+        addToast(err?.message || "Failed to load hotels", "error");
+      })
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchHotels(); }, []);
@@ -121,7 +151,7 @@ export default function HotelDirectoryPage() {
             Manage all platform hotels
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {pendingCount > 0 && (
             <button
               onClick={() => setShowPending(!showPending)}
@@ -135,7 +165,23 @@ export default function HotelDirectoryPage() {
               Pending ({pendingCount})
             </button>
           )}
-          <OnboardHotelButton />
+          <form onSubmit={handleGenerateInvite} className="flex items-center gap-2">
+            <input
+              type="email"
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              placeholder="Owner email for invite..."
+              className="bg-card border border-border rounded-[6px] px-3 py-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none w-52"
+            />
+            <button
+              type="submit"
+              disabled={inviting || !inviteEmail.trim()}
+              className="bg-secondary text-secondary-foreground px-4 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 disabled:opacity-50"
+            >
+              {inviting ? "..." : "Copy Invite"}
+            </button>
+          </form>
+          <OnboardHotelButton onSuccess={fetchHotels} />
         </div>
       </div>
 
@@ -261,7 +307,7 @@ export default function HotelDirectoryPage() {
                     </td>
                     <td className="px-6 py-5 text-right">
                       <div className="flex justify-end">
-                        <HotelRowActions hotel={hotel} />
+                        <HotelRowActions hotel={hotel} onMutate={fetchHotels} />
                       </div>
                     </td>
                   </tr>

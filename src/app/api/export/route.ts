@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { orders, orderItems, transactions, auditLogs, tables, hotels } from "@/db/schema";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { csvRow } from "@/lib/order-pricing";
 
 export async function GET(req: NextRequest) {
   const roleInfo = await getUserRole();
@@ -63,7 +64,18 @@ export async function GET(req: NextRequest) {
 
     csv = "ID,Table Number,Status,Payment Status,Total Amount,VAT,Service Charge,Items Count,Order Type,Created At\n";
     for (const r of rows) {
-      csv += `${r.id},${r.tableNumber || ""},${r.status},${r.paymentStatus},${r.totalAmount},${r.vatAmount},${r.serviceCharge},${r.itemsCount},${r.orderType},${r.createdAt}\n`;
+      csv += csvRow([
+        r.id,
+        r.tableNumber || "",
+        r.status,
+        r.paymentStatus,
+        r.totalAmount,
+        r.vatAmount,
+        r.serviceCharge,
+        r.itemsCount,
+        r.orderType,
+        r.createdAt,
+      ]);
     }
 
     return new NextResponse(csv, {
@@ -118,7 +130,7 @@ export async function GET(req: NextRequest) {
       const totalRev = parseFloat(r.totalRevenue);
       const avgOrder = r.orderCount > 0 ? (totalRev / r.orderCount).toFixed(2) : "0.00";
 
-      csv += `${r.date},${r.orderCount},${r.totalRevenue},${cashRevenue},${digitalRevenue},${avgOrder}\n`;
+      csv += csvRow([r.date, r.orderCount, r.totalRevenue, cashRevenue, digitalRevenue, avgOrder]);
     }
 
     return new NextResponse(csv, {
@@ -146,7 +158,7 @@ export async function GET(req: NextRequest) {
 
     csv = "Timestamp,User,Action,Entity Type,Entity ID,Hotel Name\n";
     for (const r of rows) {
-      csv += `${r.createdAt},${r.userId || ""},${r.action},${r.entityType},${r.entityId},${r.hotelName || ""}\n`;
+      csv += csvRow([r.createdAt, r.userId || "", r.action, r.entityType, r.entityId, r.hotelName || ""]);
     }
 
     return new NextResponse(csv, {

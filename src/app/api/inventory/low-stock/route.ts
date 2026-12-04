@@ -11,7 +11,8 @@ export async function GET(req: Request) {
   }
 
   const { searchParams } = new URL(req.url);
-  const hotelId = searchParams.get("hotelId") || roleInfo.hotelId;
+  const queryHotelId = searchParams.get("hotelId");
+  const hotelId = roleInfo.role === "platform_admin" && queryHotelId ? queryHotelId : roleInfo.hotelId;
 
   const items = await db
     .select()

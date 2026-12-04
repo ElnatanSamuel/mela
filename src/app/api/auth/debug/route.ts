@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { getSession, getUserRole } from "@/lib/auth-utils";
 
 export async function GET() {
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   try {
     const { data: { user }, error: authError } = await getSession();
 
@@ -21,6 +25,6 @@ export async function GET() {
       role: roleInfo,
     });
   } catch (err: any) {
-    return NextResponse.json({ auth: "crash", error: err.message, stack: err.stack?.split("\n").slice(0, 5) });
+    return NextResponse.json({ auth: "crash", error: err.message });
   }
 }

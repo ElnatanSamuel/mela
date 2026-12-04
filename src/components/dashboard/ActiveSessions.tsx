@@ -28,7 +28,8 @@ export default function ActiveSessions() {
 
   const revokeMutation = useMutation({
     mutationFn: async (id: string) => {
-      await fetch(`/api/auth/sessions/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/auth/sessions/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Failed to revoke session");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sessions"] });

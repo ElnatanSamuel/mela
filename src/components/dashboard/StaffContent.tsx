@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import {
   Calendar,
   Plus,
@@ -58,7 +59,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  owner: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+  owner: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
   manager: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
   waiter: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
   chef: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
@@ -113,7 +114,7 @@ export default function StaffContent({
     StaffSchedule[]
   >({
     queryKey: ["staff-schedules", hotelId],
-    queryFn: () => fetch("/api/staff/schedules").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/staff/schedules"),
   });
 
   const globalSchedules = schedules.reduce<Record<number, StaffSchedule>>(

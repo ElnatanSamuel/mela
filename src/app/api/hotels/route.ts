@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { hotels, hotelUsers, dietaryTags, systemSettings } from "@/db/schema";
 import { desc, eq, isNull } from "drizzle-orm";
-import { getUserRole } from "@/lib/auth-utils";
+import { getSession, getUserRole } from "@/lib/auth-utils";
 
 const DEFAULT_DIETARY_TAGS = [
   {
@@ -51,6 +51,14 @@ const DEFAULT_DIETARY_TAGS = [
 ];
 
 export async function GET() {
+  const roleInfo = await getUserRole();
+  if (!roleInfo) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (roleInfo.role !== "platform_admin") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const allHotels = await db
     .select()
     .from(hotels)
@@ -61,13 +69,33 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { name, slug, location, phone, userId, fullName, logoUrl } =
+    const session = await getSession();
+    const authUser = session?.data?.user;
+    if (!authUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { name, slug, location, phone, fullName, logoUrl } =
       await req.json();
 
-    if (!name || !slug || !userId) {
+    if (!name || !slug) {
       return NextResponse.json(
-        { error: "Name, slug, and userId are required" },
+        { error: "Name and slug are required" },
         { status: 400 },
+      );
+    }
+
+    const userId = authUser.id;
+
+    const existingMembership = await db
+      .select({ id: hotelUsers.id })
+      .from(hotelUsers)
+      .where(eq(hotelUsers.userId, userId))
+      .limit(1);
+    if (existingMembership.length > 0) {
+      return NextResponse.json(
+        { error: "Account is already linked to a hotel" },
+        { status: 409 },
       );
     }
 

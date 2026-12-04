@@ -115,7 +115,7 @@ export default function ClockPage() {
                     value={hotelQuery2}
                     onChange={(e) => setHotelQuery(e.target.value)}
                     placeholder="Search hotel name..."
-                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
+                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
                     autoFocus
                   />
                   {searchingHotel && <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-neutral-400" />}
@@ -168,7 +168,7 @@ export default function ClockPage() {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="Your name or email..."
-                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
+                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
                     onKeyDown={(e) => { if (e.key === "Enter" && identifier.trim()) handleClock("in"); }}
                     autoFocus
                   />

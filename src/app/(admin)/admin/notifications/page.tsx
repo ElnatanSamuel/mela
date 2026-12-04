@@ -55,7 +55,7 @@ export default async function NotificationCenterPage() {
                   name="title"
                   required
                   placeholder="e.g. System Maintenance"
-                  className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
+                  className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground"
                 />
               </div>
 
@@ -68,7 +68,7 @@ export default async function NotificationCenterPage() {
                   required
                   rows={4}
                   placeholder="Tell the hotels what's happening..."
-                  className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground resize-none"
+                  className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground resize-none"
                 />
               </div>
 
@@ -79,7 +79,7 @@ export default async function NotificationCenterPage() {
                   </label>
                   <select
                     name="type"
-                    className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
+                    className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground"
                   >
                     <option value="info">Information</option>
                     <option value="alert">Critical Alert</option>
@@ -93,7 +93,7 @@ export default async function NotificationCenterPage() {
                   <input
                     name="expiresAt"
                     type="datetime-local"
-                    className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                    className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground"
                   />
                 </div>
               </div>

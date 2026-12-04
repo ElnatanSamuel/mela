@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchJson } from "@/lib/fetch-json";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { LayoutGrid, List, Circle, Users, Loader2, RotateCcw } from "lucide-react";
@@ -37,12 +38,12 @@ export default function FloorPlan() {
 
   const { data: tables = [] } = useQuery<Table[]>({
     queryKey: ["tables"],
-    queryFn: () => fetch("/api/tables").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/tables"),
   });
 
   const { data: sections = [] } = useQuery<Section[]>({
     queryKey: ["table-sections"],
-    queryFn: () => fetch("/api/table-sections").then((r) => r.json()),
+    queryFn: () => fetchJson("/api/table-sections"),
   });
 
   const markFreeMutation = useMutation({

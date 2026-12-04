@@ -331,7 +331,7 @@ export default function KitchenTokenPage() {
                 placeholder="Enter kitchen PIN"
                 maxLength={6}
                 autoFocus
-                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
+                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
               />
             </div>
             {pinError && <p className="text-xs font-bold text-red-500 text-center">{pinError}</p>}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { combos, comboItems, menuItems } from "@/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
 
@@ -29,29 +29,38 @@ export async function GET(request: Request) {
     .where(and(eq(combos.hotelId, hotelId), eq(combos.isAvailable, true)))
     .orderBy(desc(combos.createdAt));
 
-  const result = [];
-  for (const combo of allCombos) {
-    const items = await db
-      .select({
-        menuItemId: comboItems.menuItemId,
-        quantity: comboItems.quantity,
-        name: menuItems.name,
-        price: menuItems.price,
-      })
-      .from(comboItems)
-      .leftJoin(menuItems, eq(comboItems.menuItemId, menuItems.id))
-      .where(eq(comboItems.comboId, combo.id));
-
-    const savings = items.reduce(
-      (sum, item) => {
-        const price = item.price || "0";
-        return sum + parseFloat(price) * item.quantity - parseFloat(combo.totalPrice) / items.length * item.quantity;
-      },
-      0,
-    );
-
-    result.push({ ...combo, items, savings: Math.round(savings) });
+  if (allCombos.length === 0) {
+    return NextResponse.json([]);
   }
+
+  const comboIds = allCombos.map((c) => c.id);
+  const allItems = await db
+    .select({
+      comboId: comboItems.comboId,
+      menuItemId: comboItems.menuItemId,
+      quantity: comboItems.quantity,
+      name: menuItems.name,
+      price: menuItems.price,
+    })
+    .from(comboItems)
+    .leftJoin(menuItems, eq(comboItems.menuItemId, menuItems.id))
+    .where(inArray(comboItems.comboId, comboIds));
+
+  const itemsByCombo = new Map<string, typeof allItems>();
+  for (const item of allItems) {
+    const list = itemsByCombo.get(item.comboId) || [];
+    list.push(item);
+    itemsByCombo.set(item.comboId, list);
+  }
+
+  const result = allCombos.map((combo) => {
+    const items = itemsByCombo.get(combo.id) || [];
+    const savings = items.reduce((sum, item) => {
+      const price = item.price || "0";
+      return sum + parseFloat(price) * item.quantity - (parseFloat(combo.totalPrice) / items.length) * item.quantity;
+    }, 0);
+    return { ...combo, items, savings: Math.round(savings) };
+  });
 
   return NextResponse.json(result);
 }

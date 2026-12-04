@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 import {
   Loader2,
   Check,
@@ -62,6 +63,12 @@ export default function OnboardPage() {
   const [direction, setDirection] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inviteToken, setInviteToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invite");
+    setInviteToken(token);
+  }, []);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -105,11 +112,14 @@ export default function OnboardPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, fullName }),
+        body: JSON.stringify({ email, password, fullName, invite: inviteToken }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to create account");
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) throw signInError;
 
       setUserId(data.userId);
       navigate(2);
@@ -222,6 +232,20 @@ export default function OnboardPage() {
     }
   }
 
+  if (inviteToken === null && step === 1) {
+    return (
+      <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-md bg-white border border-neutral-200 rounded-[6px] p-10 text-center space-y-4">
+          <h1 className="text-xl font-bold text-neutral-900 tracking-tighter uppercase">Invite Required</h1>
+          <p className="text-xs text-neutral-500">Ask an admin for a hotel onboarding link to register.</p>
+          <a href="/auth/login" className="inline-block text-[10px] font-black uppercase tracking-widest text-neutral-900 underline">
+            Back to Sign In
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-lg">
@@ -302,7 +326,7 @@ export default function OnboardPage() {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 px-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                      className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 px-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                       placeholder="John Doe"
                     />
                   </div>
@@ -317,7 +341,7 @@ export default function OnboardPage() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="name@hotel.com"
                       />
                     </div>
@@ -333,7 +357,7 @@ export default function OnboardPage() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="••••••••"
                       />
                     </div>
@@ -349,7 +373,7 @@ export default function OnboardPage() {
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="••••••••"
                       />
                     </div>
@@ -382,7 +406,7 @@ export default function OnboardPage() {
                       required
                       value={hotelName}
                       onChange={(e) => handleHotelNameChange(e.target.value)}
-                      className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 px-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                      className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 px-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                       placeholder="Grand Palace Hotel"
                     />
                   </div>
@@ -397,7 +421,7 @@ export default function OnboardPage() {
                         required
                         value={slug}
                         onChange={(e) => setSlug(slugify(e.target.value))}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300 font-mono"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300 font-mono"
                         placeholder="grand-palace-hotel"
                       />
                     </div>
@@ -412,7 +436,7 @@ export default function OnboardPage() {
                         type="text"
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="Addis Ababa, Ethiopia"
                       />
                     </div>
@@ -427,7 +451,7 @@ export default function OnboardPage() {
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="+251 911 000 000"
                       />
                     </div>
@@ -506,7 +530,7 @@ export default function OnboardPage() {
                     <select
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value)}
-                      className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 px-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all appearance-none cursor-pointer"
+                      className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 px-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all appearance-none cursor-pointer"
                     >
                       {CURRENCIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
@@ -527,7 +551,7 @@ export default function OnboardPage() {
                         required
                         value={vatRate}
                         onChange={(e) => setVatRate(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="15"
                       />
                     </div>
@@ -546,7 +570,7 @@ export default function OnboardPage() {
                         required
                         value={serviceChargeRate}
                         onChange={(e) => setServiceChargeRate(e.target.value)}
-                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
+                        className="w-full bg-neutral-50 border border-neutral-100 rounded-[4px] py-4 pl-12 pr-4 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-neutral-900 focus:bg-white transition-all placeholder:text-neutral-300"
                         placeholder="10"
                       />
                     </div>
