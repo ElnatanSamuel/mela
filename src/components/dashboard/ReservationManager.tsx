@@ -43,10 +43,10 @@ interface Table {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  confirmed: "bg-blue-50 text-blue-700 border-blue-200",
-  seated: "bg-green-50 text-green-700 border-green-200",
-  cancelled: "bg-red-50 text-red-700 border-red-200",
+  pending: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
+  confirmed: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
+  seated: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20",
+  cancelled: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20",
   no_show: "bg-muted text-muted-foreground border-border",
 };
 
@@ -127,7 +127,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg"
+          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Reservation
@@ -259,7 +259,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
                       onClick={() =>
                         statusMutation.mutate({ id: res.id, status: "confirmed" })
                       }
-                      className="p-1.5 hover:bg-blue-50 rounded transition-colors"
+                      className="p-1.5 hover:bg-blue-500/10 rounded transition-colors"
                       title="Confirm"
                     >
                       <Check className="w-3.5 h-3.5 text-blue-500" />
@@ -270,7 +270,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
                       onClick={() =>
                         statusMutation.mutate({ id: res.id, status: "seated" })
                       }
-                      className="p-1.5 hover:bg-green-50 rounded transition-colors"
+                      className="p-1.5 hover:bg-green-500/10 rounded transition-colors"
                       title="Seat"
                     >
                       <LogIn className="w-3.5 h-3.5 text-green-500" />
@@ -282,7 +282,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
                         onClick={() =>
                           statusMutation.mutate({ id: res.id, status: "cancelled" })
                         }
-                        className="p-1.5 hover:bg-red-50 rounded transition-colors"
+                        className="p-1.5 hover:bg-red-500/10 rounded transition-colors"
                         title="Cancel"
                       >
                         <X className="w-3.5 h-3.5 text-red-400" />
@@ -300,7 +300,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
                   )}
                   <button
                     onClick={() => deleteMutation.mutate(res.id)}
-                    className="p-1.5 hover:bg-red-50 rounded transition-colors ml-1"
+                    className="p-1.5 hover:bg-red-500/10 rounded transition-colors ml-1"
                     title="Delete"
                   >
                     <X className="w-3 h-3 text-muted-foreground hover:text-red-400 transition-colors" />
@@ -471,7 +471,7 @@ function AddReservationModal({
         <button
           onClick={() => addMutation.mutate()}
           disabled={!customerName || !customerPhone || addMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {addMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

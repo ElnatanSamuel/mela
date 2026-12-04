@@ -80,9 +80,9 @@ export default function FloorPlan() {
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "free": return "bg-green-50 border-green-200 text-green-700";
-      case "occupied": return "bg-red-50 border-red-200 text-red-700";
-      case "cleaning": return "bg-yellow-50 border-yellow-200 text-yellow-700";
+      case "free": return "bg-green-500/10 border-green-500/20 text-green-700 dark:text-green-400";
+      case "occupied": return "bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-400";
+      case "cleaning": return "bg-yellow-500/10 border-yellow-500/20 text-yellow-700 dark:text-yellow-400";
       default: return "bg-muted border-border text-muted-foreground";
     }
   };
@@ -250,7 +250,7 @@ export default function FloorPlan() {
                   <button
                     onClick={() => markFreeMutation.mutate(table.id)}
                     disabled={markFreeMutation.isPending}
-                    className="text-[9px] font-bold uppercase tracking-wider bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-2 py-1 rounded transition-colors disabled:opacity-50"
+                    className="text-[9px] font-bold uppercase tracking-wider bg-yellow-500/15 hover:bg-yellow-500/25 text-yellow-700 dark:text-yellow-400 border border-yellow-500/20 px-2 py-1 rounded transition-colors disabled:opacity-50"
                   >
                     {markFreeMutation.isPending ? "..." : "Free"}
                   </button>

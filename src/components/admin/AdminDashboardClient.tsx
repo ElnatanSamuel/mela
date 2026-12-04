@@ -142,13 +142,13 @@ export default function AdminDashboardClient({
   const totalOrders = ordersByStatusData.reduce((acc, d) => acc + d.value, 0);
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black text-foreground tracking-tighter uppercase">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">
             Admin Dashboard
           </h2>
-          <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-1">
+          <p className="text-muted-foreground text-xs mt-0.5">
             Platform overview
           </p>
         </div>
@@ -158,34 +158,32 @@ export default function AdminDashboardClient({
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className={`bg-card p-6 rounded-[6px] shadow-sm dark:shadow-black/10 transition-all group ${
-              stat.highlight ? "ring-1 ring-foreground/10" : ""
+            className={`bg-card border border-border p-5 rounded-xl shadow-xs transition-colors group ${
+              stat.highlight ? "ring-1 ring-primary/20" : ""
             }`}
           >
-            <div className="flex justify-between items-start mb-4">
+            <div className="flex justify-between items-center mb-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                {stat.label}
+              </p>
               <div
-                className={`p-2.5 rounded-[4px] border group-hover:bg-neutral-900 group-hover:text-white transition-all ${
+                className={`p-2 rounded-lg transition-colors ${
                   stat.highlight
-                    ? "bg-neutral-900 text-white border-neutral-900"
-                    : "bg-muted border-border"
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-foreground group-hover:bg-primary/10 group-hover:text-primary"
                 }`}
               >
                 <stat.icon className="w-4 h-4" />
               </div>
             </div>
-            <div className="space-y-1">
-              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                {stat.label}
+            <p className="text-2xl font-bold text-foreground tracking-tight">
+              {stat.value}
+            </p>
+            {stat.suffix && (
+              <p className="text-xs font-medium text-green-600 mt-1">
+                +{stat.suffix}
               </p>
-              <p className="text-2xl font-black text-foreground tracking-tight">
-                {stat.value}
-              </p>
-              {stat.suffix && (
-                <p className="text-[9px] font-bold text-green-600 uppercase tracking-tighter">
-                  +{stat.suffix}
-                </p>
-              )}
-            </div>
+            )}
           </div>
         ))}
       </div>
@@ -194,14 +192,14 @@ export default function AdminDashboardClient({
         <OnboardHotelButton />
         <Link
           href="/admin/orders"
-          className="inline-flex items-center gap-2 bg-card border border-border text-foreground py-3 px-6 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:border-foreground transition-all"
+          className="inline-flex items-center gap-2 bg-card border border-border text-foreground py-2.5 px-4 rounded-lg text-xs font-medium hover:bg-muted transition-colors"
         >
           <ShoppingBag className="w-4 h-4" />
           View Orders
         </Link>
         <Link
           href="/admin/health"
-          className="inline-flex items-center gap-2 bg-card border border-border text-foreground py-3 px-6 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:border-foreground transition-all"
+          className="inline-flex items-center gap-2 bg-card border border-border text-foreground py-2.5 px-4 rounded-lg text-xs font-medium hover:bg-muted transition-colors"
         >
           <Zap className="w-4 h-4" />
           System Health
@@ -209,12 +207,12 @@ export default function AdminDashboardClient({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-card rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[10px] font-black text-foreground uppercase tracking-widest">
+        <div className="lg:col-span-2 bg-card border border-border rounded-xl p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-sm font-semibold text-foreground">
               Revenue (Last 7 Days)
             </h3>
-            <TrendingUp className="w-3.5 h-3.5 text-muted-foreground/60" />
+            <TrendingUp className="w-4 h-4 text-muted-foreground" />
           </div>
           <div className="h-64">
             {chartData.some((d) => d.revenue > 0) ? (
@@ -339,42 +337,46 @@ export default function AdminDashboardClient({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-card rounded-[6px] shadow-sm dark:shadow-black/10 flex flex-col">
-          <div className="p-6 border-b border-border flex items-center justify-between">
-            <h3 className="text-[12px] font-black text-foreground uppercase tracking-widest flex items-center gap-2">
+        <div className="lg:col-span-2 bg-card border border-border rounded-xl shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
               <Activity className="w-4 h-4 text-muted-foreground" />
-              Activity
+              Recent Activity
             </h3>
           </div>
-          <div className="p-6 space-y-6">
+          <div className="p-5 space-y-4">
             {recentLogs.length > 0 ? (
               recentLogs.map((log) => (
-                <div key={log.id} className="flex items-start gap-4 group">
-                  <div className="w-10 h-10 rounded-[4px] bg-muted border border-border flex items-center justify-center flex-shrink-0 group-hover:bg-neutral-900 transition-colors">
-                    <Globe className="w-4 h-4 text-muted-foreground/60 group-hover:text-white" />
+                <Link
+                  key={log.id}
+                  href="/admin/logs"
+                  className="flex items-start gap-3.5 group rounded-lg p-1.5 -mx-1.5 hover:bg-muted/50 transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 group-hover:border-foreground/30 transition-colors">
+                    <Globe className="w-4 h-4 text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-foreground font-black uppercase tracking-tight truncate">
-                        {log.hotelName || "SYSTEM"}
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-foreground font-semibold truncate">
+                        {log.hotelName || "System"}
                       </p>
-                      <span className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest">
+                      <span className="text-xs text-muted-foreground shrink-0">
                         {formatLogTime(log.time)}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {log.action.replaceAll("_", " ")} on{" "}
-                      <span className="font-bold text-foreground uppercase text-[10px]">
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {log.action.replaceAll("_", " ").toLowerCase()} on{" "}
+                      <span className="font-medium text-foreground">
                         {log.entityType}
                       </span>
                     </p>
                   </div>
-                </div>
+                </Link>
               ))
             ) : (
-              <div className="py-12 text-center space-y-2">
-                <Activity className="w-8 h-8 text-muted mx-auto" />
-                <p className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest">
+              <div className="py-10 text-center space-y-2">
+                <Activity className="w-7 h-7 text-muted-foreground/40 mx-auto" />
+                <p className="text-xs font-medium text-muted-foreground">
                   Waiting for activity...
                 </p>
               </div>
@@ -382,49 +384,50 @@ export default function AdminDashboardClient({
           </div>
           <Link
             href="/admin/logs"
-            className="mt-auto p-4 text-[10px] font-black text-muted-foreground hover:text-foreground border-t border-border uppercase tracking-widest transition-all hover:bg-muted text-center"
+            className="mt-auto px-5 py-3 text-xs font-medium text-muted-foreground hover:text-foreground border-t border-border transition-colors hover:bg-muted/40 text-center"
           >
-            Show all
+            Show all logs
           </Link>
         </div>
 
         <div className="space-y-6">
-          <div className="bg-card rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
-            <h3 className="text-[10px] font-black text-foreground uppercase tracking-widest mb-6 flex items-center justify-between">
+          <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
+            <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center justify-between">
               Top Hotels
-              <TrendingUp className="w-3.5 h-3.5 text-green-500" />
+              <TrendingUp className="w-4 h-4 text-green-500" />
             </h3>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {topHotels.length > 0 ? (
                 topHotels.map((hotel, idx) => (
-                  <div
+                  <Link
                     key={hotel.id}
-                    className="flex items-center justify-between group"
+                    href={`/admin/hotels/${hotel.id}`}
+                    className="flex items-center justify-between group rounded-lg p-1.5 -mx-1.5 hover:bg-muted/50 transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="text-[10px] font-black text-muted-foreground/60">
-                        0{idx + 1}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                        {idx + 1}.
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[10px] font-black text-foreground uppercase tracking-tight truncate">
+                        <p className="text-xs font-semibold text-foreground truncate group-hover:underline">
                           {hotel.name}
                         </p>
-                        <p className="text-[8px] font-bold text-muted-foreground/60 uppercase tracking-widest">
-                          {hotel.orderCount} Orders
+                        <p className="text-[11px] text-muted-foreground">
+                          {hotel.orderCount} orders
                         </p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-[10px] font-black text-foreground">
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-semibold text-foreground">
                         {formatCurrency(hotel.revenue)}
                       </p>
                     </div>
-                  </div>
+                  </Link>
                 ))
               ) : (
                 <div className="py-8 text-center space-y-2">
-                  <TrendingUp className="w-6 h-6 text-muted mx-auto" />
-                  <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">
+                  <TrendingUp className="w-6 h-6 text-muted-foreground/40 mx-auto" />
+                  <p className="text-xs text-muted-foreground">
                     No revenue data yet
                   </p>
                 </div>
@@ -434,9 +437,9 @@ export default function AdminDashboardClient({
 
           <Link
             href="/admin/hotels"
-            className="flex items-center justify-between bg-card border border-border rounded-[6px] p-5 shadow-sm group hover:border-foreground transition-all"
+            className="flex items-center justify-between bg-card border border-border rounded-xl p-4 shadow-xs group hover:border-foreground/40 transition-colors"
           >
-            <span className="text-[10px] font-black text-foreground uppercase tracking-widest">
+            <span className="text-xs font-semibold text-foreground">
               All Hotels
             </span>
             <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />

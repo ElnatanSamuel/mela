@@ -319,25 +319,25 @@ export default function MenuManager() {
     .filter((group) => group.items.length > 0 || activeCategory === group.id);
 
   return (
-    <div className="space-y-12 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-12">
       {/* Search Header */}
-      <div className="bg-card p-4 rounded-[6px] border border-border shadow-sm dark:shadow-black/10 sticky top-[5px] z-20 flex items-center justify-between gap-4">
-        <div className="flex-1 relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+      <div className="bg-card p-3.5 rounded-xl border border-border shadow-xs sticky top-1 z-20 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[200px] relative group">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
           <input
             type="text"
             placeholder="Search items..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-muted border border-border rounded-[6px] py-2.5 pl-12 pr-4 text-sm focus:outline-none focus:border-foreground transition-all text-foreground"
+            className="w-full bg-background border border-border rounded-lg py-2 pl-10 pr-3 text-sm focus:outline-none focus:border-foreground transition-colors text-foreground"
           />
         </div>
         
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <select
             value={activeCategory}
             onChange={(e) => setActiveCategory(e.target.value)}
-            className="bg-card border border-border rounded-[6px] px-4 py-2.5 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:border-foreground appearance-none min-w-[140px] text-foreground"
+            className="bg-background border border-border rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-foreground min-w-[140px] text-foreground cursor-pointer"
           >
             <option value="all">All Categories</option>
             {categories.map((c) => (
@@ -365,7 +365,7 @@ export default function MenuManager() {
               </button>
               <button
                 onClick={() => openModal()}
-                className="bg-primary text-primary-foreground px-6 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg"
+                className="bg-primary text-primary-foreground px-6 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 Add Dish
@@ -386,7 +386,7 @@ export default function MenuManager() {
               <button
                 onClick={() => saveVersionMutation.mutate({ name: `v${versions.length + 1}`, status: "published" })}
                 disabled={saveVersionMutation.isPending}
-                className="px-4 py-2.5 bg-emerald-600 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-lg"
+                className="px-4 py-2.5 bg-emerald-600 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all flex items-center gap-2"
               >
                 {saveVersionMutation.isPending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -451,7 +451,7 @@ export default function MenuManager() {
                           {formatCurrency(item.price)}
                         </span>
                         {!item.isAvailable && (
-                          <span className="text-[8px] font-black uppercase tracking-widest text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
+                          <span className="text-[8px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded">
                             Hidden
                           </span>
                         )}
@@ -466,7 +466,7 @@ export default function MenuManager() {
                       className={cn(
                         "flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border",
                         !isManager && "cursor-default opacity-80",
-                        item.isAvailable ? "bg-green-50 text-green-600 border-green-100 hover:bg-green-100" : "bg-muted text-muted-foreground border-border hover:bg-muted"
+                        item.isAvailable ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 hover:bg-green-500/20" : "bg-muted text-muted-foreground border-border hover:bg-muted"
                       )}
                     >
                       <Power className="w-3 h-3" />
@@ -673,7 +673,7 @@ export default function MenuManager() {
             <button
               type="submit"
               disabled={upsertMutation.isPending || isUploading}
-              className="flex-1 px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 shadow-lg flex justify-center items-center gap-2"
+              className="flex-1 px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 flex justify-center items-center gap-2"
             >
               {upsertMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
             </button>
@@ -715,9 +715,9 @@ export default function MenuManager() {
                   className={cn(
                     "px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border",
                     v.status === "published" &&
-                      "bg-emerald-50 text-emerald-600 border-emerald-100",
+                      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
                     v.status === "draft" &&
-                      "bg-amber-50 text-amber-600 border-amber-100",
+                      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
                     v.status === "archived" &&
                       "bg-muted text-muted-foreground border-border",
                   )}

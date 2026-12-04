@@ -30,7 +30,7 @@ export default function OrdersContent({ hotelId, role }: { hotelId: string; role
     onSuccess: (data) => {
       if (data?.archived > 0) {
         queryClient.invalidateQueries({ queryKey: ["live-orders"] });
-        queryClient.invalidateQueries({ queryKey: ["badges"] });
+        queryClient.invalidateQueries({ queryKey: ["dashboard-badges"] });
       }
     },
   });
@@ -67,12 +67,12 @@ export default function OrdersContent({ hotelId, role }: { hotelId: string; role
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-2">
         <div>
-          <h2 className="text-lg font-black text-foreground tracking-tighter uppercase">Live Orders</h2>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Last 24 hours — older orders move to history</p>
+          <h2 className="text-xl font-bold text-foreground tracking-tight">Live Orders</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Last 24 hours — older orders move to history</p>
         </div>
         <Link
           href="/dashboard/orders/history"
-          className="flex items-center gap-2 px-4 py-2.5 bg-card border border-border rounded-[6px] text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
+          className="flex items-center gap-2 px-3.5 py-2 bg-card border border-border rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors"
         >
           <History className="w-3.5 h-3.5" />
           History

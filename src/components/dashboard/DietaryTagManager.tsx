@@ -22,12 +22,12 @@ interface DietaryTag {
 }
 
 const COLOR_OPTIONS = [
-  { value: "gray", label: "Gray", class: "bg-gray-100 text-gray-700 border-gray-200" },
-  { value: "green", label: "Green", class: "bg-green-100 text-green-700 border-green-200" },
-  { value: "red", label: "Red", class: "bg-red-100 text-red-700 border-red-200" },
-  { value: "amber", label: "Amber", class: "bg-amber-100 text-amber-700 border-amber-200" },
-  { value: "blue", label: "Blue", class: "bg-blue-100 text-blue-700 border-blue-200" },
-  { value: "slate", label: "Slate", class: "bg-slate-100 text-slate-700 border-slate-200" },
+  { value: "gray", label: "Gray", class: "bg-muted text-muted-foreground border-border" },
+  { value: "green", label: "Green", class: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20" },
+  { value: "red", label: "Red", class: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20" },
+  { value: "amber", label: "Amber", class: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20" },
+  { value: "blue", label: "Blue", class: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20" },
+  { value: "slate", label: "Slate", class: "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20" },
 ];
 
 const ICON_OPTIONS = [
@@ -122,10 +122,10 @@ export default function DietaryTagManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">
             Dietary & Allergy Tags
           </h2>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Manage tags for menu items
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function DietaryTagManager() {
                     {tag.color}
                   </span>
                   {tag.isAllergen && (
-                    <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border bg-red-100 text-red-700 border-red-200">
+                    <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20">
                       allergen
                     </span>
                   )}
@@ -307,7 +307,7 @@ export default function DietaryTagManager() {
             <button
               type="submit"
               disabled={upsertMutation.isPending || !formData.name}
-              className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 shadow-lg flex justify-center items-center gap-2"
+              className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 flex justify-center items-center gap-2"
             >
               {upsertMutation.isPending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

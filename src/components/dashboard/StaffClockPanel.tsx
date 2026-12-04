@@ -130,7 +130,7 @@ export default function StaffClockPanel({
         <button
           onClick={() => clockMutation.mutate(isClockedIn ? "out" : "in")}
           disabled={clockMutation.isPending || !currentUserId}
-          className={`w-full py-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 ${
+          className={`w-full py-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${
             isClockedIn
               ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
               : "bg-primary text-primary-foreground hover:bg-primary/90"

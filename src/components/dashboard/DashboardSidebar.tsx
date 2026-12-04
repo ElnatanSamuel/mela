@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/fetch-json";
 import {
   LayoutDashboard,
@@ -41,22 +42,15 @@ export default function DashboardSidebar({
 }: DashboardSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [badges, setBadges] = useState<Record<string, number>>({});
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = role === "owner" || role === "manager";
 
-  useEffect(() => {
-    const fetchBadges = () => {
-      fetchJson("/api/dashboard/badges")
-        .then((d) => setBadges(d))
-        .catch(() => {});
-    };
-
-    fetchBadges();
-    const interval = setInterval(fetchBadges, 30_000); // every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
+  const { data: badges = {} } = useQuery<Record<string, number>>({
+    queryKey: ["dashboard-badges"],
+    queryFn: () => fetchJson("/api/dashboard/badges"),
+    refetchInterval: 30_000,
+  });
 
   const navigation = [
     {
@@ -136,7 +130,7 @@ export default function DashboardSidebar({
           className="md:hidden fixed inset-0 bg-black/50 z-40"
         />
       )}
-      <aside className={`${mobileOpen ? "fixed inset-y-0 left-0 flex" : "hidden"} md:static md:flex w-56 border-r border-border flex-col bg-card z-50`}>
+      <aside className={`${mobileOpen ? "fixed inset-y-0 left-0 flex" : "hidden"} md:static md:flex w-56 border-r border-border flex-col bg-card overflow-hidden z-50`}>
         <button
           type="button"
           aria-label="Close navigation menu"
@@ -145,8 +139,8 @@ export default function DashboardSidebar({
         >
           <X className="w-4 h-4" />
         </button>
-      <div className="p-6 flex-1 flex flex-col">
-        <div className="flex items-center gap-2 mb-10">
+      <div className="p-6 flex-1 flex flex-col min-h-0">
+        <div className="flex items-center gap-2 mb-8 shrink-0">
           <span className="text-xl font-black tracking-tighter uppercase text-foreground">
             Mela
           </span>
@@ -155,7 +149,7 @@ export default function DashboardSidebar({
           </span>
         </div>
 
-        <nav className="space-y-1 flex-1">
+        <nav className="space-y-1 flex-1 overflow-y-auto pr-1">
           {navigation.map((item) => {
             const isActive = pathname === item.href;
             const count = item.badge ? badges[item.badge] : 0;
@@ -163,22 +157,23 @@ export default function DashboardSidebar({
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-[6px] text-sm font-bold transition-all duration-200",
+                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-orange-500/10 text-orange-500"
+                    ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted",
                 )}
               >
                 <item.icon
                   className={cn(
-                    "w-4 h-4",
-                    isActive ? "text-orange-500" : "text-muted-foreground",
+                    "w-4 h-4 shrink-0",
+                    isActive ? "text-primary" : "text-muted-foreground",
                   )}
                 />
                 {item.name}
                 {count > 0 && (
-                  <span className="ml-auto bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                  <span className="ml-auto bg-red-500 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
                     {count > 99 ? "99+" : count}
                   </span>
                 )}
@@ -201,7 +196,8 @@ export default function DashboardSidebar({
               <button
                 onClick={async () => {
                   await fetch("/api/branch/switch", { method: "DELETE" });
-                  window.location.href = "/dashboard";
+                  router.push("/dashboard");
+                  router.refresh();
                 }}
                 className="text-[9px] font-black uppercase tracking-widest text-blue-500 hover:text-blue-700 transition-colors shrink-0"
               >

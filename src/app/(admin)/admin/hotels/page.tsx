@@ -1,11 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Search, MapPin, Phone, Loader2, CheckCircle, XCircle, Clock } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { Search, Loader2, Building2, MapPin, Phone, CheckCircle2 } from "lucide-react";
 import {
   OnboardHotelButton,
   HotelRowActions,
 } from "@/components/admin/HotelActions";
+import {
+  AdminPill,
+  AdminTableCard,
+  AdminTableToolbar,
+  AdminTableFooter,
+  AdminTh,
+  TABLE_HEAD_ROW,
+  TABLE_TR,
+  TABLE_TD,
+} from "@/components/admin/AdminTable";
 import { useToastStore } from "@/lib/toast-store";
 
 interface Hotel {
@@ -26,7 +36,10 @@ export default function HotelDirectoryPage() {
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [showPending, setShowPending] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [locationFilter, setLocationFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviting, setInviting] = useState(false);
 
@@ -99,84 +112,66 @@ export default function HotelDirectoryPage() {
     }
   };
 
-  const pendingCount = allHotels.filter((h) => h.status === "pending").length;
-
-  const filtered = (showPending ? allHotels.filter((h) => h.status === "pending") : allHotels).filter(
-    (h) =>
-      h.name.toLowerCase().includes(search.toLowerCase()) ||
-      (h.location && h.location.toLowerCase().includes(search.toLowerCase())) ||
-      h.slug.toLowerCase().includes(search.toLowerCase()),
+  const locations = useMemo(
+    () => Array.from(new Set(allHotels.map((h) => h.location).filter(Boolean) as string[])).sort(),
+    [allHotels],
   );
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return allHotels.filter((h) => {
+      if (statusFilter !== "all" && h.status !== statusFilter) return false;
+      if (locationFilter !== "all" && (h.location || "") !== locationFilter) return false;
+      if (!q) return true;
+      return (
+        h.name.toLowerCase().includes(q) ||
+        (h.location && h.location.toLowerCase().includes(q)) ||
+        h.slug.toLowerCase().includes(q)
+      );
+    });
+  }, [allHotels, statusFilter, locationFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const statusBadge = (status: string) => {
     switch (status) {
       case "approved":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-green-500/10 text-green-500 text-[8px] font-black uppercase tracking-widest border border-green-500/20">
-            <CheckCircle className="w-2.5 h-2.5" />
-            Approved
-          </span>
-        );
+        return <AdminPill variant="green">Approved</AdminPill>;
       case "pending":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-amber-500/10 text-amber-500 text-[8px] font-black uppercase tracking-widest border border-amber-500/20">
-            <Clock className="w-2.5 h-2.5" />
-            Pending
-          </span>
-        );
+        return <AdminPill variant="amber">Pending</AdminPill>;
       case "rejected":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-red-500/10 text-red-500 text-[8px] font-black uppercase tracking-widest border border-red-500/20">
-            <XCircle className="w-2.5 h-2.5" />
-            Rejected
-          </span>
-        );
+        return <AdminPill variant="red">Rejected</AdminPill>;
       default:
-        return (
-          <span className="px-2.5 py-1 rounded-[4px] bg-primary/10 text-primary text-[8px] font-black uppercase tracking-widest border border-primary/20">
-            {status}
-          </span>
-        );
+        return <AdminPill variant="neutral">{status}</AdminPill>;
     }
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black text-foreground tracking-tighter uppercase">
-            Hotel Directory
+          <h2 className="text-xl font-bold text-foreground tracking-tight">
+            Hotels
           </h2>
-          <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-1">
+          <p className="text-muted-foreground text-xs mt-0.5">
             Manage all platform hotels
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {pendingCount > 0 && (
-            <button
-              onClick={() => setShowPending(!showPending)}
-              className={`flex items-center gap-2 px-5 py-3 rounded-[6px] text-[10px] font-black uppercase tracking-widest transition-all ${
-                showPending
-                  ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              Pending ({pendingCount})
-            </button>
-          )}
           <form onSubmit={handleGenerateInvite} className="flex items-center gap-2">
             <input
               type="email"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="Owner email for invite..."
-              className="bg-card border border-border rounded-[6px] px-3 py-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none w-52"
+              className="bg-card border border-border rounded-md px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none w-52"
             />
             <button
               type="submit"
               disabled={inviting || !inviteEmail.trim()}
-              className="bg-secondary text-secondary-foreground px-4 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 disabled:opacity-50"
+              className="bg-secondary text-secondary-foreground px-3.5 py-2 rounded-md text-xs font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               {inviting ? "..." : "Copy Invite"}
             </button>
@@ -185,110 +180,105 @@ export default function HotelDirectoryPage() {
         </div>
       </div>
 
-      <div className="flex gap-4">
-        <div className="relative flex-1 group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/30 group-focus-within:text-foreground transition-colors" />
-          <input
-            type="text"
-            placeholder="Search by name, location, or slug..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-card border border-border rounded-[6px] py-4 pl-12 pr-4 text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground transition-all placeholder:text-muted-foreground/30"
-          />
-        </div>
-      </div>
+      <AdminTableCard>
+        <AdminTableToolbar
+          search={search}
+          onSearchChange={(v) => { setSearch(v); setPage(1); }}
+          placeholder="Search name, slug, location..."
+          rightText={`${paginated.length} on this page`}
+          filters={
+            <>
+              <select
+                value={locationFilter}
+                onChange={(e) => { setLocationFilter(e.target.value); setPage(1); }}
+                className="bg-background border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
+              >
+                <option value="all">Location: All</option>
+                {locations.map((loc) => (
+                  <option key={loc} value={loc}>{loc}</option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+                className="bg-background border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
+              >
+                <option value="all">Status: All</option>
+                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </>
+          }
+        />
 
-      <div className="bg-card rounded-[6px] shadow-sm dark:shadow-black/10 overflow-hidden">
         <div className="overflow-x-auto">
           {loading ? (
             <div className="p-12 text-center">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground/30 mx-auto" />
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground/40 mx-auto" />
             </div>
-          ) : filtered.length === 0 ? (
+          ) : paginated.length === 0 ? (
             <div className="p-12 text-center space-y-2">
-              <Search className="w-8 h-8 text-muted mx-auto" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                {showPending ? "No pending hotels" : "No results found"}
+              <Search className="w-7 h-7 text-muted-foreground/40 mx-auto" />
+              <p className="text-xs font-medium text-muted-foreground">
+                No hotels found
               </p>
             </div>
           ) : (
             <table className="w-full">
               <thead>
-                <tr className="border-b border-border bg-muted">
-                  <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Hotel Info
-                  </th>
-                  <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Location
-                  </th>
-                  <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Contact
-                  </th>
-                  <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Status
-                  </th>
-                  <th className="text-right px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Actions
-                  </th>
+                <tr className={TABLE_HEAD_ROW}>
+                  <AdminTh icon={<Building2 className="w-3.5 h-3.5" />}>Hotel</AdminTh>
+                  <AdminTh icon={<MapPin className="w-3.5 h-3.5" />}>Location</AdminTh>
+                  <AdminTh icon={<Phone className="w-3.5 h-3.5" />}>Phone</AdminTh>
+                  <AdminTh icon={<CheckCircle2 className="w-3.5 h-3.5" />}>Status</AdminTh>
+                  <AdminTh align="right">Actions</AdminTh>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((hotel) => (
-                  <tr
-                    key={hotel.id}
-                    className="border-b border-border hover:bg-muted transition-colors"
-                  >
-                    <td className="px-6 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-neutral-900 text-white rounded-[6px] flex items-center justify-center font-black text-[10px] uppercase overflow-hidden border border-neutral-800">
+                {paginated.map((hotel) => (
+                  <tr key={hotel.id} className={TABLE_TR}>
+                    <td className={TABLE_TD}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-muted text-foreground rounded-md flex items-center justify-center font-semibold text-xs overflow-hidden border border-border shrink-0">
                           {hotel.logoUrl ? (
-                            <img
-                              src={hotel.logoUrl}
-                              alt=""
-                              className="w-full h-full object-contain"
-                            />
+                            <img src={hotel.logoUrl} alt="" className="w-full h-full object-contain" />
                           ) : (
-                            hotel.name.slice(0, 2)
+                            hotel.name.slice(0, 2).toUpperCase()
                           )}
                         </div>
-                        <div>
-                          <p className="text-sm font-black text-foreground uppercase tracking-tight">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">
                             {hotel.name}
                           </p>
-                          <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">
+                          <p className="text-xs text-muted-foreground truncate">
                             /{hotel.slug}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-5">
-                      <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                        <MapPin className="w-3.5 h-3.5 text-muted-foreground/30" />
-                        {hotel.location || "N/A"}
-                      </div>
+                    <td className={`${TABLE_TD} text-muted-foreground`}>
+                      {hotel.location || "—"}
                     </td>
-                    <td className="px-6 py-5">
-                      <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                        <Phone className="w-3.5 h-3.5 text-muted-foreground/30" />
-                        {hotel.phone || "N/A"}
-                      </div>
+                    <td className={`${TABLE_TD} text-muted-foreground`}>
+                      {hotel.phone || "—"}
                     </td>
-                    <td className="px-6 py-5">
-                      <div className="flex flex-col gap-2">
+                    <td className={TABLE_TD}>
+                      <div className="flex items-center gap-2">
                         {statusBadge(hotel.status)}
                         {hotel.status === "pending" && (
-                          <div className="flex gap-1.5">
+                          <div className="flex gap-1">
                             <button
                               onClick={() => handleStatusUpdate(hotel.id, "approved")}
                               disabled={actionLoading === hotel.id}
-                              className="px-2 py-1 rounded-[3px] bg-green-500/10 text-green-500 text-[7px] font-black uppercase tracking-widest border border-green-500/20 hover:bg-green-500/20 transition-all disabled:opacity-50"
+                              className="px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 text-[11px] font-medium hover:bg-green-500/20 disabled:opacity-50 cursor-pointer"
                             >
                               {actionLoading === hotel.id ? "..." : "Approve"}
                             </button>
                             <button
                               onClick={() => handleStatusUpdate(hotel.id, "rejected")}
                               disabled={actionLoading === hotel.id}
-                              className="px-2 py-1 rounded-[3px] bg-red-500/10 text-red-500 text-[7px] font-black uppercase tracking-widest border border-red-500/20 hover:bg-red-500/20 transition-all disabled:opacity-50"
+                              className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 text-[11px] font-medium hover:bg-red-500/20 disabled:opacity-50 cursor-pointer"
                             >
                               Reject
                             </button>
@@ -298,14 +288,14 @@ export default function HotelDirectoryPage() {
                           <button
                             onClick={() => handleStatusUpdate(hotel.id, "pending")}
                             disabled={actionLoading === hotel.id}
-                            className="px-2 py-1 rounded-[3px] bg-amber-500/10 text-amber-500 text-[7px] font-black uppercase tracking-widest border border-amber-500/20 hover:bg-amber-500/20 transition-all disabled:opacity-50 self-start"
+                            className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 text-[11px] font-medium hover:bg-amber-500/20 disabled:opacity-50 cursor-pointer"
                           >
                             {actionLoading === hotel.id ? "..." : "Reconsider"}
                           </button>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-5 text-right">
+                    <td className={`${TABLE_TD} text-right`}>
                       <div className="flex justify-end">
                         <HotelRowActions hotel={hotel} onMutate={fetchHotels} />
                       </div>
@@ -316,7 +306,18 @@ export default function HotelDirectoryPage() {
             </table>
           )}
         </div>
-      </div>
+
+        <AdminTableFooter
+          shown={paginated.length}
+          total={filtered.length}
+          label="results"
+          page={safePage}
+          pageSize={pageSize}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
+        />
+      </AdminTableCard>
     </div>
   );
 }

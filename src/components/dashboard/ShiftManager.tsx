@@ -156,7 +156,7 @@ export default function ShiftManager({ autoOpen = false }: { autoOpen?: boolean 
           </div>
           <button
             onClick={() => setShowCloseConfirm(true)}
-            className="w-full py-3 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg"
+            className="w-full py-3 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
           >
             <Square className="w-3.5 h-3.5" />
             Close Shift
@@ -166,7 +166,7 @@ export default function ShiftManager({ autoOpen = false }: { autoOpen?: boolean 
         <button
           onClick={() => openShiftMutation.mutate()}
           disabled={openShiftMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {openShiftMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

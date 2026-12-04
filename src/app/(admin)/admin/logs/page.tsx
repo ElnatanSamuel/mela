@@ -27,20 +27,14 @@ export default async function AuditLogsPage() {
   const allHotels = await db.select().from(hotels).where(isNull(hotels.parentId));
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-            <span className="text-[10px] font-black text-green-500 uppercase tracking-widest">Live</span>
-          </div>
-          <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
-            Audit Logs
-          </h2>
-          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1">
-            Track all system changes
-          </p>
-        </div>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
+          Audit Logs
+        </h2>
+        <p className="text-muted-foreground text-xs mt-0.5">
+          Latest {logs.length} system and hotel changes
+        </p>
       </div>
 
       <AuditLogList initialLogs={logs} hotels={allHotels} />

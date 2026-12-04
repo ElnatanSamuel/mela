@@ -12,6 +12,14 @@ import {
   HardDrive,
   Network,
 } from "lucide-react";
+import {
+  AdminPill,
+  AdminTableCard,
+  AdminTh,
+  TABLE_HEAD_ROW,
+  TABLE_TR,
+  TABLE_TD,
+} from "@/components/admin/AdminTable";
 
 export default async function SystemHealthPage() {
   const start = Date.now();
@@ -32,184 +40,161 @@ export default async function SystemHealthPage() {
     console.error("Failed to fetch DB stats:", e);
   }
 
+  const hasSupabase = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+
   const services = [
     {
       name: "PostgreSQL Database",
       status: "Operational",
+      variant: "green" as const,
       icon: Database,
       detail: `${dbLatency}ms latency`,
     },
     {
       name: "Supabase Auth",
-      status: "Operational",
+      status: hasSupabase ? "Configured" : "Missing",
+      variant: hasSupabase ? ("blue" as const) : ("red" as const),
       icon: ShieldCheck,
-      detail: "Active",
+      detail: hasSupabase ? "Env configured" : "URL missing",
     },
     {
       name: "Supabase Storage",
-      status: "Operational",
+      status: hasSupabase ? "Configured" : "Missing",
+      variant: hasSupabase ? ("blue" as const) : ("red" as const),
       icon: HardDrive,
-      detail: "Active",
+      detail: hasSupabase ? "Env configured" : "URL missing",
     },
     {
-      name: "Edge Runtime",
-      status: "Operational",
+      name: "App Runtime",
+      status: "Running",
+      variant: "green" as const,
       icon: Zap,
-      detail: "Running",
+      detail: "Node / Next.js",
     },
   ];
 
   return (
-    <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
           System Health
         </h2>
-        <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1">
-          Service status and database health
+        <p className="text-muted-foreground text-xs mt-0.5">
+          Database latency, service configuration, and table sizes
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {services.map((service) => (
           <div
             key={service.name}
-            className="bg-card rounded-[6px] p-6 shadow-sm dark:shadow-black/10 group"
+            className="bg-card border border-border rounded-xl p-5 shadow-xs"
           >
-            <div className="flex items-center justify-between mb-6">
-              <div className="p-3 bg-neutral-900 rounded-[6px]">
-                <service.icon className="w-4 h-4 text-white" />
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-muted rounded-lg">
+                <service.icon className="w-4 h-4 text-foreground" />
               </div>
-              <div className="text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded-full bg-muted border border-border text-green-500">
-                {service.status}
-              </div>
+              <AdminPill variant={service.variant}>{service.status}</AdminPill>
             </div>
-            <p className="text-[10px] font-black text-foreground uppercase tracking-widest">
+            <p className="text-sm font-semibold text-foreground">
               {service.name}
             </p>
-            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {service.detail}
             </p>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-neutral-900 text-white p-8 rounded-[6px] shadow-lg relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-bl-full transform translate-x-16 -translate-y-16" />
-
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] mb-10 relative z-10">
+          <div className="bg-card border border-border p-5 rounded-xl shadow-xs space-y-5">
+            <h3 className="text-sm font-semibold text-foreground">
               Resources
             </h3>
 
-            <div className="space-y-8 relative z-10">
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <Cpu className="w-3.5 h-3.5 text-neutral-500" />
-                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400">
-                      DB Latency
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-black uppercase">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <Cpu className="w-3.5 h-3.5" />
+                    DB Latency
+                  </span>
+                  <span className="font-semibold text-foreground tabular-nums">
                     {dbLatency}ms
                   </span>
                 </div>
-                <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-white rounded-full transition-all duration-1000"
+                    className="h-full bg-primary rounded-full transition-all duration-700"
                     style={{ width: `${Math.min(dbLatency * 2, 100)}%` }}
                   />
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <Database className="w-3.5 h-3.5 text-neutral-500" />
-                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400">
-                      Tables Tracked
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-black uppercase">
-                    {dbStats.length}
-                  </span>
-                </div>
+              <div className="flex justify-between items-center text-xs pt-2 border-t border-border">
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <Database className="w-3.5 h-3.5" />
+                  Tables Tracked
+                </span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  {dbStats.length}
+                </span>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <Activity className="w-3.5 h-3.5 text-neutral-500" />
-                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400">
-                      Query Status
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-black uppercase text-green-400">
-                    Healthy
-                  </span>
-                </div>
+              <div className="flex justify-between items-center text-xs pt-2 border-t border-border">
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <Activity className="w-3.5 h-3.5" />
+                  Query Status
+                </span>
+                <AdminPill variant="green">Healthy</AdminPill>
               </div>
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-8">
-          <div className="bg-card rounded-[6px] shadow-sm dark:shadow-black/10 overflow-hidden h-full">
-            <div className="p-8 border-b border-border">
-              <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
+          <AdminTableCard className="h-full">
+            <div className="px-5 py-3.5 border-b border-border">
+              <h3 className="text-sm font-semibold text-foreground">
                 Database Tables
               </h3>
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Table sizes and row counts
               </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-border bg-muted">
-                    <th className="text-left px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Table
-                    </th>
-                    <th className="text-left px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Row Count
-                    </th>
-                    <th className="text-right px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Size
-                    </th>
+                  <tr className={TABLE_HEAD_ROW}>
+                    <AdminTh icon={<Database className="w-3.5 h-3.5" />}>Table</AdminTh>
+                    <AdminTh>Row Count</AdminTh>
+                    <AdminTh align="right">Size</AdminTh>
                   </tr>
                 </thead>
                 <tbody>
                   {dbStats.map((t: any) => (
-                    <tr
-                      key={t.table_name}
-                      className="border-b border-border hover:bg-muted transition-colors"
-                    >
-                      <td className="px-8 py-5">
-                        <div className="flex items-center gap-3">
-                          <Database className="w-3.5 h-3.5 text-muted-foreground/60" />
-                          <span className="text-xs font-black text-foreground uppercase tracking-tight">
+                    <tr key={t.table_name} className={TABLE_TR}>
+                      <td className={TABLE_TD}>
+                        <div className="flex items-center gap-2.5">
+                          <Database className="w-4 h-4 text-muted-foreground" />
+                          <span className="font-medium text-foreground">
                             {t.table_name}
                           </span>
                         </div>
                       </td>
-                      <td className="px-8 py-5">
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tabular-nums">
-                          {Number(t.row_count).toLocaleString()} rows
-                        </span>
+                      <td className={`${TABLE_TD} text-muted-foreground tabular-nums`}>
+                        {Number(t.row_count).toLocaleString()} rows
                       </td>
-                      <td className="px-8 py-5 text-right">
-                        <span className="text-[10px] font-black text-foreground uppercase tracking-widest bg-muted px-2 py-1 rounded-[4px]">
-                          {t.total_size}
-                        </span>
+                      <td className={`${TABLE_TD} text-right`}>
+                        <AdminPill variant="neutral">{t.total_size}</AdminPill>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
+          </AdminTableCard>
         </div>
       </div>
     </div>

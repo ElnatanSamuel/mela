@@ -9,33 +9,35 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   description?: string;
+  size?: "md" | "lg";
 }
 
-export function Modal({ isOpen, onClose, title, children, description }: ModalProps) {
+export function Modal({ isOpen, onClose, title, children, description, size = "md" }: ModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-300">
-      <div className="bg-card border border-border w-full max-w-md shadow-xl rounded-[6px] overflow-hidden">
-        <div className="p-6 border-b border-border flex items-center justify-between bg-muted">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+      <div className={`bg-card border border-border w-full ${size === "lg" ? "max-w-2xl" : "max-w-md"} shadow-xl rounded-lg overflow-hidden`}>
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/40">
           <div className="space-y-0.5">
-            <h3 className="text-sm font-black text-foreground uppercase tracking-widest">
+            <h3 className="text-base font-semibold text-foreground">
               {title}
             </h3>
             {description && (
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
+              <p className="text-xs text-muted-foreground">
                 {description}
               </p>
             )}
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-1 hover:bg-muted-foreground/10 rounded transition-colors"
+            className="p-1.5 hover:bg-muted rounded-md transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4 text-foreground" />
+            <X className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
-        <div className="p-8">
+        <div className="p-6">
           {children}
         </div>
       </div>

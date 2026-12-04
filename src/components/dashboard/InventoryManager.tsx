@@ -17,6 +17,7 @@ import {
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import ActionMenu from "@/components/ui/ActionMenu";
+import { useToastStore } from "@/lib/toast-store";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ interface LowStockItem {
 
 export default function InventoryManager({ hotelId }: { hotelId: string }) {
   const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -73,6 +75,10 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
       queryClient.invalidateQueries({ queryKey: ["inventory", hotelId] });
       queryClient.invalidateQueries({ queryKey: ["inventory-low-stock", hotelId] });
       setDeleteTarget(null);
+      addToast("Item deleted", "success");
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to delete item", "error");
     },
   });
 
@@ -90,21 +96,23 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
       return res.json();
     },
     onMutate: async ({ id, delta }) => {
-      await queryClient.cancelQueries({ queryKey: ["inventory", hotelId] });
-      const prev = queryClient.getQueryData<InventoryItem[]>(["inventory", hotelId]);
-      queryClient.setQueryData<InventoryItem[]>(["inventory", hotelId], (old) =>
+      const key = ["inventory", hotelId, search];
+      await queryClient.cancelQueries({ queryKey: key });
+      const prev = queryClient.getQueryData<InventoryItem[]>(key);
+      queryClient.setQueryData<InventoryItem[]>(key, (old) =>
         old?.map((i) =>
           i.id === id
             ? { ...i, stockQuantity: String(Math.max(0, parseFloat(i.stockQuantity) + delta)) }
             : i,
         ),
       );
-      return { prev };
+      return { prev, key };
     },
-    onError: (_err, _vars, context) => {
-      if (context?.prev) {
-        queryClient.setQueryData(["inventory", hotelId], context.prev);
+    onError: (err: Error, _vars, context) => {
+      if (context?.prev && context?.key) {
+        queryClient.setQueryData(context.key, context.prev);
       }
+      addToast(err.message || "Failed to update stock", "error");
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory", hotelId] });
@@ -123,11 +131,11 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
   function statusStyles(status: "good" | "low" | "empty") {
     switch (status) {
       case "good":
-        return "bg-green-50 text-green-700 border-green-200";
+        return "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25";
       case "low":
-        return "bg-amber-50 text-amber-700 border-amber-200";
+        return "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25";
       case "empty":
-        return "bg-red-50 text-red-700 border-red-200";
+        return "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25";
     }
   }
 
@@ -146,7 +154,7 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg"
+          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Item
@@ -154,9 +162,9 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
       </div>
 
       {lowStock.length > 0 && (
-        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-[4px] flex items-center gap-3">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-          <p className="text-[9px] font-black text-amber-800 uppercase tracking-widest">
+        <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-[4px] flex items-center gap-3">
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <p className="text-[9px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest">
             {lowStock.length} item{lowStock.length > 1 ? "s" : ""} low on stock — reorder soon
           </p>
         </div>
@@ -188,7 +196,7 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
           {!search && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="bg-primary text-primary-foreground px-6 py-3 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg"
+              className="bg-primary text-primary-foreground px-6 py-3 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
             >
               <Plus className="w-3.5 h-3.5 inline mr-2" />
               Add Your First Item
@@ -382,7 +390,7 @@ function AddItemModal({
         <button
           onClick={() => addMutation.mutate()}
           disabled={!name || !unit || addMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Item"}
         </button>
@@ -476,7 +484,7 @@ function EditItemModal({
         <button
           onClick={() => editMutation.mutate()}
           disabled={!name || !unit || editMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {editMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
         </button>

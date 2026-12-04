@@ -135,7 +135,7 @@ export default function BulkTableImport() {
           <button
             onClick={() => bulkMutation.mutate()}
             disabled={parsedNumbers.length === 0 || bulkMutation.isPending}
-            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50 shadow-lg"
+            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50"
           >
             {bulkMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -146,13 +146,13 @@ export default function BulkTableImport() {
           </button>
 
           {bulkMutation.isSuccess && (
-            <div className="p-4 bg-green-50 border border-green-100 rounded-[4px] text-[10px] font-black uppercase tracking-widest text-green-600 text-center">
+            <div className="p-4 bg-green-500/10 border border-green-500/20 rounded-[4px] text-[10px] font-black uppercase tracking-widest text-green-600 dark:text-green-400 text-center">
               Successfully created {bulkMutation.data.count} tables
             </div>
           )}
 
           {bulkMutation.isError && (
-            <div className="p-4 bg-red-50 border border-red-100 rounded-[4px] text-[10px] font-black uppercase tracking-widest text-red-600 text-center">
+            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-[4px] text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 text-center">
               Import failed. Please try again.
             </div>
           )}

@@ -53,7 +53,7 @@ function TimeAgo({ time }: { time: string }) {
     <span
       className={cn(
         "tabular-nums font-mono text-xs font-black",
-        isUrgent ? "text-red-500" : isWarning ? "text-orange-500" : "text-neutral-400"
+        isUrgent ? "text-red-500" : isWarning ? "text-orange-500" : "text-muted-foreground"
       )}
     >
       {elapsed}
@@ -137,29 +137,32 @@ export default function KitchenDisplay({ hotelId }: { hotelId: string }) {
   ];
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <div className="h-[calc(100vh-8rem)] flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
+      <div className="flex items-center justify-between pb-4 border-b border-border shrink-0">
         <div className="flex items-center gap-3">
-          <h1 className="text-lg font-black uppercase tracking-tight text-neutral-900 dark:text-white">
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
             Kitchen Monitor
           </h1>
-          <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded-md">
+          <span className="text-xs font-medium text-muted-foreground bg-muted px-2.5 py-0.5 rounded-md">
             {pending.length + confirmed.length + preparing.length + ready.length} active
           </span>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded-md">
-            <Monitor className="w-3 h-3" />
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-md">
+            <Monitor className="w-3.5 h-3.5" />
             Read Only
           </div>
           <button
+            type="button"
+            aria-label={soundEnabled ? "Mute order sound" : "Enable order sound"}
+            aria-pressed={soundEnabled}
             onClick={() => setSoundEnabled(!soundEnabled)}
             className={cn(
-              "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
+              "w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer",
               soundEnabled
-                ? "bg-orange-500/10 text-orange-500"
-                : "bg-neutral-100 dark:bg-neutral-800 text-neutral-400"
+                ? "bg-primary/10 text-primary"
+                : "bg-muted text-muted-foreground"
             )}
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -168,16 +171,16 @@ export default function KitchenDisplay({ hotelId }: { hotelId: string }) {
       </div>
 
       {/* Columns */}
-      <div className="flex-1 flex gap-4 p-4 overflow-x-auto">
+      <div className="flex-1 flex gap-4 pt-4 overflow-x-auto">
         {columns.map((col) => (
           <div key={col.label} className="flex-1 min-w-[280px] flex flex-col">
             {/* Column Header */}
-            <div className={cn("flex items-center gap-2 px-4 py-3 rounded-xl mb-3", col.bg, "border", col.border)}>
+            <div className={cn("flex items-center gap-2 px-4 py-2.5 rounded-xl mb-3", col.bg, "border", col.border)}>
               <div className={cn("w-2 h-2 rounded-full", col.color.replace("text-", "bg-"))} />
-              <span className={cn("text-xs font-black uppercase tracking-widest", col.color)}>
+              <span className={cn("text-xs font-semibold", col.color)}>
                 {col.label}
               </span>
-              <span className="ml-auto text-xs font-black text-neutral-500">
+              <span className="ml-auto text-xs font-semibold text-muted-foreground">
                 {col.orders.length}
               </span>
             </div>
@@ -194,15 +197,15 @@ export default function KitchenDisplay({ hotelId }: { hotelId: string }) {
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95, x: 50 }}
-                      className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-sm"
+                      className="bg-card border border-border rounded-xl p-4 shadow-xs"
                     >
                       {/* Order Header */}
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-black text-neutral-900 dark:text-white">
+                          <span className="text-sm font-semibold text-foreground">
                             Table {order.tableNumber || "?"}
                           </span>
-                          <span className="text-[8px] font-bold text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded">
+                          <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                             #{order.id.slice(0, 6)}
                           </span>
                         </div>
@@ -213,16 +216,16 @@ export default function KitchenDisplay({ hotelId }: { hotelId: string }) {
                       <div className="space-y-1.5">
                         {order.items?.map((item, idx) => (
                           <div key={idx} className="flex items-center gap-2">
-                            <span className="text-xs font-black text-orange-500 w-5 text-right">
+                            <span className="text-xs font-semibold text-primary w-5 text-right">
                               {item.quantity}x
                             </span>
-                            <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300 truncate">
+                            <span className="text-xs font-medium text-foreground truncate">
                               {item.name || `Item ${idx + 1}`}
                             </span>
                           </div>
                         ))}
                         {!order.items?.length && (
-                          <p className="text-xs text-neutral-400 italic">Loading items...</p>
+                          <p className="text-xs text-muted-foreground italic">Loading items...</p>
                         )}
                       </div>
                     </motion.div>
@@ -231,10 +234,10 @@ export default function KitchenDisplay({ hotelId }: { hotelId: string }) {
 
               {col.orders.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="w-10 h-10 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
-                    <CheckCircle2 className="w-5 h-5 text-neutral-300 dark:text-neutral-600" />
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mb-3">
+                    <CheckCircle2 className="w-5 h-5 text-muted-foreground/40" />
                   </div>
-                  <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+                  <p className="text-xs font-medium text-muted-foreground">
                     {col.label === "New Orders" ? "No new orders" : "Empty"}
                   </p>
                 </div>

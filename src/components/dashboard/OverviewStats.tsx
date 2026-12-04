@@ -51,7 +51,7 @@ const PIE_COLORS = ["var(--color-chart-primary)", "var(--color-chart-secondary)"
 function ChartTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-card border border-border rounded-[6px] shadow-lg px-4 py-3">
+    <div className="bg-card border border-border rounded-[6px] shadow-sm px-4 py-3">
       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
       <p className="text-sm font-black text-foreground">{formatCurrency(payload[0].value)}</p>
     </div>
@@ -61,7 +61,7 @@ function ChartTooltip({ active, payload, label }: any) {
 function PieTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-card border border-border rounded-[6px] shadow-lg px-4 py-3">
+    <div className="bg-card border border-border rounded-[6px] shadow-sm px-4 py-3">
       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{payload[0].name}</p>
       <p className="text-sm font-black text-foreground">{formatCurrency(payload[0].value)}</p>
     </div>
@@ -103,19 +103,14 @@ export default function OverviewStats() {
       {/* Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((stat) => (
-          <div key={stat.label} className="bg-card border border-border rounded-[6px] p-5 shadow-sm dark:shadow-black/10 hover:shadow-md transition-all group relative overflow-hidden">
-            <div className="flex justify-between items-start relative z-10">
-              <div className="p-2 rounded-[4px] border border-border bg-muted">
-                <stat.icon className="w-4 h-4 text-orange-500" />
+          <div key={stat.label} className="bg-card border border-border rounded-xl p-5 shadow-xs transition-colors group">
+            <div className="flex justify-between items-center mb-3">
+              <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>
+              <div className="p-2 rounded-lg bg-muted text-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                <stat.icon className="w-4 h-4" />
               </div>
-              <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest bg-muted px-2 py-1 rounded-[4px] border border-border">
-                Today
-              </span>
             </div>
-            <div className="mt-4 relative z-10">
-              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em] mb-1">{stat.label}</p>
-              <p className="text-2xl font-black text-foreground tracking-tighter">{stat.value}</p>
-            </div>
+            <p className="text-2xl font-bold text-foreground tracking-tight">{stat.value}</p>
           </div>
         ))}
       </div>
@@ -123,11 +118,11 @@ export default function OverviewStats() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Weekly Revenue Chart */}
-        <div className="lg:col-span-2 bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
-          <div className="flex justify-between items-center mb-6">
+        <div className="lg:col-span-2 bg-card border border-border rounded-xl p-5 shadow-xs">
+          <div className="flex justify-between items-center mb-5">
             <div>
-              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Revenue</p>
-              <p className="text-lg font-black text-foreground tracking-tighter uppercase">This Week</p>
+              <h3 className="text-sm font-semibold text-foreground">Revenue This Week</h3>
+              <p className="text-xs text-muted-foreground">Daily sales</p>
             </div>
             <BarChart3 className="w-4 h-4 text-muted-foreground" />
           </div>
@@ -137,15 +132,15 @@ export default function OverviewStats() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                 <XAxis
                   dataKey="day"
-                  tick={{ fontSize: 10, fontWeight: 900, fill: "var(--color-muted-foreground)", letterSpacing: "0.1em" }}
+                  tick={{ fontSize: 11, fontWeight: 600, fill: "var(--color-muted-foreground)" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fontWeight: 900, fill: "var(--color-muted-foreground)" }}
+                  tick={{ fontSize: 11, fontWeight: 600, fill: "var(--color-muted-foreground)" }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => `$${v}`}
+                  tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`)}
                 />
                 <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--color-muted)", opacity: 0.4 }} />
                 <Bar
@@ -244,7 +239,7 @@ export default function OverviewStats() {
         {/* Quick Insights */}
         <div className="bg-muted border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10 flex flex-col">
           <div className="flex items-center gap-2 mb-6">
-            <Star className="w-4 h-4 text-orange-500" />
+            <Star className="w-4 h-4 text-primary" />
             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Insights</p>
           </div>
           <div className="flex-1 space-y-6">

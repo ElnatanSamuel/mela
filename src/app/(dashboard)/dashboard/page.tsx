@@ -25,8 +25,8 @@ export default async function DashboardPage() {
       {/* Stat Cards + Charts */}
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-black text-foreground tracking-tighter uppercase">Overview</h2>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Today&apos;s numbers</p>
+          <h2 className="text-xl font-bold text-foreground tracking-tight">Overview</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Today&apos;s numbers</p>
         </div>
         <OverviewStats />
       </section>
@@ -35,8 +35,8 @@ export default async function DashboardPage() {
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <div className="mb-4">
-            <h2 className="text-lg font-black text-foreground tracking-tighter uppercase">Live Orders</h2>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Active right now</p>
+            <h2 className="text-xl font-bold text-foreground tracking-tight">Live Orders</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Active right now</p>
           </div>
           <LiveOrderBoard initialOrders={[]} hotelId={hotelId || undefined} />
         </div>

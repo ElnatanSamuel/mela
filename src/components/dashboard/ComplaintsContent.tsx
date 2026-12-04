@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import { useToastStore } from "@/lib/toast-store";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { formatDistanceToNow } from "date-fns";
@@ -62,6 +63,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
   const [responseText, setResponseText] = useState("");
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [modalComplaint, setModalComplaint] = useState<Complaint | null>(null);
+  const { addToast } = useToastStore();
   const [modalResponseText, setModalResponseText] = useState("");
   const [modalSubmitting, setModalSubmitting] = useState(false);
 
@@ -73,15 +75,15 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
           ? `/api/complaints?status=${status}`
           : "/api/complaints";
       const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        setComplaints(data);
-      }
-    } catch {
+      if (!res.ok) throw new Error("Failed to load complaints");
+      const data = await res.json();
+      setComplaints(data);
+    } catch (err: any) {
+      addToast(err?.message || "Failed to load complaints", "error");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [addToast]);
 
   useEffect(() => {
     fetchComplaints(activeTab);
@@ -96,18 +98,19 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ response, status: "acknowledged" }),
       });
-      if (res.ok) {
-        setComplaints((prev) =>
-          prev.map((c) =>
-            c.id === complaintId
-              ? { ...c, response, status: "acknowledged" as const }
-              : c,
-          ),
-        );
-        setResponseText("");
-        setExpandedId(null);
-      }
-    } catch {
+      if (!res.ok) throw new Error("Failed to send response");
+      setComplaints((prev) =>
+        prev.map((c) =>
+          c.id === complaintId
+            ? { ...c, response, status: "acknowledged" as const }
+            : c,
+        ),
+      );
+      setResponseText("");
+      setExpandedId(null);
+      addToast("Response sent", "success");
+    } catch (err: any) {
+      addToast(err?.message || "Failed to send response", "error");
     } finally {
       setSubmittingId(null);
     }
@@ -120,16 +123,17 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "resolved" }),
       });
-      if (res.ok) {
-        setComplaints((prev) =>
-          prev.map((c) =>
-            c.id === complaintId
-              ? { ...c, status: "resolved" as const }
-              : c,
-          ),
-        );
-      }
-    } catch {
+      if (!res.ok) throw new Error("Failed to resolve complaint");
+      setComplaints((prev) =>
+        prev.map((c) =>
+          c.id === complaintId
+            ? { ...c, status: "resolved" as const }
+            : c,
+        ),
+      );
+      addToast("Complaint marked resolved", "success");
+    } catch (err: any) {
+      addToast(err?.message || "Failed to resolve complaint", "error");
     }
   };
 
@@ -173,10 +177,10 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-foreground tracking-tight uppercase">
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
           Complaints
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Review and respond to guest feedback.
         </p>
       </div>

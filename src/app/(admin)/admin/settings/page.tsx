@@ -22,10 +22,10 @@ export default async function SettingsPage() {
     <div className="max-w-4xl space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">
             Platform Settings
           </h2>
-          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1">
+          <p className="text-xs text-muted-foreground mt-0.5">
             System-wide defaults
           </p>
         </div>

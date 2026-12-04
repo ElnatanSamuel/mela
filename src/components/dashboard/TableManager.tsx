@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import ActionMenu from "@/components/ui/ActionMenu";
+import { useToastStore } from "@/lib/toast-store";
 
 interface Table {
   id: string;
@@ -63,6 +64,8 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
     enabled: assignmentEnabled,
   });
 
+  const { addToast } = useToastStore();
+
   const assignMutation = useMutation({
     mutationFn: async ({ tableId, userId }: { tableId: string; userId: string }) => {
       const res = await fetch("/api/table-assignments", {
@@ -75,6 +78,10 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["table-assignments"] });
+      addToast("Waiter assigned", "success");
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to assign waiter", "error");
     },
   });
 
@@ -86,6 +93,9 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["table-assignments"] });
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to unassign waiter", "error");
     },
   });
 
@@ -102,6 +112,10 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tables"] });
       setNewTableNumber("");
+      addToast("Table added", "success");
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to add table", "error");
     },
   });
 
@@ -119,6 +133,10 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
       queryClient.invalidateQueries({ queryKey: ["tables"] });
       setIsEditModalOpen(false);
       setTableToEdit(null);
+      addToast("Table updated", "success");
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to update table", "error");
     },
   });
 
@@ -132,6 +150,10 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
       queryClient.invalidateQueries({ queryKey: ["tables"] });
       setIsDeleteModalOpen(false);
       setTableToDelete(null);
+      addToast("Table deleted", "success");
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to delete table", "error");
     },
   });
 
@@ -169,7 +191,7 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
           <button
             onClick={() => addTableMutation.mutate(newTableNumber)}
             disabled={!newTableNumber || addTableMutation.isPending}
-            className="bg-primary text-primary-foreground px-8 py-3 rounded-[4px] text-xs font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50 shadow-lg"
+            className="bg-primary text-primary-foreground px-8 py-3 rounded-[4px] text-xs font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50"
           >
             {addTableMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
           </button>
@@ -218,22 +240,25 @@ export default function TableManager({ hotelId, settings }: { hotelId: string; s
               {assignmentEnabled && (
                 <div className="mb-4">
                   {assigned ? (
-                    <div className="flex items-center justify-between p-2 bg-orange-500/10 border border-orange-500/20 rounded-[4px]">
+                    <div className="flex items-center justify-between p-2 bg-primary/10 border border-primary/20 rounded-md">
                       <div className="flex items-center gap-2 min-w-0">
-                        <User className="w-3 h-3 text-orange-500 shrink-0" />
-                        <span className="text-[9px] font-black text-orange-500 uppercase tracking-widest truncate">
+                        <User className="w-3 h-3 text-primary shrink-0" />
+                        <span className="text-[11px] font-medium text-primary truncate">
                           {waiterName(assigned)}
                         </span>
                       </div>
                       <button
+                        type="button"
+                        aria-label="Unassign waiter"
                         onClick={() => unassignMutation.mutate(table.id)}
-                        className="p-0.5 hover:bg-orange-500/20 rounded transition-colors"
+                        className="p-0.5 hover:bg-primary/20 rounded transition-colors cursor-pointer"
                       >
-                        <X className="w-3 h-3 text-orange-500" />
+                        <X className="w-3 h-3 text-primary" />
                       </button>
                     </div>
                   ) : (
                     <select
+                      aria-label="Assign waiter"
                       onChange={(e) => {
                         if (e.target.value) {
                           assignMutation.mutate({ tableId: table.id, userId: e.target.value });

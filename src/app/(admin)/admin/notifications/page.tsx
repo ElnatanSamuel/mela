@@ -14,7 +14,9 @@ import {
   Clock,
   Calendar,
 } from "lucide-react";
-import { sendBroadcast, toggleBroadcast } from "@/lib/actions";
+import { toggleBroadcast } from "@/lib/actions";
+import { NotificationForm } from "@/components/admin/NotificationForm";
+import { AdminPill } from "@/components/admin/AdminTable";
 import { formatDistanceToNow } from "date-fns";
 
 export default async function NotificationCenterPage() {
@@ -24,136 +26,57 @@ export default async function NotificationCenterPage() {
     .orderBy(desc(broadcastNotifications.createdAt));
 
   return (
-    <div className="max-w-6xl space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
-            Notifications
-          </h2>
-          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1">
-            Send and manage announcements
-          </p>
-        </div>
+    <div className="max-w-6xl space-y-6 animate-in fade-in duration-500">
+      <div>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
+          Notifications
+        </h2>
+        <p className="text-muted-foreground text-xs mt-0.5">
+          Send and manage announcements across all hotel dashboards
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-        <div className="lg:col-span-5 space-y-8">
-          <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8 relative overflow-hidden group">
-            <div className="flex items-center gap-3 mb-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-card border border-border rounded-xl p-5 shadow-xs space-y-4">
+            <div className="flex items-center gap-2">
               <Send className="w-4 h-4 text-foreground" />
-              <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
+              <h3 className="text-sm font-semibold text-foreground">
                 New Announcement
               </h3>
             </div>
-
-            <form action={sendBroadcast} className="space-y-6">
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Title
-                </label>
-                <input
-                  name="title"
-                  required
-                  placeholder="e.g. System Maintenance"
-                  className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Message
-                </label>
-                <textarea
-                  name="message"
-                  required
-                  rows={4}
-                  placeholder="Tell the hotels what's happening..."
-                  className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground resize-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Type
-                  </label>
-                  <select
-                    name="type"
-                    className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground"
-                  >
-                    <option value="info">Information</option>
-                    <option value="alert">Critical Alert</option>
-                    <option value="maintenance">Maintenance</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Expires (optional)
-                  </label>
-                  <input
-                    name="expiresAt"
-                    type="datetime-local"
-                    className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-foreground bg-card text-foreground"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-5 bg-neutral-900 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center justify-center gap-3 shadow-lg"
-              >
-                <Bell className="w-4 h-4" />
-                Send Announcement
-              </button>
-            </form>
+            <NotificationForm />
           </div>
 
-          <div className="p-6 bg-muted rounded-[6px] flex items-start gap-4">
-            <Info className="w-5 h-5 text-muted-foreground mt-0.5" />
-            <div>
-              <p className="text-[10px] font-black text-foreground uppercase tracking-widest">
-                Note
-              </p>
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
-                Announcements show up on all hotel dashboards right away.
-              </p>
-            </div>
+          <div className="p-4 bg-muted/50 border border-border rounded-xl flex items-start gap-3">
+            <Info className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+            <p className="text-xs text-muted-foreground">
+              Active announcements appear immediately on all hotel dashboards until expired or toggled off.
+            </p>
           </div>
         </div>
 
-        <div className="lg:col-span-7 space-y-6">
-          <div className="flex items-center justify-between mb-4 px-2">
-            <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-sm font-semibold text-foreground">
               History
             </h3>
-            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-              {broadcasts.length} Total
+            <span className="text-xs text-muted-foreground">
+              {broadcasts.length} total
             </span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {broadcasts.map((b) => (
               <div
                 key={b.id}
-                className={`bg-card rounded-[6px] p-6 shadow-sm dark:shadow-black/10 flex items-start justify-between gap-6 transition-all group relative overflow-hidden ${
-                  !b.isActive
-                    ? "opacity-60 grayscale"
-                    : ""
+                className={`bg-card border border-border rounded-xl p-5 shadow-xs flex items-start justify-between gap-4 transition-opacity ${
+                  !b.isActive ? "opacity-60" : ""
                 }`}
               >
-                <div
-                  className={`absolute left-0 top-0 bottom-0 w-1 ${
-                    b.type === "alert"
-                      ? "bg-destructive"
-                      : b.type === "maintenance"
-                        ? "bg-muted-foreground"
-                        : "bg-primary"
-                  }`}
-                />
-
-                <div className="flex gap-6 items-start">
+                <div className="flex gap-3.5 items-start min-w-0">
                   <div
-                    className={`p-3 rounded-[6px] ${
+                    className={`p-2 rounded-lg shrink-0 ${
                       b.type === "alert"
                         ? "bg-destructive/10"
                         : b.type === "maintenance"
@@ -162,78 +85,82 @@ export default async function NotificationCenterPage() {
                     }`}
                   >
                     {b.type === "alert" ? (
-                      <ShieldAlert className="w-5 h-5 text-destructive" />
+                      <ShieldAlert className="w-4 h-4 text-destructive" />
                     ) : b.type === "maintenance" ? (
-                      <Clock className="w-5 h-5 text-muted-foreground" />
+                      <Clock className="w-4 h-4 text-muted-foreground" />
                     ) : (
-                      <Info className="w-5 h-5 text-primary" />
+                      <Info className="w-4 h-4 text-primary" />
                     )}
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-3">
-                      <h4 className="text-sm font-black text-foreground uppercase tracking-tight">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-semibold text-foreground">
                         {b.title}
                       </h4>
+                      <AdminPill
+                        variant={
+                          b.type === "alert"
+                            ? "red"
+                            : b.type === "maintenance"
+                              ? "amber"
+                              : "blue"
+                        }
+                      >
+                        {b.type === "alert" ? "Alert" : b.type === "maintenance" ? "Maintenance" : "Info"}
+                      </AdminPill>
                       {b.isActive && (
-                        <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                        <AdminPill variant="green">Active</AdminPill>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground font-medium leading-relaxed max-w-md">
+                    <p className="text-xs text-muted-foreground leading-relaxed max-w-md">
                       {b.message}
                     </p>
-                    <div className="flex items-center gap-4 pt-2">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3 h-3 text-muted-foreground/60" />
-                        <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
-                          {formatDistanceToNow(new Date(b.createdAt), {
-                            addSuffix: true,
-                          })}
-                        </span>
-                      </div>
+                    <div className="flex items-center gap-4 pt-1 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {formatDistanceToNow(new Date(b.createdAt), { addSuffix: true })}
+                      </span>
                       {b.expiresAt && (
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="w-3 h-3 text-muted-foreground/60" />
-                          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
-                            Expires {new Date(b.expiresAt).toLocaleDateString()}
-                          </span>
-                        </div>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          Expires {new Date(b.expiresAt).toLocaleDateString()}
+                        </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
-                  <form
-                    action={async () => {
-                      "use server";
-                      await toggleBroadcast(b.id, !b.isActive);
-                    }}
+                <form
+                  action={async () => {
+                    "use server";
+                    await toggleBroadcast(b.id, !b.isActive);
+                  }}
+                >
+                  <button
+                    type="submit"
+                    title={b.isActive ? "Deactivate" : "Activate"}
+                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                      b.isActive
+                        ? "text-foreground hover:bg-muted"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    }`}
                   >
-                    <button
-                      type="submit"
-                      className={`p-2 rounded-[6px] transition-all ${
-                        b.isActive
-                          ? "text-foreground hover:bg-muted"
-                          : "text-muted-foreground/60 hover:text-foreground"
-                      }`}
-                    >
-                      {b.isActive ? (
-                        <ToggleRight className="w-6 h-6" />
-                      ) : (
-                        <ToggleLeft className="w-6 h-6" />
-                      )}
-                    </button>
-                  </form>
-                </div>
+                    {b.isActive ? (
+                      <ToggleRight className="w-6 h-6 text-primary" />
+                    ) : (
+                      <ToggleLeft className="w-6 h-6" />
+                    )}
+                  </button>
+                </form>
               </div>
             ))}
 
             {broadcasts.length === 0 && (
-              <div className="p-20 bg-muted border border-dashed border-border rounded-[6px] flex flex-col items-center justify-center text-center">
-                <Bell className="w-12 h-12 text-muted-foreground/30 mb-4" />
-                <p className="text-xs font-black text-muted-foreground uppercase tracking-widest">
-                  No Active Announcements
+              <div className="p-12 bg-muted/40 border border-dashed border-border rounded-xl flex flex-col items-center justify-center text-center">
+                <Bell className="w-8 h-8 text-muted-foreground/40 mb-2" />
+                <p className="text-xs font-medium text-muted-foreground">
+                  No announcements yet
                 </p>
               </div>
             )}

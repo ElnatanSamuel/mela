@@ -10,10 +10,10 @@ export default async function InventoryPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
           Inventory
         </h2>
-        <p className="text-sm text-muted-foreground mt-1 font-medium">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Track stock levels and manage supplies.
         </p>
       </div>

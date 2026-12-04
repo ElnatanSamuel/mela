@@ -2,32 +2,80 @@
 
 import React, { useState, useMemo } from "react";
 import { 
-  Search, 
-  Clock, 
-  ShieldCheck, 
-  AlertCircle,
   Building2,
   RotateCw,
   Power,
+  CheckCircle2,
+  Calendar,
+  Layers,
 } from "lucide-react";
 import { manageHotelSubscription } from "@/lib/actions";
 import { formatDistanceToNow } from "date-fns";
 import ActionMenu from "@/components/ui/ActionMenu";
+import { Modal } from "@/components/ui/Modal";
+import { formatCurrency } from "@/lib/utils";
+import {
+  AdminPill,
+  AdminTableCard,
+  AdminTableToolbar,
+  AdminTableFooter,
+  AdminTh,
+  TABLE_HEAD_ROW,
+  TABLE_TR,
+  TABLE_TD,
+} from "@/components/admin/AdminTable";
 
-// --- Types ---
 interface Hotel {
   id: string;
   name: string;
   slug: string;
+  subscriptionPlan?: string;
+  subscriptionPlanId?: string | null;
   subscriptionExpiresAt: string | null;
   location: string | null;
   logoUrl: string | null;
 }
 
-// --- Subscription Table Component ---
-export function SubscriptionTable({ hotels }: { hotels: any[] }) {
+interface PlanOption {
+  id: string;
+  name: string;
+  price: string;
+  billingCycle: string;
+}
+
+export function SubscriptionTable({ hotels, plans = [] }: { hotels: any[]; plans?: PlanOption[] }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [planModalHotel, setPlanModalHotel] = useState<Hotel | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  const openPlanModal = (hotel: Hotel) => {
+    setPlanModalHotel(hotel);
+    setSelectedPlanId(hotel.subscriptionPlanId || plans[0]?.id || "");
+  };
+
+  const handlePlanSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!planModalHotel) return;
+    const plan = plans.find((p) => p.id === selectedPlanId);
+    if (!plan) return;
+    setSavingPlan(true);
+    try {
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + (plan.billingCycle === "yearly" ? 365 : 30));
+      await manageHotelSubscription(planModalHotel.id, "update_plan", {
+        planId: plan.id,
+        planName: plan.name,
+        expiresAt: expiresAt.toISOString(),
+      });
+      setPlanModalHotel(null);
+    } finally {
+      setSavingPlan(false);
+    }
+  };
 
   const filteredHotels = useMemo(() => {
     return hotels.filter(h => {
@@ -40,57 +88,49 @@ export function SubscriptionTable({ hotels }: { hotels: any[] }) {
     });
   }, [hotels, search, filter]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredHotels.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedHotels = filteredHotels.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
-    <div className="overflow-x-auto rounded-[6px] shadow-sm dark:shadow-black/10">
-      <div className="p-6 border-b border-border bg-card space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="relative flex-1 group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-            <input 
-              type="text" 
-              placeholder="Search..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-muted dark:bg-muted border border-border rounded-[4px] py-3 pl-11 pr-4 text-xs font-bold text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-all"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            {['all', 'active', 'expired'].map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`py-3 px-6 text-[10px] font-black uppercase tracking-widest rounded-[4px] transition-all ${
-                  filter === f 
-                    ? "bg-neutral-900 dark:bg-neutral-900 text-white" 
-                    : "bg-card text-muted-foreground border border-border hover:text-foreground hover:border-muted-foreground"
-                }`}
-              >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+    <AdminTableCard>
+      <AdminTableToolbar
+        search={search}
+        onSearchChange={(v) => { setSearch(v); setPage(1); }}
+        placeholder="Search hotels, slugs..."
+        rightText={`${paginatedHotels.length} on this page`}
+        filters={
+          <select
+            value={filter}
+            onChange={(e) => { setFilter(e.target.value); setPage(1); }}
+            className="bg-background border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
+          >
+            <option value="all">Status: All</option>
+            <option value="active">Active</option>
+            <option value="expired">Expired</option>
+          </select>
+        }
+      />
 
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border bg-muted">
-              <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Hotel</th>
-              <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-              <th className="text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Expires</th>
-              <th className="text-right px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
+            <tr className={TABLE_HEAD_ROW}>
+              <AdminTh icon={<Building2 className="w-3.5 h-3.5" />}>Hotel</AdminTh>
+              <AdminTh icon={<Layers className="w-3.5 h-3.5" />}>Plan</AdminTh>
+              <AdminTh icon={<CheckCircle2 className="w-3.5 h-3.5" />}>Status</AdminTh>
+              <AdminTh icon={<Calendar className="w-3.5 h-3.5" />}>Expires</AdminTh>
+              <AdminTh align="right">Actions</AdminTh>
             </tr>
           </thead>
           <tbody>
-            {filteredHotels.map((hotel) => {
+            {paginatedHotels.map((hotel) => {
               const isExpired = hotel.subscriptionExpiresAt && new Date(hotel.subscriptionExpiresAt) < new Date();
-              
               return (
-                <tr key={hotel.id} className="border-b border-border hover:bg-muted transition-colors">
-                  <td className="px-6 py-4">
+                <tr key={hotel.id} className={TABLE_TR}>
+                  <td className={TABLE_TD}>
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 bg-muted rounded flex items-center justify-center overflow-hidden border border-border shrink-0">
+                      <div className="w-9 h-9 bg-muted rounded-md flex items-center justify-center overflow-hidden border border-border shrink-0">
                         {hotel.logoUrl ? (
                           <img src={hotel.logoUrl} alt="" className="w-full h-full object-cover" />
                         ) : (
@@ -98,44 +138,42 @@ export function SubscriptionTable({ hotels }: { hotels: any[] }) {
                         )}
                       </div>
                       <div>
-                        <p className="text-xs font-black text-foreground uppercase tracking-tight">{hotel.name}</p>
-                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">/{hotel.slug}</p>
+                        <p className="text-sm font-medium text-foreground">{hotel.name}</p>
+                        <p className="text-xs text-muted-foreground">/{hotel.slug}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className={TABLE_TD}>
+                    <AdminPill variant="blue">
+                      {hotel.subscriptionPlan || "Standard"}
+                    </AdminPill>
+                  </td>
+                  <td className={TABLE_TD}>
                     {isExpired ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded text-[10px] font-bold uppercase tracking-widest">
-                        <AlertCircle className="w-3 h-3" />
-                        Expired
-                      </span>
+                      <AdminPill variant="red">Expired</AdminPill>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400 border border-green-200 dark:border-green-800 rounded text-[10px] font-bold uppercase tracking-widest">
-                        <ShieldCheck className="w-3 h-3" />
-                        Active
-                      </span>
+                      <AdminPill variant="green">Active</AdminPill>
                     )}
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                      <div>
-                        <p className="text-xs font-bold text-foreground">
-                          {hotel.subscriptionExpiresAt ? new Date(hotel.subscriptionExpiresAt).toLocaleDateString() : "No Expiry"}
-                        </p>
-                        {hotel.subscriptionExpiresAt && (
-                          <p className={`text-[10px] mt-0.5 ${isExpired ? "text-red-500" : "text-muted-foreground"}`}>
-                            {isExpired ? "Expired " : "Due "} {formatDistanceToNow(new Date(hotel.subscriptionExpiresAt), { addSuffix: true })}
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                  <td className={TABLE_TD}>
+                    <p className="text-sm text-foreground">
+                      {hotel.subscriptionExpiresAt ? new Date(hotel.subscriptionExpiresAt).toLocaleDateString() : "No Expiry"}
+                    </p>
+                    {hotel.subscriptionExpiresAt && (
+                      <p className={`text-xs ${isExpired ? "text-red-500" : "text-muted-foreground"}`}>
+                        {isExpired ? "Expired " : "Due "}
+                        {formatDistanceToNow(new Date(hotel.subscriptionExpiresAt), { addSuffix: true })}
+                      </p>
+                    )}
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className={`${TABLE_TD} text-right`}>
                     <ActionMenu
                       actions={[
-                        { label: "Renew", icon: <RotateCw className="w-3.5 h-3.5" />, onClick: () => manageHotelSubscription(hotel.id, 'restart') },
-                        { label: "Stop", icon: <Power className="w-3.5 h-3.5" />, onClick: () => manageHotelSubscription(hotel.id, 'terminate'), danger: true },
+                        ...(plans.length > 0
+                          ? [{ label: "Change Plan", icon: <Layers className="w-3.5 h-3.5" />, onClick: () => openPlanModal(hotel) }]
+                          : []),
+                        { label: "Renew", icon: <RotateCw className="w-3.5 h-3.5" />, onClick: () => manageHotelSubscription(hotel.id, "restart") },
+                        { label: "Stop", icon: <Power className="w-3.5 h-3.5" />, onClick: () => manageHotelSubscription(hotel.id, "terminate"), danger: true },
                       ]}
                     />
                   </td>
@@ -145,6 +183,72 @@ export function SubscriptionTable({ hotels }: { hotels: any[] }) {
           </tbody>
         </table>
       </div>
-    </div>
+
+      <AdminTableFooter
+        shown={paginatedHotels.length}
+        total={filteredHotels.length}
+        label="results"
+        page={safePage}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
+      />
+
+      <Modal
+        isOpen={!!planModalHotel}
+        onClose={() => setPlanModalHotel(null)}
+        title="Assign Plan"
+        description={planModalHotel ? `Select a subscription plan for ${planModalHotel.name}` : undefined}
+      >
+        <form onSubmit={handlePlanSave} className="space-y-4">
+          <div className="space-y-2">
+            {plans.map((plan) => (
+              <label
+                key={plan.id}
+                className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors ${
+                  selectedPlanId === plan.id
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/40"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="planId"
+                    value={plan.id}
+                    checked={selectedPlanId === plan.id}
+                    onChange={() => setSelectedPlanId(plan.id)}
+                  />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{plan.name}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{plan.billingCycle}</p>
+                  </div>
+                </div>
+                <span className="text-sm font-semibold text-foreground">
+                  {formatCurrency(plan.price)}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setPlanModalHotel(null)}
+              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingPlan || !selectedPlanId}
+              className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {savingPlan ? "Saving..." : "Assign Plan"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </AdminTableCard>
   );
 }

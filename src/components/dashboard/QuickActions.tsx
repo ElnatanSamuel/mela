@@ -25,7 +25,7 @@ const actions = [
   { label: "Staff", href: "/dashboard/staff", icon: Users },
   { label: "Promos", href: "/dashboard/promos", icon: Tag },
   { label: "Complaints", href: "/dashboard/complaints", icon: AlertTriangle },
-  { label: "Reports", href: "/dashboard/revenue", icon: BarChart3 },
+  { label: "Reports", href: "/dashboard/analytics", icon: BarChart3 },
 ];
 
 const adminOnly = ["Tables", "Inventory", "Staff", "Promos", "Complaints", "Reports"];
@@ -39,7 +39,7 @@ export default function QuickActions({ role }: QuickActionsProps) {
       <div className="mb-4">
         <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Quick Access</h3>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {visible.map((action) => (
           <Link
             key={action.label}

@@ -194,10 +194,10 @@ export default function StaffContent({
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
           Staff
         </h2>
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-1">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Manage attendance and work schedules
         </p>
       </div>
@@ -208,13 +208,13 @@ export default function StaffContent({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-orange-500" />
-              <h3 className="text-xs font-black text-foreground uppercase tracking-tight">
+              <Calendar className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold text-foreground">
                 Weekly Schedule
               </h3>
             </div>
           </div>
-          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Hours for all staff — shown on clock-in page
           </p>
 
@@ -229,7 +229,7 @@ export default function StaffContent({
                   key={day}
                   className={`flex items-center gap-3 p-3 rounded-[6px] transition-all group ${
                     today
-                      ? "bg-orange-500/10 border border-orange-500/20"
+                      ? "bg-primary/10 border border-primary/20"
                       : past
                       ? "bg-muted/50 border border-transparent opacity-60"
                       : "bg-card border border-border hover:border-muted-foreground/20"
@@ -240,7 +240,7 @@ export default function StaffContent({
                     <span
                       className={`text-[10px] font-black uppercase tracking-widest ${
                         today
-                          ? "text-orange-500"
+                          ? "text-primary"
                           : past
                           ? "text-muted-foreground"
                           : "text-foreground"
@@ -328,7 +328,7 @@ export default function StaffContent({
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-orange-500" />
+                <Users className="w-4 h-4 text-primary" />
                 <h3 className="text-xs font-black text-foreground uppercase tracking-tight">
                   Staff Members
                 </h3>
@@ -414,7 +414,7 @@ export default function StaffContent({
                   onClick={() => setSelectedDay(i)}
                   className={`py-2 rounded-[4px] text-[9px] font-black uppercase tracking-widest transition-all ${
                     selectedDay === i
-                      ? "bg-orange-500 text-white"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground border border-border hover:bg-muted/80"
                   }`}
                 >
@@ -439,7 +439,7 @@ export default function StaffContent({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full p-3 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-orange-500 bg-card text-foreground"
+                className="w-full p-3 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-primary bg-card text-foreground"
               />
             </div>
             <div className="space-y-2">
@@ -450,7 +450,7 @@ export default function StaffContent({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full p-3 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-orange-500 bg-card text-foreground"
+                className="w-full p-3 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-primary bg-card text-foreground"
               />
             </div>
           </div>
@@ -458,7 +458,7 @@ export default function StaffContent({
           <button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
-            className="w-full py-4 bg-orange-500 text-white rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+            className="w-full py-3 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {saveMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />

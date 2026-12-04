@@ -2,7 +2,7 @@ import React from "react";
 export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
-import { hotels, hotelUsers, menuItems, orders } from "@/db/schema";
+import { hotels, hotelUsers, menuItems, orders, tables } from "@/db/schema";
 import { eq, count, sum, desc, inArray } from "drizzle-orm";
 import {
   MapPin,
@@ -17,12 +17,24 @@ import {
   Wallet,
   Globe,
   Building2,
+  Hash,
+  Banknote,
+  CheckCircle2,
+  Calendar,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddStaffButton } from "@/components/admin/AddStaffButton";
 import { UserRowActions } from "@/components/admin/UserActions";
 import { HotelSettingsButton } from "@/components/admin/HotelActions";
+import {
+  AdminPill,
+  AdminTableCard,
+  AdminTh,
+  TABLE_HEAD_ROW,
+  TABLE_TR,
+  TABLE_TD,
+} from "@/components/admin/AdminTable";
 
 export default async function HotelDetailsPage({
   params,
@@ -66,8 +78,16 @@ export default async function HotelDetailsPage({
     .where(eq(orders.hotelId, hotel.id));
 
   const recentOrders = await db
-    .select()
+    .select({
+      id: orders.id,
+      tableId: orders.tableId,
+      tableNumber: tables.tableNumber,
+      totalAmount: orders.totalAmount,
+      status: orders.status,
+      createdAt: orders.createdAt,
+    })
     .from(orders)
+    .leftJoin(tables, eq(orders.tableId, tables.id))
     .where(eq(orders.hotelId, hotel.id))
     .orderBy(desc(orders.createdAt))
     .limit(8);
@@ -338,103 +358,81 @@ export default async function HotelDetailsPage({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-6">
-            <div className="bg-card rounded-[6px] shadow-sm dark:shadow-black/10 overflow-hidden">
-              <div className="px-8 py-6 border-b border-border flex justify-between items-center bg-muted/50">
-                <div>
-                  <h3 className="text-sm font-black text-foreground uppercase tracking-widest">
-                    Recent Orders
-                  </h3>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
-                    Recent orders
-                  </p>
-                </div>
+            <AdminTableCard>
+              <div className="px-5 py-3.5 border-b border-border flex justify-between items-center">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Recent Orders
+                </h3>
+                <span className="text-xs text-muted-foreground">
+                  Latest {recentOrders.length}
+                </span>
               </div>
               <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-muted">
-                    <th className="text-left px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Order Details
-                    </th>
-                    <th className="text-left px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Amount
-                    </th>
-                    <th className="text-left px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Status
-                    </th>
-                    <th className="text-right px-8 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Time
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentOrders.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="px-8 py-12 text-center">
-                        <ShoppingBag className="w-6 h-6 text-muted-foreground/40 mx-auto mb-2" />
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                          No orders yet
-                        </p>
-                      </td>
+                <table className="w-full">
+                  <thead>
+                    <tr className={TABLE_HEAD_ROW}>
+                      <AdminTh icon={<Hash className="w-3.5 h-3.5" />}>Order</AdminTh>
+                      <AdminTh>Table</AdminTh>
+                      <AdminTh icon={<Banknote className="w-3.5 h-3.5" />}>Amount</AdminTh>
+                      <AdminTh icon={<CheckCircle2 className="w-3.5 h-3.5" />}>Status</AdminTh>
+                      <AdminTh icon={<Calendar className="w-3.5 h-3.5" />} align="right">Date</AdminTh>
                     </tr>
-                  ) : (
-                    recentOrders.map((order) => (
-                    <tr
-                      key={order.id}
-                      className="border-b border-border hover:bg-muted transition-colors"
-                    >
-                        <td className="px-8 py-5">
-                          <div className="flex items-center gap-4">
-                            <div className="w-2 h-2 rounded-full bg-foreground" />
-                            <div>
-                              <p className="text-xs font-black text-foreground uppercase">
-                                #{order.id.slice(0, 8)}
-                              </p>
-                              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-                                Table {order.tableId?.slice(0, 4)}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-8 py-5">
-                          <p className="text-xs font-black text-foreground">
-                            ETB {Number(order.totalAmount).toLocaleString()}
-                          </p>
-                          <p className="text-[8px] font-bold text-muted-foreground/60 uppercase tracking-widest">
-                            Total
-                          </p>
-                        </td>
-                        <td className="px-8 py-5">
-                          <span
-                            className={`px-2 py-1 rounded-[4px] text-[8px] font-black uppercase tracking-widest border ${
-                              order.status === "completed"
-                                ? "bg-green-50 text-green-600 border-green-100"
-                                : order.status === "pending"
-                                  ? "bg-muted text-muted-foreground border-border"
-                                  : "bg-muted text-muted-foreground border-border"
-                            }`}
-                          >
-                            {order.status}
-                          </span>
-                        </td>
-                        <td className="px-8 py-5 text-right">
-                          <p className="text-[10px] font-black text-foreground uppercase">
-                            {new Date(order.createdAt).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </p>
-                          <p className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest">
-                            {new Date(order.createdAt).toLocaleDateString()}
+                  </thead>
+                  <tbody>
+                    {recentOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-5 py-12 text-center">
+                          <ShoppingBag className="w-6 h-6 text-muted-foreground/40 mx-auto mb-2" />
+                          <p className="text-xs font-medium text-muted-foreground">
+                            No orders yet
                           </p>
                         </td>
                       </tr>
-                    ))
-                  )}
+                    ) : (
+                      recentOrders.map((order) => (
+                        <tr key={order.id} className={TABLE_TR}>
+                          <td className={`${TABLE_TD} font-mono text-xs text-muted-foreground`}>
+                            #{order.id.slice(0, 8)}
+                          </td>
+                          <td className={`${TABLE_TD} text-muted-foreground`}>
+                            {order.tableNumber ? `Table ${order.tableNumber}` : order.tableId ? `Table ${order.tableId.slice(0, 4)}` : "—"}
+                          </td>
+                          <td className={`${TABLE_TD} font-medium`}>
+                            ETB {Number(order.totalAmount).toLocaleString()}
+                          </td>
+                          <td className={TABLE_TD}>
+                            <AdminPill
+                              variant={
+                                order.status === "completed"
+                                  ? "green"
+                                  : order.status === "cancelled"
+                                    ? "red"
+                                    : order.status === "pending"
+                                      ? "amber"
+                                      : "blue"
+                              }
+                            >
+                              {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                            </AdminPill>
+                          </td>
+                          <td className={`${TABLE_TD} text-right`}>
+                            <span className="text-xs text-foreground">
+                              {new Date(order.createdAt).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                            <span className="block text-[11px] text-muted-foreground">
+                              {new Date(order.createdAt).toLocaleDateString()}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
-            </div>
+            </AdminTableCard>
           </div>
 
           <div className="lg:col-span-4 space-y-8">

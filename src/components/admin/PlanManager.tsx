@@ -122,69 +122,74 @@ export default function PlanManager() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-black text-foreground uppercase tracking-tight">Plans</h3>
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Plans</h3>
+          <p className="text-xs text-muted-foreground">Tiers available to hotels</p>
+        </div>
         <button
           onClick={() => openModal()}
-          className="bg-primary text-primary-foreground px-4 py-2 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
+          className="bg-primary text-primary-foreground px-3 py-1.5 rounded-md text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
         >
-          <Plus className="w-3 h-3" />
+          <Plus className="w-3.5 h-3.5" />
           Add Plan
         </button>
       </div>
 
       {plans.length === 0 ? (
-        <div className="text-center py-8 bg-muted rounded-[6px] border border-border">
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">No plans created</p>
+        <div className="text-center py-6 bg-muted/40 rounded-lg border border-border">
+          <p className="text-xs text-muted-foreground">No plans created yet</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {plans.map((plan) => (
             <div
               key={plan.id}
               className={cn(
-                "bg-card border rounded-[6px] p-4 flex items-center justify-between",
+                "bg-background border rounded-lg p-3.5 flex items-start justify-between gap-3",
                 plan.isActive ? "border-border" : "border-border opacity-60"
               )}
             >
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-foreground uppercase tracking-tight">{plan.name}</span>
-                  <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-semibold text-foreground">{plan.name}</span>
+                  <span className="text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md capitalize">
                     {plan.billingCycle}
                   </span>
                   {!plan.isActive && (
-                    <span className="text-[8px] font-black uppercase tracking-widest text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
-                      inactive
+                    <span className="text-[11px] font-medium text-red-500 bg-red-500/10 px-2 py-0.5 rounded-md">
+                      Inactive
                     </span>
                   )}
                 </div>
-                <p className="text-sm font-black text-foreground mt-1">{formatCurrency(plan.price)}</p>
+                <p className="text-sm font-bold text-foreground mt-1">{formatCurrency(plan.price)}</p>
                 {plan.features && plan.features.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {plan.features.slice(0, 3).map((f, i) => (
-                      <span key={i} className="text-[8px] font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                      <span key={i} className="text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
                         {f}
                       </span>
                     ))}
                     {plan.features.length > 3 && (
-                      <span className="text-[8px] font-bold text-muted-foreground">+{plan.features.length - 3}</span>
+                      <span className="text-[11px] text-muted-foreground">+{plan.features.length - 3}</span>
                     )}
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={() => toggleActiveMutation.mutate({ id: plan.id, isActive: !plan.isActive })}
                   className={cn(
-                    "p-1.5 rounded-[4px] transition-colors",
-                    plan.isActive ? "text-green-500 hover:bg-green-50" : "text-muted-foreground hover:bg-muted"
+                    "p-1.5 rounded-md transition-colors cursor-pointer",
+                    plan.isActive ? "text-green-600 hover:bg-green-500/10" : "text-muted-foreground hover:bg-muted"
                   )}
+                  title={plan.isActive ? "Deactivate" : "Activate"}
                 >
                   {plan.isActive ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
                 </button>
                 <button
                   onClick={() => openModal(plan)}
-                  className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-[4px] transition-colors"
+                  className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer"
+                  title="Edit"
                 >
                   <Edit2 className="w-4 h-4" />
                 </button>
@@ -198,42 +203,42 @@ export default function PlanManager() {
         isOpen={isModalOpen}
         onClose={closeModal}
         title={editingPlan ? "Edit Plan" : "New Plan"}
-        description="Subscription plan details"
+        description="Configure plan pricing, cycle, and features"
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             upsertMutation.mutate(formData);
           }}
-          className="space-y-5"
+          className="space-y-4"
         >
           <div>
-            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Name</label>
+            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Plan Name</label>
             <input
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g. Premium"
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
+              placeholder="e.g. Starter, Pro, Enterprise"
+              className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Price (ETB)</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Price (ETB)</label>
               <input
                 required
                 type="number"
                 value={formData.price}
                 onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground"
               />
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Billing Cycle</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Billing Cycle</label>
               <select
                 value={formData.billingCycle}
                 onChange={(e) => setFormData({ ...formData, billingCycle: e.target.value as "monthly" | "yearly" })}
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground appearance-none uppercase text-foreground"
+                className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground"
               >
                 <option value="monthly">Monthly</option>
                 <option value="yearly">Yearly</option>
@@ -241,16 +246,16 @@ export default function PlanManager() {
             </div>
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Description</label>
+            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Description</label>
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground resize-none"
+              className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground resize-none"
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Features</label>
+            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Features</label>
             <div className="flex gap-2 mb-2">
               <input
                 value={featureInput}
@@ -262,18 +267,18 @@ export default function PlanManager() {
                     setFeatureInput("");
                   }
                 }}
-                placeholder="Add feature and press Enter"
-                className="flex-1 bg-muted border border-border rounded-[4px] px-4 py-2 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                placeholder="Type a feature and press Enter"
+                className="flex-1 bg-background border border-border rounded-md px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground"
               />
             </div>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {formData.features.map((f, i) => (
-                <span key={i} className="inline-flex items-center gap-1 bg-muted border border-border px-2 py-1 rounded text-[9px] font-bold text-foreground">
+                <span key={i} className="inline-flex items-center gap-1.5 bg-muted border border-border px-2.5 py-1 rounded-md text-xs text-foreground">
                   {f}
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, features: formData.features.filter((_, j) => j !== i) })}
-                    className="text-muted-foreground hover:text-red-500"
+                    className="text-muted-foreground hover:text-red-500 cursor-pointer"
                   >
                     ×
                   </button>
@@ -281,13 +286,26 @@ export default function PlanManager() {
               ))}
             </div>
           </div>
-          <button
-            type="submit"
-            disabled={upsertMutation.isPending || !formData.name || !formData.price}
-            className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 shadow-lg flex justify-center items-center gap-2"
-          >
-            {upsertMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : editingPlan ? "Save Changes" : "Create Plan"}
-          </button>
+          {upsertMutation.isError && (
+            <p className="text-xs text-red-500">Failed to save plan. Please try again.</p>
+          )}
+          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <button
+              type="button"
+              onClick={closeModal}
+              className="px-4 py-2 rounded-md border border-border text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={upsertMutation.isPending || !formData.name || !formData.price}
+              className="px-4 py-2 bg-primary text-primary-foreground text-xs font-medium rounded-md hover:opacity-90 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              {upsertMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {editingPlan ? "Save Changes" : "Create Plan"}
+            </button>
+          </div>
         </form>
       </Modal>
     </div>

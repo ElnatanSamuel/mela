@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency } from "@/lib/utils";
@@ -14,11 +14,23 @@ import {
   Calendar,
   Edit2,
   Trash2,
+  Banknote,
+  CheckCircle2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import ActionMenu from "@/components/ui/ActionMenu";
-import { motion, AnimatePresence } from "framer-motion";
+import { useToastStore } from "@/lib/toast-store";
+import {
+  AdminPill,
+  AdminTableCard,
+  AdminTableToolbar,
+  AdminTableFooter,
+  AdminTh,
+  TABLE_HEAD_ROW,
+  TABLE_TR,
+  TABLE_TD,
+} from "@/components/admin/AdminTable";
 
 interface PromoCode {
   id: string;
@@ -35,6 +47,11 @@ interface PromoCode {
 
 export default function PromoCodeManager() {
   const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editCode, setEditCode] = useState<PromoCode | null>(null);
   const [deleteCode, setDeleteCode] = useState<PromoCode | null>(null);
@@ -72,7 +89,11 @@ export default function PromoCodeManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promo-codes"] });
+      addToast("Promo code created", "success");
       closeModal();
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to create promo code", "error");
     },
   });
 
@@ -88,6 +109,10 @@ export default function PromoCodeManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promo-codes"] });
+      addToast("Promo code updated", "success");
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to update promo code", "error");
     },
   });
 
@@ -101,7 +126,11 @@ export default function PromoCodeManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promo-codes"] });
+      addToast("Promo code deleted", "success");
       setDeleteCode(null);
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to delete promo code", "error");
     },
   });
 
@@ -117,6 +146,9 @@ export default function PromoCodeManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promo-codes"] });
+    },
+    onError: (err: Error) => {
+      addToast(err.message || "Failed to update promo code", "error");
     },
   });
 
@@ -173,159 +205,167 @@ export default function PromoCodeManager() {
     return Math.min(100, Math.round((used / max) * 100));
   };
 
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return promoCodeList.filter((p) => {
+      if (statusFilter === "active" && !p.isActive) return false;
+      if (statusFilter === "inactive" && p.isActive) return false;
+      if (!q) return true;
+      return p.code.toLowerCase().includes(q);
+    });
+  }, [promoCodeList, statusFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-sm font-black text-foreground uppercase tracking-tight">
+          <h3 className="text-xl font-bold text-foreground tracking-tight">
             Promo Codes
           </h3>
-          <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Discount codes for guest orders
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="bg-primary text-primary-foreground px-5 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg"
+          className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New Code
         </button>
       </div>
 
-      <div className="bg-card border border-border rounded-[6px] overflow-visible shadow-sm dark:shadow-black/10">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-border bg-muted">
-              <th className="text-left px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Code
-              </th>
-              <th className="text-left px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Discount
-              </th>
-              <th className="text-left px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Min Order
-              </th>
-              <th className="text-left px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Usage
-              </th>
-              <th className="text-left px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Valid
-              </th>
-              <th className="text-center px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Active
-              </th>
-              <th className="text-right px-6 py-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <AnimatePresence mode="popLayout">
-              {promoCodeList.map((promo) => (
-                <motion.tr
-                  key={promo.id}
-                  layout
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="border-b border-border last:border-b-0 hover:bg-muted transition-colors"
-                >
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-2">
-                      <Tag className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-black text-foreground text-sm uppercase tracking-tight">
-                        {promo.code}
-                      </span>
-                    </div>
+      <AdminTableCard>
+        <AdminTableToolbar
+          search={search}
+          onSearchChange={(v) => { setSearch(v); setPage(1); }}
+          placeholder="Search promo codes..."
+          rightText={`${paginated.length} on this page`}
+          filters={
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+              className="bg-background border border-border rounded-md px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
+            >
+              <option value="all">Status: All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          }
+        />
+
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <AdminTh icon={<Tag className="w-3.5 h-3.5" />}>Code</AdminTh>
+                <AdminTh icon={<Percent className="w-3.5 h-3.5" />}>Discount</AdminTh>
+                <AdminTh icon={<Banknote className="w-3.5 h-3.5" />}>Min Order</AdminTh>
+                <AdminTh>Usage</AdminTh>
+                <AdminTh icon={<Calendar className="w-3.5 h-3.5" />}>Valid</AdminTh>
+                <AdminTh icon={<CheckCircle2 className="w-3.5 h-3.5" />}>Status</AdminTh>
+                <AdminTh align="right">Actions</AdminTh>
+              </tr>
+            </thead>
+            <tbody>
+              {paginated.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-5 py-12 text-center">
+                    <Tag className="w-6 h-6 text-muted-foreground/40 mx-auto mb-2" />
+                    <p className="text-xs font-medium text-muted-foreground">
+                      No promo codes found
+                    </p>
                   </td>
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-1">
-                      {promo.discountType === "percentage" ? (
-                        <Percent className="w-3.5 h-3.5 text-muted-foreground" />
-                      ) : null}
-                      <span className="font-bold text-foreground text-sm">
-                        {promo.discountType === "percentage"
-                          ? `${promo.discountValue}%`
-                          : formatCurrency(promo.discountValue)}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="text-xs font-medium text-muted-foreground">
+                </tr>
+              ) : (
+                paginated.map((promo) => (
+                  <tr key={promo.id} className={TABLE_TR}>
+                    <td className={`${TABLE_TD} font-semibold`}>
+                      {promo.code}
+                    </td>
+                    <td className={TABLE_TD}>
+                      {promo.discountType === "percentage"
+                        ? `${promo.discountValue}%`
+                        : formatCurrency(promo.discountValue)}
+                    </td>
+                    <td className={`${TABLE_TD} text-muted-foreground`}>
                       {parseFloat(promo.minOrderAmount) > 0
                         ? formatCurrency(promo.minOrderAmount)
                         : "—"}
-                    </span>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-foreground whitespace-nowrap">
-                        {promo.usedCount}/{promo.maxUses || "∞"}
-                      </span>
-                      {promo.maxUses > 0 && (
-                        <div className="flex-1 max-w-[80px] h-1.5 bg-muted rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-primary rounded-full transition-all"
-                            style={{ width: `${usagePercent(promo.usedCount, promo.maxUses)}%` }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
-                      <Calendar className="w-3 h-3" />
+                    </td>
+                    <td className={TABLE_TD}>
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-xs font-medium text-foreground whitespace-nowrap tabular-nums">
+                          {promo.usedCount}/{promo.maxUses || "∞"}
+                        </span>
+                        {promo.maxUses > 0 && (
+                          <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-primary rounded-full"
+                              style={{ width: `${usagePercent(promo.usedCount, promo.maxUses)}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className={`${TABLE_TD} text-xs text-muted-foreground`}>
                       {promo.validUntil
-                        ? `${new Date(promo.validFrom).toLocaleDateString()} - ${new Date(promo.validUntil).toLocaleDateString()}`
+                        ? `${new Date(promo.validFrom).toLocaleDateString()} – ${new Date(promo.validUntil).toLocaleDateString()}`
                         : `From ${new Date(promo.validFrom).toLocaleDateString()}`}
-                    </div>
-                  </td>
-                  <td className="px-6 py-5 text-center">
-                    <button
-                      onClick={() =>
-                        toggleActiveMutation.mutate({
-                          id: promo.id,
-                          isActive: !promo.isActive,
-                        })
-                      }
-                      disabled={toggleActiveMutation.isPending}
-                      className={`p-2 rounded-full transition-all ${
-                        promo.isActive
-                          ? "text-green-600 bg-green-50 hover:bg-green-100"
-                          : "text-muted-foreground bg-muted hover:bg-muted"
-                      }`}
-                    >
-                      {promo.isActive ? (
-                        <Power className="w-4 h-4" />
-                      ) : (
-                        <PowerOff className="w-4 h-4" />
-                      )}
-                    </button>
-                  </td>
-                  <td className="px-6 py-5 text-right">
-                    <ActionMenu
-                      actions={[
-                        { label: "Edit", icon: <Edit2 className="w-3.5 h-3.5" />, onClick: () => openEditModal(promo) },
-                        { label: "Delete", icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => setDeleteCode(promo), danger: true },
-                      ]}
-                    />
-                  </td>
-                </motion.tr>
-              ))}
-            </AnimatePresence>
-          </tbody>
-        </table>
+                    </td>
+                    <td className={TABLE_TD}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleActiveMutation.mutate({
+                            id: promo.id,
+                            isActive: !promo.isActive,
+                          })
+                        }
+                        disabled={toggleActiveMutation.isPending}
+                        className="cursor-pointer"
+                        title="Toggle active"
+                      >
+                        <AdminPill variant={promo.isActive ? "green" : "neutral"}>
+                          {promo.isActive ? "Active" : "Inactive"}
+                        </AdminPill>
+                      </button>
+                    </td>
+                    <td className={`${TABLE_TD} text-right`}>
+                      <ActionMenu
+                        actions={[
+                          {
+                            label: promo.isActive ? "Deactivate" : "Activate",
+                            icon: promo.isActive ? <PowerOff className="w-3.5 h-3.5" /> : <Power className="w-3.5 h-3.5" />,
+                            onClick: () => toggleActiveMutation.mutate({ id: promo.id, isActive: !promo.isActive }),
+                          },
+                          { label: "Edit", icon: <Edit2 className="w-3.5 h-3.5" />, onClick: () => openEditModal(promo) },
+                          { label: "Delete", icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => setDeleteCode(promo), danger: true },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-        {promoCodeList.length === 0 && (
-          <div className="py-16 flex flex-col items-center justify-center text-center">
-            <Tag className="w-10 h-10 text-muted-foreground mb-3" />
-            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-              No promo codes yet
-            </p>
-          </div>
-        )}
-      </div>
+        <AdminTableFooter
+          shown={paginated.length}
+          total={filtered.length}
+          label="results"
+          page={safePage}
+          pageSize={pageSize}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
+        />
+      </AdminTableCard>
 
       <Modal
         isOpen={isModalOpen}

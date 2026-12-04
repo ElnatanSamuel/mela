@@ -175,15 +175,15 @@ export default function LiveOrderBoard({
   const getStatusColor = (status: Order["status"]) => {
     switch (status) {
       case "pending":
-        return "bg-yellow-50 text-yellow-700 border-yellow-200";
+        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20";
       case "confirmed":
-        return "bg-blue-50 text-blue-700 border-blue-200";
+        return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
       case "preparing":
-        return "bg-orange-50 text-orange-700 border-orange-200";
+        return "bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20";
       case "served":
-        return "bg-blue-50 text-blue-700 border-blue-200";
+        return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
       case "completed":
-        return "bg-green-50 text-green-700 border-green-200";
+        return "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20";
       default:
         return "bg-muted text-muted-foreground border-border";
     }
@@ -292,7 +292,7 @@ export default function LiveOrderBoard({
                         verifyPaymentMutation.mutate({ id: order.id })
                       }
                       disabled={isVerifying}
-                      className="w-full bg-green-600 text-white font-black py-3 rounded-[6px] hover:bg-green-700 transition-all flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest disabled:opacity-50 shadow-lg"
+                      className="w-full bg-green-600 text-white font-black py-3 rounded-[6px] hover:bg-green-700 transition-all flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest disabled:opacity-50"
                     >
                       {isVerifying ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -313,7 +313,7 @@ export default function LiveOrderBoard({
                         })
                       }
                       disabled={isUpdating}
-                      className="w-full bg-primary text-primary-foreground font-black py-3 rounded-[6px] hover:bg-primary/90 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest disabled:opacity-50 shadow-lg"
+                      className="w-full bg-primary text-primary-foreground font-black py-3 rounded-[6px] hover:bg-primary/90 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest disabled:opacity-50"
                     >
                       {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -334,7 +334,7 @@ export default function LiveOrderBoard({
                         })
                       }
                       disabled={isUpdating}
-                      className="w-full bg-red-50 text-red-600 border border-red-200 font-black py-2.5 rounded-[6px] hover:bg-red-100 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest disabled:opacity-50"
+                      className="w-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-black py-2.5 rounded-[6px] hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest disabled:opacity-50"
                     >
                       {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -347,7 +347,7 @@ export default function LiveOrderBoard({
                     </button>
                   )}
                   {role !== "waiter" && !nextStatus && !needsPayment && (
-                    <div className="flex items-center justify-center gap-2 text-green-600 text-[10px] font-black uppercase tracking-widest py-3 bg-green-50 rounded-xl border border-green-100">
+                    <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 text-[10px] font-black uppercase tracking-widest py-3 bg-green-500/10 rounded-[6px] border border-green-500/20">
                       <CheckCircle2 className="w-4 h-4" />
                       Order Completed
                     </div>
@@ -395,6 +395,8 @@ export default function LiveOrderBoard({
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close refund modal"
                 onClick={() => {
                   setRefundOrderId(null);
                   setRefundReason("");

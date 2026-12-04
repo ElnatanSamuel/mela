@@ -28,10 +28,10 @@ interface ArchivedOrder {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  completed: "bg-green-50 text-green-600 border-green-200",
-  cancelled: "bg-red-50 text-red-600 border-red-200",
-  pending: "bg-amber-50 text-amber-600 border-amber-200",
-  served: "bg-blue-50 text-blue-600 border-blue-200",
+  completed: "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20",
+  cancelled: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20",
+  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+  served: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
 };
 
 export default function OrderHistory() {
@@ -69,8 +69,8 @@ export default function OrderHistory() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-black text-foreground uppercase tracking-tight">Order History</h2>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">Order History</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
             {data?.total || 0} total order{(data?.total || 0) !== 1 ? "s" : ""}
           </p>
         </div>
@@ -96,7 +96,8 @@ export default function OrderHistory() {
         </div>
       ) : (
         <div className="bg-card border border-border rounded-[6px] overflow-hidden">
-          <table className="w-full text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-border bg-muted">
                 <th className="text-left px-4 py-3 font-black uppercase tracking-widest text-[9px] text-muted-foreground">Order</th>
@@ -126,8 +127,8 @@ export default function OrderHistory() {
                   <td className="px-4 py-3">
                     <span className={cn(
                       "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border",
-                      order.paymentStatus === "paid" ? "bg-green-50 text-green-600 border-green-200" :
-                      order.paymentStatus === "unpaid" ? "bg-amber-50 text-amber-600 border-amber-200" :
+                      order.paymentStatus === "paid" ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20" :
+                      order.paymentStatus === "unpaid" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20" :
                       "bg-muted text-muted-foreground border-border"
                     )}>
                       {order.paymentStatus}
@@ -149,6 +150,7 @@ export default function OrderHistory() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
@@ -159,6 +161,8 @@ export default function OrderHistory() {
           </p>
           <div className="flex gap-2">
             <button
+              type="button"
+              aria-label="Previous page"
               onClick={() => setPage(Math.max(0, page - 1))}
               disabled={page === 0}
               className="p-2 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground disabled:opacity-30 transition-all"
@@ -166,6 +170,8 @@ export default function OrderHistory() {
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              aria-label="Next page"
               onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
               disabled={page >= totalPages - 1}
               className="p-2 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground disabled:opacity-30 transition-all"

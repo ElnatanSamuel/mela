@@ -75,7 +75,7 @@ export default function ClockInOut() {
           <button
             onClick={() => handleClock("in")}
             disabled={!identifier.trim() || clockMutation.isPending}
-            className="py-4 bg-orange-500 text-white rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
+            className="py-4 bg-orange-500 text-white rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {clockMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
             Clock In

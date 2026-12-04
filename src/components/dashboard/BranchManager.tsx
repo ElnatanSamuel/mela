@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import {
@@ -37,6 +38,7 @@ const SHARED_ITEMS = ["Subscription", "Menu Items", "Categories", "Promo Codes"]
 const SEPARATE_ITEMS = ["Tables", "Orders", "Staff", "Inventory", "Settings"];
 
 export default function BranchManager({ hotelId, currentHotelId }: { hotelId: string; currentHotelId?: string }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -88,7 +90,8 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
       return res.json();
     },
     onSuccess: () => {
-      window.location.href = "/dashboard";
+      router.push("/dashboard");
+      router.refresh();
     },
   });
 
@@ -99,7 +102,8 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
       return res.json();
     },
     onSuccess: () => {
-      window.location.href = "/dashboard";
+      router.push("/dashboard");
+      router.refresh();
     },
   });
 
@@ -117,10 +121,10 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">
             Branches
           </h2>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {data?.total || 0} location{(data?.total || 0) !== 1 ? "s" : ""} in this group
           </p>
         </div>
@@ -220,10 +224,10 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                       className={cn(
                         "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border",
                         branch.subscriptionStatus === "active"
-                          ? "bg-green-50 text-green-600 border-green-200"
+                          ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
                           : branch.subscriptionStatus === "trialing"
-                          ? "bg-blue-50 text-blue-600 border-blue-200"
-                          : "bg-red-50 text-red-600 border-red-200"
+                          ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                          : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20"
                       )}
                     >
                       {branch.subscriptionStatus}
@@ -236,6 +240,8 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                   </div>
                   {!isActive && (
                     <button
+                      type="button"
+                      aria-label={`Switch to ${branch.name}`}
                       onClick={() => switchMutation.mutate(branch.id)}
                       disabled={switchMutation.isPending}
                       className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-[4px] transition-colors"
@@ -266,7 +272,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="font-black uppercase tracking-widest text-muted-foreground">Shared:</span>
                     {SHARED_ITEMS.map((item) => (
-                      <span key={item} className="flex items-center gap-0.5 px-1.5 py-0.5 bg-green-50 text-green-600 border border-green-200 rounded font-bold">
+                      <span key={item} className="flex items-center gap-0.5 px-1.5 py-0.5 bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20 rounded font-bold">
                         <Check className="w-2 h-2" /> {item}
                       </span>
                     ))}
@@ -274,7 +280,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="font-black uppercase tracking-widest text-muted-foreground">Separate:</span>
                     {SEPARATE_ITEMS.map((item) => (
-                      <span key={item} className="flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-50 text-blue-600 border border-blue-200 rounded font-bold">
+                      <span key={item} className="flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded font-bold">
                         <X className="w-2 h-2" /> {item}
                       </span>
                     ))}
@@ -363,7 +369,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
           <button
             type="submit"
             disabled={createMutation.isPending || !formData.name || !formData.slug}
-            className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 shadow-lg flex justify-center items-center gap-2"
+            className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 flex justify-center items-center gap-2"
           >
             {createMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />

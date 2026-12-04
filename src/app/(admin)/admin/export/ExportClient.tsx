@@ -28,10 +28,10 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
     <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
         <div>
-          <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">
             Export
           </h2>
-          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Download CSV files
           </p>
         </div>

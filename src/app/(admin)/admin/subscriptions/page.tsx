@@ -2,17 +2,17 @@ import React from "react";
 export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
-import { hotels, systemSettings, subscriptionPlans } from "@/db/schema";
-import { desc, eq, isNull } from "drizzle-orm";
+import { hotels, systemSettings, subscriptionPlans, subscriptionInvoices } from "@/db/schema";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { 
   TrendingUp, 
   Clock, 
   ShieldCheck, 
-  Coins,
   Settings,
-  CreditCard,
+  CheckCircle2,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { approveCashSubscription } from "@/lib/actions";
 import { SubscriptionTable } from "@/components/admin/SubscriptionManagement";
 import PlanManager from "@/components/admin/PlanManager";
 import Link from "next/link";
@@ -24,6 +24,24 @@ export default async function SubscriptionsDashboard() {
 
   const plans = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true));
 
+  const pendingCashRequests = await db
+    .select({
+      id: subscriptionInvoices.id,
+      amount: subscriptionInvoices.amount,
+      description: subscriptionInvoices.description,
+      createdAt: subscriptionInvoices.createdAt,
+      hotelName: hotels.name,
+    })
+    .from(subscriptionInvoices)
+    .innerJoin(hotels, eq(subscriptionInvoices.hotelId, hotels.id))
+    .where(
+      and(
+        eq(subscriptionInvoices.status, "pending"),
+        eq(subscriptionInvoices.paymentMethod, "cash")
+      )
+    )
+    .orderBy(desc(subscriptionInvoices.createdAt));
+
   const activeSubsCount = hotelsWithSubs.filter(h => {
     if (!h.subscriptionExpiresAt) return true;
     return new Date(h.subscriptionExpiresAt) > new Date();
@@ -32,7 +50,9 @@ export default async function SubscriptionsDashboard() {
   const totalMRR = hotelsWithSubs.reduce((sum, h) => {
     if (!h.subscriptionExpiresAt || new Date(h.subscriptionExpiresAt) < new Date()) return sum;
     const plan = plans.find(p => p.id === h.subscriptionPlanId);
-    return sum + Number(plan?.price || settings?.subscriptionPrice || 0);
+    const rawPrice = Number(plan?.price || settings?.subscriptionPrice || 0);
+    const cycle = plan?.billingCycle || settings?.subscriptionCycle || "monthly";
+    return sum + (cycle === "yearly" ? rawPrice / 12 : rawPrice);
   }, 0);
 
   const expiringSoon = hotelsWithSubs.filter(h => {
@@ -48,69 +68,103 @@ export default async function SubscriptionsDashboard() {
   ];
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
-            Subscriptions
-          </h2>
-          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mt-1">
-            Manage hotel subscriptions
-          </p>
-        </div>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
+          Subscriptions
+        </h2>
+        <p className="text-muted-foreground text-xs mt-0.5">
+          Manage hotel plans, billing cycles, and renewals
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden group">
-            <div className="relative z-10">
-              <div className="p-3 bg-neutral-900 rounded-[6px] w-fit mb-6">
-                <stat.icon className="w-5 h-5 text-white" />
+          <div key={stat.label} className="bg-card border border-border rounded-xl p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>
+              <div className="p-2 bg-muted rounded-lg">
+                <stat.icon className="w-4 h-4 text-foreground" />
               </div>
-              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{stat.label}</p>
-              <p className="text-3xl font-black text-foreground tracking-tighter mt-2">{stat.value}</p>
             </div>
+            <p className="text-2xl font-bold text-foreground tracking-tight">{stat.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-6">
-          <SubscriptionTable hotels={hotelsWithSubs} />
+          {pendingCashRequests.length > 0 && (
+            <div className="bg-card border border-amber-500/30 rounded-xl p-5 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Pending Cash Renewals ({pendingCashRequests.length})
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Approve once payment is verified
+                  </p>
+                </div>
+              </div>
+              <div className="divide-y divide-border">
+                {pendingCashRequests.map((req) => (
+                  <div key={req.id} className="py-3 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{req.hotelName}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {formatCurrency(req.amount)} — {req.description || "Cash renewal"}
+                      </p>
+                    </div>
+                    <form
+                      action={async () => {
+                        "use server";
+                        await approveCashSubscription(req.id);
+                      }}
+                    >
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-green-600 text-white text-xs font-medium hover:bg-green-700 transition-colors cursor-pointer shrink-0"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Approve
+                      </button>
+                    </form>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <SubscriptionTable hotels={hotelsWithSubs} plans={plans} />
         </div>
 
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-neutral-900 text-white rounded-[6px] p-8 shadow-lg relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-bl-full transform translate-x-16 -translate-y-16 group-hover:scale-110 transition-transform duration-700" />
-            
-            <div className="relative z-10 space-y-8">
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-[0.2em]">Pricing</h3>
-                <p className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Per hotel</p>
-              </div>
-
-              <div className="p-8 bg-white/5 border border-white/10 rounded-[6px] text-center">
-                <p className="text-4xl font-black tracking-tighter mb-2">{formatCurrency(settings?.subscriptionPrice || "0")}</p>
-                <p className="text-[10px] font-black text-neutral-500 uppercase tracking-[0.2em]">Per {settings?.subscriptionCycle || 'Month'}</p>
-              </div>
-
-              <div className="space-y-4">
-                <Link 
-                  href="/admin/settings"
-                  className="flex items-center justify-center gap-3 w-full py-4 bg-white text-black rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-neutral-200 transition-all shadow-lg"
-                >
-                  <Settings className="w-4 h-4" />
-                  Change Price
-                </Link>
-                <p className="text-[8px] font-bold text-neutral-500 uppercase tracking-widest text-center px-4">
-                  Price changes apply to all hotels and are logged.
-                </p>
-              </div>
-            </div>
+          <div className="bg-card border border-border rounded-xl p-5 shadow-xs space-y-4">
+            <PlanManager />
           </div>
 
-          <div className="bg-card border border-border rounded-[6px] p-6">
-            <PlanManager />
+          <div className="bg-card border border-border rounded-xl p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Default Fallback Price</h3>
+                <p className="text-xs text-muted-foreground">Used when no plan is assigned</p>
+              </div>
+              <Link
+                href="/admin/settings"
+                className="p-2 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                title="Edit in Settings"
+              >
+                <Settings className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold text-foreground">
+                {formatCurrency(settings?.subscriptionPrice || "0")}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                / {settings?.subscriptionCycle || "month"}
+              </span>
+            </div>
           </div>
         </div>
       </div>

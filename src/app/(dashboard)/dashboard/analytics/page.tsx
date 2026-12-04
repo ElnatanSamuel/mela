@@ -14,11 +14,11 @@ export default async function AnalyticsPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-2xl font-black text-white tracking-tight">Analytics</h2>
-        <p className="text-sm text-neutral-500 mt-1">Revenue and payment insights.</p>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">Analytics</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">Revenue and payment insights.</p>
       </div>
       
-      <div className="bg-[#111111]/50 border border-white/5 rounded-2xl p-8">
+      <div className="bg-card border border-border rounded-xl p-6">
         <RevenueAnalytics />
       </div>
     </div>

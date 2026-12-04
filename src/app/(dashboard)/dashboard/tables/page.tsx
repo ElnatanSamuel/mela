@@ -24,10 +24,10 @@ export default async function TablesPage() {
   return (
     <div className="space-y-12 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-2xl font-black text-foreground tracking-tighter uppercase">
+        <h2 className="text-xl font-bold text-foreground tracking-tight">
           Tables
         </h2>
-        <p className="text-sm text-muted-foreground mt-1 font-medium">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Manage tables and generate QR codes for guests.
         </p>
       </div>

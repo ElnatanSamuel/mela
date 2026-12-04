@@ -5,7 +5,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { hotelUsers, hotels, systemSettings } from "@/db/schema";
+import { hotelUsers, hotels, systemSettings, subscriptionPlans, subscriptionInvoices } from "@/db/schema";
 import { getUserRole } from "./auth-utils";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
@@ -337,7 +337,9 @@ export async function manageHotelSubscription(hotelId: string, action: 'restart'
 
     if (action === 'terminate') {
         await db.update(hotels).set({ 
-            subscriptionExpiresAt: new Date() 
+            subscriptionExpiresAt: new Date(),
+            subscriptionStatus: 'cancelled',
+            updatedAt: new Date(),
         }).where(eq(hotels.id, hotelId));
         await logAudit({
             hotelId,
@@ -347,11 +349,18 @@ export async function manageHotelSubscription(hotelId: string, action: 'restart'
             entityId: hotelId,
         });
     } else if (action === 'restart') {
+        const [hotel] = await db.select().from(hotels).where(eq(hotels.id, hotelId)).limit(1);
+        let days = 30;
+        if (hotel?.subscriptionPlanId) {
+            const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, hotel.subscriptionPlanId)).limit(1);
+            if (plan?.billingCycle === 'yearly') days = 365;
+        }
         const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 30);
+        expiresAt.setDate(expiresAt.getDate() + days);
         await db.update(hotels).set({ 
             subscriptionExpiresAt: expiresAt,
-            subscriptionPlan: 'Standard' 
+            subscriptionStatus: 'active',
+            updatedAt: new Date(),
         }).where(eq(hotels.id, hotelId));
 
         await logAudit({
@@ -360,16 +369,26 @@ export async function manageHotelSubscription(hotelId: string, action: 'restart'
             action: 'RESTART_SUBSCRIPTION',
             entityType: 'hotel',
             entityId: hotelId,
-            newData: { expiresAt },
+            newData: { expiresAt, plan: hotel?.subscriptionPlan },
         });
     } else if (action === 'update_plan') {
         updateData.subscriptionPlanId = data.planId;
         updateData.subscriptionPlan = data.planName;
+        updateData.subscriptionStatus = 'active';
         if (data.expiresAt) updateData.subscriptionExpiresAt = new Date(data.expiresAt);
         
         await db.update(hotels)
             .set(updateData)
             .where(eq(hotels.id, hotelId));
+
+        await logAudit({
+            hotelId,
+            userId: null,
+            action: 'UPDATE_SUBSCRIPTION_PLAN',
+            entityType: 'hotel',
+            entityId: hotelId,
+            newData: { planId: data.planId, planName: data.planName, expiresAt: data.expiresAt },
+        });
     }
 
     revalidatePath('/admin/subscriptions');
@@ -470,6 +489,49 @@ export async function toggleBroadcast(id: string, isActive: boolean) {
 
     revalidatePath('/admin/notifications');
     return;
+}
+
+export async function approveCashSubscription(invoiceId: string) {
+    await requirePlatformAdmin();
+    const [invoice] = await db
+        .select()
+        .from(subscriptionInvoices)
+        .where(eq(subscriptionInvoices.id, invoiceId))
+        .limit(1);
+
+    if (!invoice || invoice.status === 'paid') return;
+
+    await db.transaction(async (tx) => {
+        await tx.update(subscriptionInvoices)
+            .set({
+                status: 'paid',
+                paidAt: new Date(),
+                paymentReference: 'cash-admin-approved',
+            })
+            .where(eq(subscriptionInvoices.id, invoice.id));
+
+        await tx.update(hotels)
+            .set({
+                subscriptionStatus: 'active',
+                subscriptionExpiresAt: invoice.periodEnd,
+                currentPeriodStart: invoice.periodStart,
+                currentPeriodEnd: invoice.periodEnd,
+                updatedAt: new Date(),
+            })
+            .where(eq(hotels.id, invoice.hotelId));
+    });
+
+    await logAudit({
+        hotelId: invoice.hotelId,
+        userId: null,
+        action: 'APPROVE_CASH_SUBSCRIPTION',
+        entityType: 'subscription_invoice',
+        entityId: invoice.id,
+        newData: { amount: invoice.amount, periodEnd: invoice.periodEnd },
+    });
+
+    revalidatePath('/admin/subscriptions');
+    revalidatePath(`/admin/hotels/${invoice.hotelId}`);
 }
 
 export async function signUpUser(email: string, password: string, fullName: string) {

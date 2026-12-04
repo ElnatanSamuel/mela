@@ -77,7 +77,7 @@ export default function ComboManager() {
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-primary text-primary-foreground px-5 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg"
+          className="bg-primary text-primary-foreground px-5 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
           New Combo
@@ -106,7 +106,7 @@ export default function ComboManager() {
                 </span>
               </div>
               {combo.savings > 0 && (
-                <span className="bg-green-50 text-green-700 border border-green-200 px-2 py-1 rounded-[4px] text-[8px] font-black uppercase tracking-widest flex items-center gap-1">
+                <span className="bg-green-500/10 text-green-700 dark:text-green-400 border border-green-500/20 px-2 py-1 rounded-[4px] text-[8px] font-black uppercase tracking-widest flex items-center gap-1">
                   <Percent className="w-3 h-3" />
                   Save{" "}
                   {formatCurrency(combo.savings.toString())}
