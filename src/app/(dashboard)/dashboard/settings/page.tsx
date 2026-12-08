@@ -53,7 +53,7 @@ export default async function ManagerSettingsPage() {
               <div className="flex flex-col border border-border rounded-[12px] p-6 bg-muted space-y-4">
                 <div className="flex items-center justify-center p-4 bg-card border border-border rounded-[8px] h-32">
                   {hotel.logoUrl ? (
-                    <img src={hotel.logoUrl} alt="Logo" className="max-h-full max-w-full object-contain rounded-[4px]" />
+                    <img src={hotel.logoUrl} alt="Logo" className="max-h-full max-w-full object-contain rounded-lg" />
                   ) : (
                     <Building2 className="w-12 h-12 text-muted-foreground/30" />
                   )}
@@ -65,12 +65,12 @@ export default async function ManagerSettingsPage() {
                       name="logoUrlInput" 
                       placeholder="https://..."
                       defaultValue={hotel.logoUrl || ""}
-                      className="w-full p-3 border border-border rounded-[4px] text-[10px] font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                      className="w-full p-3 border border-border rounded-lg text-[10px] font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
                     />
                   </div>
                   <div className="relative">
                     <p className="text-[8px] font-black uppercase text-muted-foreground mb-1">Or Upload File</p>
-                    <input type="file" name="logoFile" className="w-full text-[9px] text-muted-foreground font-bold uppercase cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-[4px] file:border-0 file:text-[8px] file:font-black file:bg-foreground file:text-background" />
+                    <input type="file" name="logoFile" className="w-full text-[9px] text-muted-foreground font-bold uppercase cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[8px] file:font-black file:bg-foreground file:text-background" />
                   </div>
                 </div>
               </div>
@@ -93,12 +93,12 @@ export default async function ManagerSettingsPage() {
                       name="bannerUrlInput" 
                       placeholder="https://..."
                       defaultValue={hotel.bannerUrl || ""}
-                      className="w-full p-3 border border-border rounded-[4px] text-[10px] font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                      className="w-full p-3 border border-border rounded-lg text-[10px] font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
                     />
                   </div>
                   <div className="relative">
                     <p className="text-[8px] font-black uppercase text-muted-foreground mb-1">Or Upload File</p>
-                    <input type="file" name="bannerFile" className="w-full text-[9px] text-muted-foreground font-bold uppercase cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-[4px] file:border-0 file:text-[8px] file:font-black file:bg-foreground file:text-background" />
+                    <input type="file" name="bannerFile" className="w-full text-[9px] text-muted-foreground font-bold uppercase cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[8px] file:font-black file:bg-foreground file:text-background" />
                   </div>
                 </div>
               </div>
@@ -118,7 +118,7 @@ export default async function ManagerSettingsPage() {
               <input 
                 name="name" 
                 defaultValue={hotel.name}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
               />
             </div>
             <div className="space-y-1">
@@ -126,7 +126,7 @@ export default async function ManagerSettingsPage() {
               <input 
                 name="phone" 
                 defaultValue={hotel.phone || ""}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
               />
             </div>
             <div className="md:col-span-2 space-y-1">
@@ -134,7 +134,7 @@ export default async function ManagerSettingsPage() {
               <input 
                 name="location" 
                 defaultValue={hotel.location || ""}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
               />
             </div>
           </div>
@@ -152,7 +152,7 @@ export default async function ManagerSettingsPage() {
               <input 
                 name="vatNumber" 
                 defaultValue={hotel.vatNumber || ""}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground text-foreground bg-card"
               />
             </div>
             <div className="space-y-1">
@@ -162,7 +162,7 @@ export default async function ManagerSettingsPage() {
                 type="number"
                 step="0.01"
                 defaultValue={settings.vatRate}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground text-foreground bg-card"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground text-foreground bg-card"
               />
             </div>
             <div className="space-y-1">
@@ -172,7 +172,7 @@ export default async function ManagerSettingsPage() {
                 type="number"
                 step="0.01"
                 defaultValue={settings.serviceChargeRate}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground text-foreground bg-card"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground text-foreground bg-card"
               />
             </div>
           </div>
@@ -209,7 +209,7 @@ export default async function ManagerSettingsPage() {
               type="password"
               maxLength={6}
               defaultValue={settings.clockPin || "1234"}
-              className="w-full p-4 border border-border rounded-[4px] text-xs font-bold tracking-[0.5em] font-mono focus:outline-none focus:border-foreground text-foreground bg-card"
+              className="w-full p-4 border border-border rounded-lg text-xs font-bold tracking-[0.5em] font-mono focus:outline-none focus:border-foreground text-foreground bg-card"
             />
           </div>
           <div className="space-y-1">
@@ -219,7 +219,7 @@ export default async function ManagerSettingsPage() {
               type="password"
               maxLength={6}
               defaultValue={settings.kitchenPin || "1234"}
-              className="w-full p-4 border border-border rounded-[4px] text-xs font-bold tracking-[0.5em] font-mono focus:outline-none focus:border-foreground text-foreground bg-card"
+              className="w-full p-4 border border-border rounded-lg text-xs font-bold tracking-[0.5em] font-mono focus:outline-none focus:border-foreground text-foreground bg-card"
             />
           </div>
         </div>

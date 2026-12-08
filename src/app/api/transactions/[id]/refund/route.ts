@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { transactions, orders } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
 
@@ -36,28 +36,38 @@ export async function POST(
     return NextResponse.json({ error: "Only successful transactions can be refunded" }, { status: 400 });
   }
 
-  const [refunded] = await db
-    .update(transactions)
-    .set({
-      status: "refunded",
-      refundedAt: new Date(),
-      refundReason: reason,
-    })
-    .where(eq(transactions.id, id))
-    .returning();
+  const result = await db.transaction(async (tx) => {
+    const [refunded] = await tx
+      .update(transactions)
+      .set({
+        status: "refunded",
+        refundedAt: new Date(),
+        refundReason: reason,
+      })
+      .where(and(eq(transactions.id, id), eq(transactions.status, "success")))
+      .returning();
 
-  const orderTransactions = await db
-    .select()
-    .from(transactions)
-    .where(eq(transactions.orderId, transaction.orderId));
+    if (!refunded) return null;
 
-  const hasSuccessful = orderTransactions.some((t) => t.status === "success" && t.id !== id);
-  const paymentStatus = hasSuccessful ? "partially_paid" : "unpaid";
+    const orderTransactions = await tx
+      .select({ id: transactions.id, status: transactions.status })
+      .from(transactions)
+      .where(eq(transactions.orderId, transaction.orderId));
 
-  await db
-    .update(orders)
-    .set({ paymentStatus })
-    .where(eq(orders.id, transaction.orderId));
+    const hasSuccessful = orderTransactions.some((t) => t.status === "success");
+    const paymentStatus = hasSuccessful ? "partially_paid" : "unpaid";
+
+    await tx
+      .update(orders)
+      .set({ paymentStatus })
+      .where(eq(orders.id, transaction.orderId));
+
+    return { refunded, paymentStatus };
+  });
+
+  if (!result) {
+    return NextResponse.json({ error: "Transaction was already refunded" }, { status: 409 });
+  }
 
   await logAudit({
     hotelId: roleInfo.hotelId,
@@ -66,8 +76,8 @@ export async function POST(
     entityType: 'transaction',
     entityId: id,
     oldData: { status: transaction.status, paymentStatus: 'paid' },
-    newData: { status: 'refunded', paymentStatus, reason },
+    newData: { status: 'refunded', paymentStatus: result.paymentStatus, reason },
   });
 
-  return NextResponse.json(refunded);
+  return NextResponse.json(result.refunded);
 }

@@ -6,9 +6,11 @@ import { Clock, LogIn, LogOut, Loader2, Search, User, CheckCircle2, Building2, A
 import { motion, AnimatePresence } from "framer-motion";
 
 interface StaffMember {
-  userId: string;
+  id: string;
+  userId?: string;
   name: string | null;
   role: string;
+  hasPin?: boolean;
 }
 
 interface Hotel {
@@ -22,38 +24,49 @@ export default function ClockPage() {
   const [hotelId, setHotelId] = useState("");
   const [hotelName, setHotelName] = useState("");
   const [identifier, setIdentifier] = useState("");
+  const [pin, setPin] = useState("");
+  const [needsPin, setNeedsPin] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string; action?: string } | null>(null);
   const [step, setStep] = useState<"hotel" | "clock">("hotel");
 
   const { data: hotels = [], isFetching: searchingHotel } = useQuery<Hotel[]>({
     queryKey: ["hotel-search", hotelQuery2],
-    queryFn: () => fetch(`/api/hotels/lookup?q=${hotelQuery2}`).then((r) => r.json()),
+    queryFn: () => fetch(`/api/hotels/lookup?q=${encodeURIComponent(hotelQuery2)}`).then((r) => r.json()),
     enabled: hotelQuery2.length > 1,
   });
 
   const { data: staff = [] } = useQuery<StaffMember[]>({
     queryKey: ["staff-list", hotelId],
-    queryFn: () => fetch(`/api/staff/clock-by-name?hotelId=${hotelId}`).then((r) => r.json()),
+    queryFn: async () => {
+      const r = await fetch(`/api/staff/clock-by-name?hotelId=${encodeURIComponent(hotelId)}`);
+      if (!r.ok) return [];
+      return r.json();
+    },
     enabled: !!hotelId && step === "clock",
   });
 
   const clockMutation = useMutation({
-    mutationFn: async ({ action, identifier }: { action: "in" | "out"; identifier: string }) => {
+    mutationFn: async ({ action, identifier, pin }: { action: "in" | "out"; identifier: string; pin?: string }) => {
       const res = await fetch("/api/staff/clock-by-name", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, identifier, hotelId }),
+        body: JSON.stringify({ action, identifier, hotelId, ...(pin ? { pin } : {}) }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error || "Clock request failed");
       return { ...data, action };
     },
     onSuccess: (data) => {
       setResult({ success: true, message: `Clocked ${data.action === "in" ? "in" : "out"}`, action: data.action });
       setIdentifier("");
+      setPin("");
+      setNeedsPin(false);
       setTimeout(() => setResult(null), 4000);
     },
     onError: (err: Error) => {
+      if (err.message.toLowerCase().includes("pin")) {
+        setNeedsPin(true);
+      }
       setResult({ success: false, message: err.message });
       setTimeout(() => setResult(null), 3000);
     },
@@ -67,7 +80,7 @@ export default function ClockPage() {
 
   const handleClock = (action: "in" | "out") => {
     if (!identifier.trim()) return;
-    clockMutation.mutate({ action, identifier: identifier.trim() });
+    clockMutation.mutate({ action, identifier: identifier.trim(), pin: pin.trim() || undefined });
   };
 
   return (
@@ -174,6 +187,18 @@ export default function ClockPage() {
                   />
                 </div>
 
+                {needsPin && (
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                    placeholder="Personal PIN (4-6 digits)"
+                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-3.5 px-4 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
+                  />
+                )}
+
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => handleClock("in")}
@@ -218,8 +243,12 @@ export default function ClockPage() {
                     <div className="space-y-1.5 max-h-48 overflow-y-auto">
                       {staff.map((s) => (
                         <button
-                          key={s.userId}
-                          onClick={() => setIdentifier(s.name || s.userId)}
+                          key={s.id || s.userId || s.name}
+                          onClick={() => {
+                            setIdentifier(s.name || s.userId || "");
+                            setNeedsPin(Boolean(s.hasPin));
+                            setPin("");
+                          }}
                           className="w-full flex items-center gap-3 p-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-[6px] hover:border-orange-500 transition-all text-left"
                         >
                           <div className="w-8 h-8 bg-orange-500/10 rounded-[4px] flex items-center justify-center">

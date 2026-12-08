@@ -41,7 +41,7 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
         </div>
       </div>
 
-      <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+      <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
         <div className="space-y-6">
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -51,7 +51,7 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
+              className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
             >
               <option value="orders">Orders</option>
               <option value="revenue">Revenue</option>
@@ -68,7 +68,7 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
               <select
                 value={hotelId}
                 onChange={(e) => setHotelId(e.target.value)}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
               >
                 {allHotels.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -88,7 +88,7 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
                 type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -99,7 +99,7 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
                 type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
           </div>
@@ -107,7 +107,7 @@ export default function ExportClient({ isPlatformAdmin, allHotels, defaultHotelI
 
         <button
           onClick={handleExport}
-          className="w-full py-5 bg-neutral-900 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center justify-center gap-3 shadow-lg"
+          className="w-full py-5 bg-neutral-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center justify-center gap-3 shadow-lg"
         >
           <Download className="w-4 h-4" />
           Export CSV

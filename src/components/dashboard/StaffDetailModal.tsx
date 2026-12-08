@@ -3,8 +3,7 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Modal } from "@/components/ui/Modal";
-import { Clock, User, Calendar, Briefcase } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+import { Clock, User } from "lucide-react";
 
 interface AttendanceRecord {
   id: string;
@@ -80,37 +79,22 @@ export default function StaffDetailModal({
   const { data: attendance = [], isLoading } = useQuery<AttendanceRecord[]>({
     queryKey: ["staff-attendance-month", staff.userId, yearMonth],
     queryFn: async () => {
-      const records: AttendanceRecord[] = [];
-      const daysInMonth = new Date(
-        now.getFullYear(),
-        now.getMonth() + 1,
-        0
-      ).getDate();
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${yearMonth}-${String(day).padStart(2, "0")}`;
-        try {
-          const res = await fetch(
-            `/api/staff/attendance?date=${dateStr}`
-          );
-          if (res.ok) {
-            const dayRecords = await res.json();
-            const userRecords = dayRecords.filter(
-              (r: AttendanceRecord) => r.userId === staff.userId
-            );
-            records.push(...userRecords);
-          }
-        } catch {}
-      }
-      return records;
+      const res = await fetch(
+        `/api/staff/attendance?month=${yearMonth}&userId=${encodeURIComponent(staff.userId)}`
+      );
+      if (!res.ok) return [];
+      return res.json();
     },
     enabled: isOpen,
   });
 
-  const totalMinutes = attendance.reduce(
-    (sum, r) => sum + (r.durationMinutes || 0),
-    0
-  );
+  const totalMinutes = attendance.reduce((sum, r) => {
+    if (r.durationMinutes != null) return sum + r.durationMinutes;
+    if (!r.clockOut) {
+      return sum + Math.max(0, Math.round((Date.now() - new Date(r.clockIn).getTime()) / 60000));
+    }
+    return sum;
+  }, 0);
   const totalDays = new Set(
     attendance.map((r) => new Date(r.clockIn).toDateString())
   ).size;
@@ -145,7 +129,7 @@ export default function StaffDetailModal({
 
         {/* Monthly Summary */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-muted border border-border rounded-[6px] p-3 text-center">
+          <div className="bg-muted border border-border rounded-xl p-3 text-center">
             <p className="text-lg font-black text-foreground">
               {totalDays}
             </p>
@@ -153,7 +137,7 @@ export default function StaffDetailModal({
               Days Worked
             </p>
           </div>
-          <div className="bg-muted border border-border rounded-[6px] p-3 text-center">
+          <div className="bg-muted border border-border rounded-xl p-3 text-center">
             <p className="text-lg font-black text-foreground">
               {formatDuration(totalMinutes)}
             </p>
@@ -161,7 +145,7 @@ export default function StaffDetailModal({
               Total Hours
             </p>
           </div>
-          <div className="bg-muted border border-border rounded-[6px] p-3 text-center">
+          <div className="bg-muted border border-border rounded-xl p-3 text-center">
             <p className="text-lg font-black text-foreground">
               {openClockIns > 0 ? (
                 <span className="text-green-600">{openClockIns}</span>
@@ -185,12 +169,12 @@ export default function StaffDetailModal({
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-14 bg-muted animate-pulse rounded-[4px]"
+                  className="h-14 bg-muted animate-pulse rounded-lg"
                 />
               ))}
             </div>
           ) : attendance.length === 0 ? (
-            <div className="text-center py-8 bg-muted rounded-[6px] border border-border">
+            <div className="text-center py-8 bg-muted rounded-xl border border-border">
               <Clock className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
               <p className="text-xs font-bold text-muted-foreground">
                 No attendance records this month
@@ -201,7 +185,7 @@ export default function StaffDetailModal({
               {attendance.map((record) => (
                 <div
                   key={record.id}
-                  className="flex items-center justify-between p-3 bg-muted border border-border rounded-[4px]"
+                  className="flex items-center justify-between p-3 bg-muted border border-border rounded-lg"
                 >
                   <div className="flex items-center gap-3">
                     <div className="text-center min-w-[40px]">

@@ -4,6 +4,7 @@ import { menuItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources, sanitizeMenuItemInput } from "@/lib/menu-table-validation";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -30,21 +31,20 @@ export async function POST(req: Request) {
   if (!roleInfo) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   // Only 'owner', 'manager', or 'platform_admin' can manage the menu.
-  const allowedRoles = ['owner', 'manager', 'platform_admin'];
-  if (!allowedRoles.includes(roleInfo.role)) {
-    return NextResponse.json({ 
-      error: `Forbidden: Only managers or owners can modify the menu.` 
+  if (!canManageHotelResources(roleInfo.role) || !roleInfo.hotelId) {
+    return NextResponse.json({
+      error: `Forbidden: Only managers or owners can modify the menu.`
     }, { status: 403 });
   }
 
   const body = await req.json();
-  
-  if (!body.categoryId) {
-     return NextResponse.json({ error: "Category is required" }, { status: 400 });
+  const { data, error } = sanitizeMenuItemInput(body, { partial: false });
+  if (error || !data) {
+    return NextResponse.json({ error: error || "Invalid menu item" }, { status: 400 });
   }
 
   const [newItem] = await db.insert(menuItems).values({
-    ...body,
+    ...(data as any),
     hotelId: roleInfo.hotelId,
   }).returning();
 

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   LogIn,
   LogOut,
@@ -19,9 +19,13 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 interface StaffMember {
-  userId: string;
+  id?: string;
+  userId?: string;
   name: string | null;
   role: string;
+  isClockedIn?: boolean;
+  clockInTime?: string | null;
+  hasPin?: boolean;
 }
 
 interface Hotel {
@@ -82,9 +86,12 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function ClockTokenPage() {
   const { token } = useParams<{ token: string }>();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<"hotel" | "pin" | "list" | "detail">("hotel");
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState("");
+  const [staffPin, setStaffPin] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "in" | "out">("all");
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
@@ -119,13 +126,23 @@ export default function ClockTokenPage() {
 
   const { data: staff = [], isLoading: staffLoading } = useQuery<StaffMember[]>({
     queryKey: ["staff-list", hotel?.id],
-    queryFn: () => fetch(`/api/staff/clock-by-name?hotelId=${hotel?.id}`).then((r) => r.json()),
+    queryFn: async () => {
+      const r = await fetch(`/api/staff/clock-by-name?hotelId=${hotel?.id}`);
+      if (!r.ok) return [];
+      const data = await r.json();
+      return Array.isArray(data) ? data : [];
+    },
     enabled: !!hotel?.id && step !== "pin" && step !== "hotel",
   });
 
   const { data: schedules = [] } = useQuery<Schedule[]>({
     queryKey: ["schedules", hotel?.id],
-    queryFn: () => fetch("/api/staff/schedules").then((r) => r.json()),
+    queryFn: async () => {
+      const r = await fetch("/api/staff/schedules");
+      if (!r.ok) return [];
+      const data = await r.json();
+      return Array.isArray(data) ? data : [];
+    },
     enabled: !!hotel?.id && step !== "pin" && step !== "hotel",
   });
 
@@ -135,18 +152,20 @@ export default function ClockTokenPage() {
   }, [schedules]);
 
   const clockMutation = useMutation({
-    mutationFn: async ({ action, id }: { action: "in" | "out"; id: string }) => {
+    mutationFn: async ({ action, id, staffPinCode }: { action: "in" | "out"; id: string; staffPinCode?: string }) => {
       const res = await fetch("/api/staff/clock-by-name", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, identifier: id, hotelId: hotel?.id }),
+        body: JSON.stringify({ action, identifier: id, hotelId: hotel?.id, pin: staffPinCode || undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       return { ...data, action };
     },
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["staff-list", hotel?.id] });
       setResult({ success: true, message: `${selectedStaff?.name || "Staff"} clocked ${data.action === "in" ? "in" : "out"}` });
+      setStaffPin("");
       setSelectedStaff(null);
       setStep("list");
       setTimeout(() => setResult(null), 3500);
@@ -159,17 +178,26 @@ export default function ClockTokenPage() {
 
   useEffect(() => { if (hotel && step === "hotel") setStep("pin"); }, [hotel, step]);
 
+  const clockableStaff = useMemo(
+    () => staff.filter((s) => !["owner", "manager", "platform_admin"].includes(s.role)),
+    [staff]
+  );
+
+  const clockedInCount = useMemo(() => clockableStaff.filter((s) => s.isClockedIn).length, [clockableStaff]);
+  const clockedOutCount = clockableStaff.length - clockedInCount;
+
   const filtered = useMemo(() => {
-    // Filter out admin/owner roles - they don't clock in
-    const clockable = staff.filter((s) => !["owner", "manager", "platform_admin"].includes(s.role));
-    if (!search.trim()) return clockable;
+    let list = clockableStaff;
+    if (statusFilter === "in") list = list.filter((s) => s.isClockedIn);
+    if (statusFilter === "out") list = list.filter((s) => !s.isClockedIn);
+    if (!search.trim()) return list;
     const q = search.toLowerCase();
-    return clockable.filter((s) =>
+    return list.filter((s) =>
       (s.name && s.name.toLowerCase().includes(q)) ||
       s.role.toLowerCase().includes(q) ||
-      s.userId.toLowerCase().includes(q)
+      (s.userId && s.userId.toLowerCase().includes(q))
     );
-  }, [staff, search]);
+  }, [clockableStaff, statusFilter, search]);
 
   // Loading
   if (hotelLoading || step === "hotel") {
@@ -207,7 +235,7 @@ export default function ClockTokenPage() {
               type="password"
               value={pin}
               onChange={(e) => { setPin(e.target.value); setPinError(""); }}
-              onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4) verifyPinMutation.mutate(); }}
+              onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4 && !verifyPinMutation.isPending) verifyPinMutation.mutate(); }}
               placeholder="Enter PIN"
               maxLength={6}
               autoFocus
@@ -283,7 +311,44 @@ export default function ClockTokenPage() {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-lg mx-auto space-y-2">
+          <div className="max-w-lg mx-auto space-y-3">
+            {/* Clocked In / Not Clocked In filter tabs */}
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className={`py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
+                  statusFilter === "all"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                All ({clockableStaff.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("in")}
+                className={`py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
+                  statusFilter === "in"
+                    ? "bg-green-600 text-white border-green-600"
+                    : "bg-card text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                Clocked In ({clockedInCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("out")}
+                className={`py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
+                  statusFilter === "out"
+                    ? "bg-foreground text-background border-foreground"
+                    : "bg-card text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                Not Clocked In ({clockedOutCount})
+              </button>
+            </div>
+
             {staffLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
@@ -292,17 +357,17 @@ export default function ClockTokenPage() {
               <div className="text-center py-16">
                 <User className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
                 <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-                  {search ? "No matches" : "No staff yet"}
+                  {search ? "No matches" : "No staff here"}
                 </p>
               </div>
             ) : (
               filtered.map((member, i) => (
                 <motion.button
-                  key={member.userId}
+                  key={member.id || member.userId || `${member.name}-${i}`}
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.02 }}
-                  onClick={() => { setSelectedStaff(member); setStep("detail"); }}
+                  onClick={() => { setSelectedStaff(member); setStaffPin(""); setResult(null); setStep("detail"); }}
                   className="w-full bg-card border border-border rounded-xl p-4 flex items-center gap-4 hover:border-orange-500/50 transition-all active:scale-[0.98] text-left"
                 >
                   <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
@@ -314,9 +379,17 @@ export default function ClockTokenPage() {
                     <p className="text-sm font-black text-foreground truncate">{member.name || "Unknown"}</p>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{ROLE_LABELS[member.role] || member.role}</p>
                   </div>
-                  <div className={`px-2 py-1 rounded text-[9px] font-black uppercase tracking-widest ${ROLE_COLORS[member.role] || "bg-muted text-muted-foreground"}`}>
-                    {ROLE_LABELS[member.role] || member.role}
-                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest border ${
+                      member.isClockedIn
+                        ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
+                        : "bg-muted text-muted-foreground border-border"
+                    }`}
+                  >
+                    {member.isClockedIn
+                      ? `In ${member.clockInTime ? new Date(member.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}`
+                      : "Out"}
+                  </span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </motion.button>
               ))
@@ -350,33 +423,56 @@ export default function ClockTokenPage() {
               <span className="text-3xl font-black text-foreground">{(selectedStaff.name || "?")[0]?.toUpperCase()}</span>
             </div>
             <h2 className="text-2xl font-black tracking-tighter uppercase text-foreground mb-1">{selectedStaff.name || "Staff"}</h2>
-            <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-2 ${ROLE_COLORS[selectedStaff.role] || "bg-muted text-muted-foreground"}`}>
+            <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-3 ${ROLE_COLORS[selectedStaff.role] || "bg-muted text-muted-foreground"}`}>
               {ROLE_LABELS[selectedStaff.role] || selectedStaff.role}
             </div>
-            <p className="text-[10px] font-bold text-muted-foreground font-mono mb-10">{selectedStaff.userId.slice(0, 8)}...</p>
+            <p className="text-xs font-bold text-muted-foreground mb-6">
+              {selectedStaff.isClockedIn
+                ? `Clocked in at ${selectedStaff.clockInTime ? new Date(selectedStaff.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "today"}`
+                : "Not clocked in"}
+            </p>
 
-            <div className="grid grid-cols-2 gap-4">
+            {selectedStaff.hasPin && (
+              <div className="mb-5 text-left">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block mb-1.5">
+                  Personal PIN
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={staffPin}
+                  onChange={(e) => setStaffPin(e.target.value)}
+                  placeholder="Enter your PIN"
+                  maxLength={6}
+                  autoFocus
+                  className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary tracking-[0.4em] font-mono text-center"
+                />
+              </div>
+            )}
+
+            {!selectedStaff.isClockedIn ? (
               <button
-                onClick={() => clockMutation.mutate({ action: "in", id: selectedStaff.name || selectedStaff.userId })}
-                disabled={clockMutation.isPending}
-                className="bg-green-500 hover:bg-green-600 text-white rounded-2xl py-8 px-6 transition-all active:scale-[0.97] disabled:opacity-50 shadow-lg shadow-green-500/20"
+                onClick={() => clockMutation.mutate({ action: "in", id: selectedStaff.name || selectedStaff.userId || "", staffPinCode: staffPin })}
+                disabled={clockMutation.isPending || (!!selectedStaff.hasPin && staffPin.trim().length < 4)}
+                className="w-full bg-green-600 hover:bg-green-700 text-white rounded-2xl py-6 px-6 transition-all active:scale-[0.97] disabled:opacity-50"
               >
-                <div className="flex flex-col items-center gap-3">
-                  {clockMutation.isPending ? <Loader2 className="w-10 h-10 animate-spin" /> : <LogIn className="w-10 h-10" />}
+                <div className="flex flex-col items-center gap-2">
+                  {clockMutation.isPending ? <Loader2 className="w-8 h-8 animate-spin" /> : <LogIn className="w-8 h-8" />}
                   <span className="text-xs font-black uppercase tracking-[0.2em]">Clock In</span>
                 </div>
               </button>
+            ) : (
               <button
-                onClick={() => clockMutation.mutate({ action: "out", id: selectedStaff.name || selectedStaff.userId })}
-                disabled={clockMutation.isPending}
-                className="bg-card border-2 border-border hover:border-red-500 text-foreground rounded-2xl py-8 px-6 transition-all active:scale-[0.97] disabled:opacity-50"
+                onClick={() => clockMutation.mutate({ action: "out", id: selectedStaff.name || selectedStaff.userId || "", staffPinCode: staffPin })}
+                disabled={clockMutation.isPending || (!!selectedStaff.hasPin && staffPin.trim().length < 4)}
+                className="w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-2xl py-6 px-6 transition-all active:scale-[0.97] disabled:opacity-50"
               >
-                <div className="flex flex-col items-center gap-3">
-                  {clockMutation.isPending ? <Loader2 className="w-10 h-10 animate-spin text-red-500" /> : <LogOut className="w-10 h-10 text-muted-foreground" />}
-                  <span className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Clock Out</span>
+                <div className="flex flex-col items-center gap-2">
+                  {clockMutation.isPending ? <Loader2 className="w-8 h-8 animate-spin" /> : <LogOut className="w-8 h-8" />}
+                  <span className="text-xs font-black uppercase tracking-[0.2em]">Clock Out</span>
                 </div>
               </button>
-            </div>
+            )}
           </div>
         </main>
 

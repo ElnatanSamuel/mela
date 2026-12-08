@@ -6,15 +6,8 @@ import { getUserRole } from "@/lib/auth-utils";
 import { getKitchenSession } from "@/lib/kitchen-auth";
 import { logAudit } from "@/lib/audit";
 import { checkAndMarkTableIfNeeded } from "@/lib/table-status";
-
-const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["preparing", "cancelled"],
-  preparing: ["served", "cancelled"],
-  served: ["completed"],
-  completed: [],
-  cancelled: [],
-};
+import { ORDER_STATUS_TRANSITIONS, isValidPaymentStatus, canConfirmOrderPayment } from "@/lib/order-rules";
+import { awardOrderLoyalty } from "@/lib/loyalty";
 
 async function triggerPrint(orderId: string, hotelId: string) {
   try {
@@ -87,14 +80,17 @@ export async function PATCH(
 ) {
   // Try Supabase auth first, then kitchen-session cookie
   let hotelId: string | null = null;
+  let userRole: string | null = null;
 
   const roleInfo = await getUserRole();
   if (roleInfo?.hotelId) {
     hotelId = roleInfo.hotelId;
+    userRole = roleInfo.role;
   } else {
     const kitchenSession = await getKitchenSession(req);
     if (kitchenSession) {
       hotelId = kitchenSession.hotelId;
+      userRole = kitchenSession.role || null;
     }
   }
 
@@ -105,8 +101,23 @@ export async function PATCH(
   const body = await req.json();
   const { id: orderId } = await params;
 
+  if (
+    body.paymentStatus !== undefined &&
+    !canConfirmOrderPayment(userRole)
+  ) {
+    return NextResponse.json(
+      { error: "Forbidden: Only managers or billers can update payment status" },
+      { status: 403 }
+    );
+  }
+
   const [currentOrder] = await db
-    .select({ status: orders.status })
+    .select({
+      status: orders.status,
+      paymentStatus: orders.paymentStatus,
+      customerPhone: orders.customerPhone,
+      totalAmount: orders.totalAmount,
+    })
     .from(orders)
     .where(and(eq(orders.id, orderId), eq(orders.hotelId, hotelId)))
     .limit(1);
@@ -125,9 +136,17 @@ export async function PATCH(
     }
   }
 
+  if (body.paymentStatus !== undefined && !isValidPaymentStatus(body.paymentStatus)) {
+    return NextResponse.json({ error: "Invalid paymentStatus" }, { status: 400 });
+  }
+
   const updateData: any = {};
   if (body.status) updateData.status = body.status;
   if (body.paymentStatus) updateData.paymentStatus = body.paymentStatus;
+
+  if (Object.keys(updateData).length === 0) {
+    return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
+  }
 
   const [updatedOrder] = await db
     .update(orders)
@@ -140,6 +159,17 @@ export async function PATCH(
 
   if (!updatedOrder) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
+
+  if (body.paymentStatus === "paid" && currentOrder.paymentStatus !== "paid") {
+    await db.transaction(async (tx) => {
+      await awardOrderLoyalty(tx, {
+        hotelId,
+        customerPhone: currentOrder.customerPhone,
+        amount: Number(currentOrder.totalAmount),
+        orderId,
+      });
+    });
   }
 
   if (body.status) {

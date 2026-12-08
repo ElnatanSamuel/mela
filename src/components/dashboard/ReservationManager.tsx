@@ -127,7 +127,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
+          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Reservation
@@ -178,11 +178,11 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 bg-muted animate-pulse rounded-[4px]" />
+            <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
           ))}
         </div>
       ) : reservations.length === 0 ? (
-        <div className="py-20 text-center border-2 border-dashed border-border rounded-[6px]">
+        <div className="py-20 text-center border-2 border-dashed border-border rounded-xl">
           <CalendarDays className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
             No reservations for this date
@@ -196,7 +196,7 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
               layout
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              className="flex items-center justify-between p-4 bg-card border border-border rounded-[4px] hover:border-muted-foreground transition-all"
+              className="flex items-center justify-between p-4 bg-card border border-border rounded-lg hover:border-muted-foreground transition-all"
             >
               <div className="flex items-center gap-6">
                 <div className="text-center min-w-[60px]">
@@ -256,54 +256,79 @@ export default function ReservationManager({ hotelId }: { hotelId: string }) {
                 <div className="flex items-center gap-1 ml-2">
                   {res.status === "pending" && (
                     <button
+                      disabled={statusMutation.isPending || deleteMutation.isPending}
                       onClick={() =>
                         statusMutation.mutate({ id: res.id, status: "confirmed" })
                       }
-                      className="p-1.5 hover:bg-blue-500/10 rounded transition-colors"
+                      className="p-1.5 hover:bg-blue-500/10 rounded transition-colors disabled:opacity-50"
                       title="Confirm"
                     >
-                      <Check className="w-3.5 h-3.5 text-blue-500" />
+                      {statusMutation.isPending && statusMutation.variables?.id === res.id && statusMutation.variables?.status === "confirmed" ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5 text-blue-500" />
+                      )}
                     </button>
                   )}
                   {res.status === "confirmed" && (
                     <button
+                      disabled={statusMutation.isPending || deleteMutation.isPending}
                       onClick={() =>
                         statusMutation.mutate({ id: res.id, status: "seated" })
                       }
-                      className="p-1.5 hover:bg-green-500/10 rounded transition-colors"
+                      className="p-1.5 hover:bg-green-500/10 rounded transition-colors disabled:opacity-50"
                       title="Seat"
                     >
-                      <LogIn className="w-3.5 h-3.5 text-green-500" />
+                      {statusMutation.isPending && statusMutation.variables?.id === res.id && statusMutation.variables?.status === "seated" ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-green-500" />
+                      ) : (
+                        <LogIn className="w-3.5 h-3.5 text-green-500" />
+                      )}
                     </button>
                   )}
                   {(res.status === "pending" || res.status === "confirmed") && (
                     <>
                       <button
+                        disabled={statusMutation.isPending || deleteMutation.isPending}
                         onClick={() =>
                           statusMutation.mutate({ id: res.id, status: "cancelled" })
                         }
-                        className="p-1.5 hover:bg-red-500/10 rounded transition-colors"
+                        className="p-1.5 hover:bg-red-500/10 rounded transition-colors disabled:opacity-50"
                         title="Cancel"
                       >
-                        <X className="w-3.5 h-3.5 text-red-400" />
+                        {statusMutation.isPending && statusMutation.variables?.id === res.id && statusMutation.variables?.status === "cancelled" ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-red-400" />
+                        ) : (
+                          <X className="w-3.5 h-3.5 text-red-400" />
+                        )}
                       </button>
                       <button
+                        disabled={statusMutation.isPending || deleteMutation.isPending}
                         onClick={() =>
                           statusMutation.mutate({ id: res.id, status: "no_show" })
                         }
-                        className="p-1.5 hover:bg-muted rounded transition-colors"
+                        className="p-1.5 hover:bg-muted rounded transition-colors disabled:opacity-50"
                         title="No Show"
                       >
-                        <UserX className="w-3.5 h-3.5 text-muted-foreground" />
+                        {statusMutation.isPending && statusMutation.variables?.id === res.id && statusMutation.variables?.status === "no_show" ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                        ) : (
+                          <UserX className="w-3.5 h-3.5 text-muted-foreground" />
+                        )}
                       </button>
                     </>
                   )}
                   <button
+                    disabled={statusMutation.isPending || deleteMutation.isPending}
                     onClick={() => deleteMutation.mutate(res.id)}
-                    className="p-1.5 hover:bg-red-500/10 rounded transition-colors ml-1"
+                    className="p-1.5 hover:bg-red-500/10 rounded transition-colors ml-1 disabled:opacity-50"
                     title="Delete"
                   >
-                    <X className="w-3 h-3 text-muted-foreground hover:text-red-400 transition-colors" />
+                    {deleteMutation.isPending && deleteMutation.variables === res.id ? (
+                      <Loader2 className="w-3 h-3 animate-spin text-red-400" />
+                    ) : (
+                      <X className="w-3 h-3 text-muted-foreground hover:text-red-400 transition-colors" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -392,7 +417,7 @@ function AddReservationModal({
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
               placeholder="Guest name"
             />
           </div>
@@ -402,7 +427,7 @@ function AddReservationModal({
               type="text"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
               placeholder="+251..."
             />
           </div>
@@ -416,7 +441,7 @@ function AddReservationModal({
               value={guestCount}
               onChange={(e) => setGuestCount(e.target.value)}
               min="1"
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
             />
           </div>
           <div>
@@ -424,7 +449,7 @@ function AddReservationModal({
             <select
               value={tableId}
               onChange={(e) => setTableId(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
             >
               <option value="">No table</option>
               {tables.map((t) => (
@@ -443,7 +468,7 @@ function AddReservationModal({
               type="time"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
             />
           </div>
           <div>
@@ -452,7 +477,7 @@ function AddReservationModal({
               type="time"
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
             />
           </div>
         </div>
@@ -463,7 +488,7 @@ function AddReservationModal({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+            className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
             placeholder="Optional notes"
           />
         </div>
@@ -471,7 +496,7 @@ function AddReservationModal({
         <button
           onClick={() => addMutation.mutate()}
           disabled={!customerName || !customerPhone || addMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {addMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

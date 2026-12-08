@@ -117,7 +117,7 @@ export default function ShiftManager({ autoOpen = false }: { autoOpen?: boolean 
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10"
+      className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
@@ -141,22 +141,22 @@ export default function ShiftManager({ autoOpen = false }: { autoOpen?: boolean 
       {activeShift ? (
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-3">
-            <div className="bg-muted rounded-[4px] p-3 text-center">
+            <div className="bg-muted rounded-lg p-3 text-center">
               <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Cash</p>
               <p className="text-sm font-black text-foreground">{formatCurrency(activeShift.totalCash)}</p>
             </div>
-            <div className="bg-muted rounded-[4px] p-3 text-center">
+            <div className="bg-muted rounded-lg p-3 text-center">
               <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Digital</p>
               <p className="text-sm font-black text-foreground">{formatCurrency(activeShift.totalDigital)}</p>
             </div>
-            <div className="bg-muted rounded-[4px] p-3 text-center">
+            <div className="bg-muted rounded-lg p-3 text-center">
               <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Orders</p>
               <p className="text-sm font-black text-foreground">{activeShift.totalOrders}</p>
             </div>
           </div>
           <button
             onClick={() => setShowCloseConfirm(true)}
-            className="w-full py-3 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
           >
             <Square className="w-3.5 h-3.5" />
             Close Shift
@@ -166,7 +166,7 @@ export default function ShiftManager({ autoOpen = false }: { autoOpen?: boolean 
         <button
           onClick={() => openShiftMutation.mutate()}
           disabled={openShiftMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {openShiftMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

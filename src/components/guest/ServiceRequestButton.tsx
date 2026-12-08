@@ -19,12 +19,13 @@ interface ServiceRequestButtonProps {
 
 export function ServiceRequestButton({ hotelId, tableId, hasFloatingCart }: ServiceRequestButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [calling, setCalling] = useState(false);
+  const [sendingType, setSendingType] = useState<"call_waiter" | "request_bill" | "need_help" | null>(null);
   const [callSent, setCallSent] = useState(false);
   const [helpSent, setHelpSent] = useState(false);
 
   const sendRequest = async (type: "call_waiter" | "request_bill" | "need_help") => {
-    if (type === "call_waiter") setCalling(true);
+    if (sendingType) return;
+    setSendingType(type);
     try {
       const res = await fetch("/api/service-requests", {
         method: "POST",
@@ -44,7 +45,7 @@ export function ServiceRequestButton({ hotelId, tableId, hasFloatingCart }: Serv
     } catch {
       // silent
     } finally {
-      setCalling(false);
+      setSendingType(null);
     }
   };
 
@@ -88,7 +89,7 @@ export function ServiceRequestButton({ hotelId, tableId, hasFloatingCart }: Serv
           >
             <button
               onClick={() => sendRequest("call_waiter")}
-              disabled={calling || callSent}
+              disabled={!!sendingType || callSent}
               className="w-full bg-white border border-stone-200 rounded-xl p-4 flex items-center gap-4 active:scale-[0.98] transition-all shadow-md hover:shadow-lg disabled:opacity-50"
             >
               <div className="w-11 h-11 bg-orange-500 rounded-lg flex items-center justify-center shrink-0">
@@ -102,13 +103,13 @@ export function ServiceRequestButton({ hotelId, tableId, hasFloatingCart }: Serv
                   {callSent ? "They're on their way" : "Summon staff to your table"}
                 </p>
               </div>
-              {calling && <Loader2 className="w-5 h-5 animate-spin text-orange-500" />}
+              {sendingType === "call_waiter" && <Loader2 className="w-5 h-5 animate-spin text-orange-500" />}
               {callSent && <CheckCircle2 className="w-5 h-5 text-green-500" />}
             </button>
 
             <button
               onClick={() => sendRequest("need_help")}
-              disabled={helpSent}
+              disabled={!!sendingType || helpSent}
               className="w-full bg-white border border-stone-200 rounded-xl p-4 flex items-center gap-4 active:scale-[0.98] transition-all shadow-md hover:shadow-lg disabled:opacity-50"
             >
               <div className="w-11 h-11 bg-blue-500 rounded-lg flex items-center justify-center shrink-0">
@@ -122,6 +123,7 @@ export function ServiceRequestButton({ hotelId, tableId, hasFloatingCart }: Serv
                   {helpSent ? "Someone will assist you" : "Questions, allergies, special requests"}
                 </p>
               </div>
+              {sendingType === "need_help" && <Loader2 className="w-5 h-5 animate-spin text-blue-500" />}
               {helpSent && <CheckCircle2 className="w-5 h-5 text-green-500" />}
             </button>
           </motion.div>

@@ -2,6 +2,22 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isClock = pathname.startsWith("/auth/clock");
+  const isKitchen = pathname.startsWith("/kitchen");
+  const isWaiter = pathname.startsWith("/waiter");
+  const isApi = pathname.startsWith("/api");
+  const isSubscriptionPage = pathname.startsWith("/dashboard/subscription");
+  const isAuth = pathname.startsWith("/auth");
+
+  if (isClock || isKitchen || isWaiter || isApi || isSubscriptionPage || isAuth) {
+    return NextResponse.next({
+      request: {
+        headers: request.headers,
+      },
+    });
+  }
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,
@@ -53,15 +69,6 @@ export async function middleware(request: NextRequest) {
       },
     },
   );
-
-  const isClock = request.nextUrl.pathname.startsWith("/auth/clock");
-  const isKitchen = request.nextUrl.pathname.startsWith("/kitchen");
-  const isSubscriptionPage = request.nextUrl.pathname.startsWith(
-    "/dashboard/subscription",
-  );
-  const isAuth = request.nextUrl.pathname.startsWith("/auth");
-
-  if (isClock || isKitchen || isSubscriptionPage || isAuth) return response;
 
   const {
     data: { user },

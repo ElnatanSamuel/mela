@@ -19,7 +19,16 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import ActionMenu from "@/components/ui/ActionMenu";
 import { useToastStore } from "@/lib/toast-store";
 import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import {
+  AdminPill,
+  AdminTableCard,
+  AdminTableToolbar,
+  AdminTh,
+  TABLE_HEAD_ROW,
+  TABLE_TR,
+  TABLE_TD,
+} from "@/components/admin/AdminTable";
 
 interface InventoryItem {
   id: string;
@@ -27,6 +36,7 @@ interface InventoryItem {
   name: string;
   unit: string;
   stockQuantity: string;
+  unitPrice: string;
   lowStockThreshold: string;
   isActive: boolean;
   createdAt: string;
@@ -143,7 +153,7 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10"
+      className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10"
     >
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -154,7 +164,7 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
+          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Item
@@ -162,7 +172,7 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
       </div>
 
       {lowStock.length > 0 && (
-        <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-[4px] flex items-center gap-3">
+        <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center gap-3">
           <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <p className="text-[9px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest">
             {lowStock.length} item{lowStock.length > 1 ? "s" : ""} low on stock — reorder soon
@@ -177,18 +187,18 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
           placeholder="Search inventory..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+          className="w-full pl-10 pr-4 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
         />
       </div>
 
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-12 bg-muted animate-pulse rounded-[4px]" />
+            <div key={i} className="h-12 bg-muted animate-pulse rounded-lg" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-border rounded-[6px]">
+        <div className="py-16 text-center border-2 border-dashed border-border rounded-xl">
           <Package className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-4">
             {search ? "No items match your search" : "No inventory items yet"}
@@ -196,7 +206,7 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
           {!search && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="bg-primary text-primary-foreground px-6 py-3 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
+              className="bg-primary text-primary-foreground px-6 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all"
             >
               <Plus className="w-3.5 h-3.5 inline mr-2" />
               Add Your First Item
@@ -204,72 +214,88 @@ export default function InventoryManager({ hotelId }: { hotelId: string }) {
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border bg-muted">
-                <th className="text-left py-3 pr-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Item</th>
-                <th className="text-left py-3 pr-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Unit</th>
-                <th className="text-right py-3 pr-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stock</th>
-                <th className="text-right py-3 pr-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Threshold</th>
-                <th className="text-center py-3 pr-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-                <th className="text-right py-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const status = getStockStatus(item);
-                return (
-                  <tr key={item.id} className="border-b border-border hover:bg-muted transition-colors">
-                    <td className="py-3 pr-4">
-                      <p className="text-xs font-black text-foreground uppercase tracking-tight">{item.name}</p>
-                    </td>
-                    <td className="py-3 pr-4">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase">{item.unit}</span>
-                    </td>
-                    <td className="py-3 pr-4 text-right">
-                      <span className="text-sm font-black text-foreground">{parseFloat(item.stockQuantity).toFixed(1)}</span>
-                    </td>
-                    <td className="py-3 pr-4 text-right">
-                      <span className="text-[10px] font-bold text-muted-foreground">{parseFloat(item.lowStockThreshold).toFixed(1)}</span>
-                    </td>
-                    <td className="py-3 pr-4 text-center">
-                      <span className={cn("inline-block px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest border", statusStyles(status))}>
-                        {status === "good" ? "OK" : status === "low" ? "Low" : "Empty"}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <div className="flex items-center border border-border rounded-[4px] overflow-hidden">
-                          <button
-                            onClick={() => stockMutation.mutate({ id: item.id, delta: -1 })}
-                            disabled={parseFloat(item.stockQuantity) <= 0}
-                            className="p-2 hover:bg-muted transition-colors disabled:opacity-30"
-                          >
-                            <Minus className="w-3.5 h-3.5 text-muted-foreground" />
-                          </button>
-                          <span className="px-2 text-xs font-black text-foreground min-w-[20px] text-center">{parseFloat(item.stockQuantity).toFixed(1)}</span>
-                          <button
-                            onClick={() => stockMutation.mutate({ id: item.id, delta: 1 })}
-                            className="p-2 hover:bg-muted transition-colors"
-                          >
-                            <Plus className="w-3.5 h-3.5 text-muted-foreground" />
-                          </button>
+        <AdminTableCard>
+          <AdminTableToolbar
+            search={search}
+            onSearchChange={setSearch}
+            placeholder="Search inventory..."
+            rightText={`${items.length} item${items.length !== 1 ? "s" : ""}`}
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className={TABLE_HEAD_ROW}>
+                  <AdminTh>Item</AdminTh>
+                  <AdminTh>Unit</AdminTh>
+                  <AdminTh align="right">Unit Price</AdminTh>
+                  <AdminTh align="right">Stock</AdminTh>
+                  <AdminTh align="right">Threshold</AdminTh>
+                  <AdminTh align="left">Status</AdminTh>
+                  <AdminTh align="right">Actions</AdminTh>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const status = getStockStatus(item);
+                  return (
+                    <tr key={item.id} className={TABLE_TR}>
+                      <td className={`${TABLE_TD} font-semibold text-foreground`}>
+                        {item.name}
+                      </td>
+                      <td className={`${TABLE_TD} text-muted-foreground uppercase`}>
+                        {item.unit}
+                      </td>
+                      <td className={`${TABLE_TD} text-right font-mono text-foreground`}>
+                        {formatCurrency(item.unitPrice || "0")}
+                      </td>
+                      <td className={`${TABLE_TD} text-right font-semibold text-foreground`}>
+                        {parseFloat(item.stockQuantity).toFixed(1)}
+                      </td>
+                      <td className={`${TABLE_TD} text-right text-muted-foreground`}>
+                        {parseFloat(item.lowStockThreshold).toFixed(1)}
+                      </td>
+                      <td className={TABLE_TD}>
+                        <AdminPill variant={status === "good" ? "green" : status === "low" ? "amber" : "red"}>
+                          {status === "good" ? "OK" : status === "low" ? "Low" : "Empty"}
+                        </AdminPill>
+                      </td>
+                      <td className={`${TABLE_TD} text-right`}>
+                        <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center border border-border rounded-lg overflow-hidden">
+                            <button
+                              type="button"
+                              aria-label={`Decrease ${item.name}`}
+                              onClick={() => stockMutation.mutate({ id: item.id, delta: -1 })}
+                              disabled={parseFloat(item.stockQuantity) <= 0}
+                              className="p-1.5 hover:bg-muted transition-colors disabled:opacity-30"
+                            >
+                              <Minus className="w-3.5 h-3.5 text-muted-foreground" />
+                            </button>
+                            <span className="px-2 text-xs font-semibold text-foreground min-w-[24px] text-center">{parseFloat(item.stockQuantity).toFixed(1)}</span>
+                            <button
+                              type="button"
+                              aria-label={`Increase ${item.name}`}
+                              onClick={() => stockMutation.mutate({ id: item.id, delta: 1 })}
+                              className="p-1.5 hover:bg-muted transition-colors"
+                            >
+                              <Plus className="w-3.5 h-3.5 text-muted-foreground" />
+                            </button>
+                          </div>
+                          <ActionMenu
+                            actions={[
+                              { label: "Edit", icon: <Edit3 className="w-3.5 h-3.5" />, onClick: () => { setEditingItem(item); setShowEditModal(true); } },
+                              { label: "Delete", icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => setDeleteTarget(item), danger: true },
+                            ]}
+                          />
                         </div>
-                        <ActionMenu
-                          actions={[
-                            { label: "Edit", icon: <Edit3 className="w-3.5 h-3.5" />, onClick: () => { setEditingItem(item); setShowEditModal(true); } },
-                            { label: "Delete", icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => setDeleteTarget(item), danger: true },
-                          ]}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </AdminTableCard>
       )}
 
       <AddItemModal
@@ -314,7 +340,9 @@ function AddItemModal({
   const [name, setName] = useState("");
   const [unit, setUnit] = useState("");
   const [stockQty, setStockQty] = useState("0");
+  const [unitPrice, setUnitPrice] = useState("0");
   const [threshold, setThreshold] = useState("0");
+  const [recurrence, setRecurrence] = useState<"none" | "daily" | "weekly" | "monthly">("none");
 
   const addMutation = useMutation({
     mutationFn: async () => {
@@ -325,7 +353,9 @@ function AddItemModal({
           name,
           unit,
           stockQuantity: stockQty,
+          unitPrice,
           lowStockThreshold: threshold,
+          recurrence,
         }),
       });
       if (!res.ok) throw new Error("Failed to add");
@@ -334,10 +364,13 @@ function AddItemModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory", hotelId] });
       queryClient.invalidateQueries({ queryKey: ["inventory-low-stock", hotelId] });
+      queryClient.invalidateQueries({ queryKey: ["billing"] });
       setName("");
       setUnit("");
       setStockQty("0");
+      setUnitPrice("0");
       setThreshold("0");
+      setRecurrence("none");
       onClose();
     },
   });
@@ -351,7 +384,7 @@ function AddItemModal({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+            className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
             placeholder="e.g. Tomatoes"
           />
         </div>
@@ -361,7 +394,7 @@ function AddItemModal({
             type="text"
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+            className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
             placeholder="e.g. kg, pcs, L"
           />
         </div>
@@ -372,25 +405,51 @@ function AddItemModal({
               type="number"
               value={stockQty}
               onChange={(e) => setStockQty(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
               step="0.1"
             />
           </div>
+          <div>
+            <label className="block text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">Unit Price (ETB)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={unitPrice}
+              onChange={(e) => setUnitPrice(e.target.value)}
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">Low Threshold</label>
             <input
               type="number"
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
               step="0.1"
             />
+          </div>
+          <div>
+            <label className="block text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">Recurrence</label>
+            <select
+              value={recurrence}
+              onChange={(e) => setRecurrence(e.target.value as any)}
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+            >
+              <option value="none">One-time</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
           </div>
         </div>
         <button
           onClick={() => addMutation.mutate()}
           disabled={!name || !unit || addMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Item"}
         </button>
@@ -414,6 +473,7 @@ function EditItemModal({
   const [name, setName] = useState(item.name);
   const [unit, setUnit] = useState(item.unit);
   const [stockQty, setStockQty] = useState(item.stockQuantity);
+  const [unitPrice, setUnitPrice] = useState(item.unitPrice || "0");
   const [threshold, setThreshold] = useState(item.lowStockThreshold);
 
   const editMutation = useMutation({
@@ -425,6 +485,7 @@ function EditItemModal({
           name,
           unit,
           stockQuantity: stockQty,
+          unitPrice,
           lowStockThreshold: threshold,
         }),
       });
@@ -434,6 +495,7 @@ function EditItemModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory", hotelId] });
       queryClient.invalidateQueries({ queryKey: ["inventory-low-stock", hotelId] });
+      queryClient.invalidateQueries({ queryKey: ["billing"] });
       onClose();
     },
   });
@@ -447,7 +509,7 @@ function EditItemModal({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+            className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
           />
         </div>
         <div>
@@ -456,18 +518,29 @@ function EditItemModal({
             type="text"
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
+            className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors uppercase tracking-tight"
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-3">
           <div>
             <label className="block text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">Stock Qty</label>
             <input
               type="number"
               value={stockQty}
               onChange={(e) => setStockQty(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
               step="0.1"
+            />
+          </div>
+          <div>
+            <label className="block text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1.5">Unit Price</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={unitPrice}
+              onChange={(e) => setUnitPrice(e.target.value)}
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
             />
           </div>
           <div>
@@ -476,7 +549,7 @@ function EditItemModal({
               type="number"
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
-              className="w-full px-3 py-3 bg-muted border border-border rounded-[4px] text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
+              className="w-full px-3 py-3 bg-muted border border-border rounded-lg text-xs font-bold text-foreground focus:outline-none focus:border-foreground transition-colors"
               step="0.1"
             />
           </div>
@@ -484,7 +557,7 @@ function EditItemModal({
         <button
           onClick={() => editMutation.mutate()}
           disabled={!name || !unit || editMutation.isPending}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-4 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {editMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
         </button>

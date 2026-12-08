@@ -19,33 +19,24 @@ export default async function GuestPage({ params }: GuestPageProps) {
   const [hotel] = await db
     .select()
     .from(hotels)
-    .where(eq(hotels.slug, hotelSlug))
+    .where(and(eq(hotels.slug, hotelSlug), eq(hotels.status, "approved")))
     .limit(1);
 
   if (!hotel) return notFound();
 
-  let table;
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tableId);
+  if (!isUuid) return notFound();
 
-  if (isUuid) {
-    [table] = await db
-      .select()
-      .from(tables)
-      .where(and(eq(tables.id, tableId), eq(tables.hotelId, hotel.id)))
-      .limit(1);
-  } else {
-    [table] = await db
-      .select()
-      .from(tables)
-      .where(eq(tables.hotelId, hotel.id))
-      .limit(1);
-  }
+  const [table] = await db
+    .select()
+    .from(tables)
+    .where(and(eq(tables.id, tableId), eq(tables.hotelId, hotel.id)))
+    .limit(1);
 
-  const displayTable = table || {
-    tableNumber: "—",
-    id: "00000000-0000-0000-0000-000000000000",
-  };
+  if (!table) return notFound();
+
+  const displayTable = table;
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
@@ -95,7 +86,7 @@ export default async function GuestPage({ params }: GuestPageProps) {
 
       {/* Menu Content */}
       <main className="max-w-2xl mx-auto px-4">
-        <GuestMenu hotelId={hotel.id} tableId={displayTable.id} hotelName={hotel.name} />
+        <GuestMenu hotelId={hotel.id} hotelSlug={hotel.slug} tableId={displayTable.id} hotelName={hotel.name} />
       </main>
 
       {/* Footer */}

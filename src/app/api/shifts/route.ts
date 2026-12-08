@@ -29,6 +29,16 @@ export async function POST(req: Request) {
   const { action, cashAtOpen } = await req.json();
 
   if (action === "open") {
+    const [existingOpen] = await db
+      .select({ id: shifts.id })
+      .from(shifts)
+      .where(and(eq(shifts.hotelId, roleInfo.hotelId), isNull(shifts.closedAt)))
+      .limit(1);
+
+    if (existingOpen) {
+      return NextResponse.json({ error: "An active shift is already open" }, { status: 409 });
+    }
+
     const [shift] = await db.insert(shifts).values({
       hotelId: roleInfo.hotelId,
       openedBy: roleInfo.userId || null,

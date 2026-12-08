@@ -23,7 +23,6 @@ import {
   QrCode,
   Search,
   ShoppingBag,
-  Sparkles,
   TrendingUp,
   Users,
   UtensilsCrossed,
@@ -131,11 +130,6 @@ export function ParallaxHeroStage() {
           transition={{ duration: 0.65, ease: EASE_OUT }}
           className="max-w-3xl mx-auto text-center space-y-6"
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF6F0] border border-stone-200 text-xs font-semibold text-stone-700">
-            <Sparkles className="w-3.5 h-3.5 text-[#D94E1F]" />
-            Built for Ethiopian Hotels &amp; Dining Rooms
-          </div>
-
           <h1 className="text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[1.06] text-stone-950">
             Warm hospitality,{" "}
             <span className="text-[#D94E1F]">run in real time.</span>
@@ -171,17 +165,17 @@ export function ParallaxHeroStage() {
             initial={reduceMotion ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.12, ease: EASE_OUT }}
-            className="lg:mr-20 bg-[#171717] text-[#d1d5db] rounded-2xl border border-[#333333] shadow-[0_32px_80px_-24px_rgba(28,25,23,0.28)] overflow-hidden"
+            className="lg:mr-20 bg-[#141210] text-[#f5f2eb] rounded-2xl border border-[#332e29] shadow-[0_32px_80px_-24px_rgba(28,25,23,0.28)] overflow-hidden"
           >
             <div className="grid grid-cols-1 md:grid-cols-12">
               {/* Actual DashboardSidebar Replica */}
-              <div className="hidden md:flex md:col-span-3 flex-col justify-between bg-[#1F1F1F] border-r border-[#333333] p-5">
+              <div className="hidden md:flex md:col-span-3 flex-col justify-between bg-[#1e1b18] border-r border-[#332e29] p-5">
                 <div>
                   <div className="flex items-center gap-2 mb-7">
                     <span className="text-base font-black tracking-tighter uppercase text-white">
                       Mela
                     </span>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400 border border-[#333333] px-1.5 py-0.5 rounded-[4px]">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400 border border-[#332e29] px-1.5 py-0.5 rounded-[4px]">
                       Hotel
                     </span>
                   </div>
@@ -284,7 +278,7 @@ export function ParallaxHeroStage() {
                     <BarChart3 className="w-4 h-4 text-neutral-400" />
                   </div>
 
-                  <div className="h-36 flex items-end gap-3 pt-2 border-b border-[#333333] pb-2">
+                  <div className="h-36 flex items-end gap-3 pt-2 border-b border-[#332e29] pb-2">
                     {WEEK_BARS.map((bar) => (
                       <div
                         key={bar.day}
@@ -292,7 +286,7 @@ export function ParallaxHeroStage() {
                       >
                         <div
                           style={{ height: bar.h }}
-                          className="w-full max-w-[34px] rounded-t-[4px] bg-[#4d8bf5]"
+                          className="w-full max-w-[34px] rounded-t-[4px] bg-[#3b82f6]"
                         />
                         <span className="text-[9px] font-black tracking-widest text-neutral-400">
                           {bar.day}

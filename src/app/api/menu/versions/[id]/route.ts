@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { menuVersions } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const roleInfo = await getUserRole();
-  if (!roleInfo) {
+  if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { status } = await req.json();
@@ -20,7 +24,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const [updated] = await db
     .update(menuVersions)
     .set(updateData)
-    .where(eq(menuVersions.id, id))
+    .where(and(eq(menuVersions.id, id), eq(menuVersions.hotelId, roleInfo.hotelId)))
     .returning();
 
   if (!updated) {
@@ -33,14 +37,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const roleInfo = await getUserRole();
-  if (!roleInfo) {
+  if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const [existing] = await db
     .select()
     .from(menuVersions)
-    .where(eq(menuVersions.id, id));
+    .where(and(eq(menuVersions.id, id), eq(menuVersions.hotelId, roleInfo.hotelId)));
 
   if (!existing) {
     return NextResponse.json({ error: "Version not found" }, { status: 404 });
@@ -53,7 +60,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     );
   }
 
-  await db.delete(menuVersions).where(eq(menuVersions.id, id));
+  await db
+    .delete(menuVersions)
+    .where(and(eq(menuVersions.id, id), eq(menuVersions.hotelId, roleInfo.hotelId)));
 
   return NextResponse.json({ deleted: true });
 }

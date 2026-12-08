@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { orders, orderItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
+import { canGuestCancelOrder } from "@/lib/order-rules";
 
 export async function POST(
   req: Request,
@@ -26,17 +27,33 @@ export async function POST(
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    if (order.status !== "pending") {
-      return NextResponse.json(
-        { error: "Only pending orders can be cancelled" },
-        { status: 400 }
-      );
+    if (!canGuestCancelOrder(order)) {
+      const msg =
+        order.paymentStatus !== "unpaid"
+          ? "Paid orders cannot be cancelled online"
+          : "Only pending orders can be cancelled";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    await db
+    const [cancelled] = await db
       .update(orders)
       .set({ status: "cancelled" })
-      .where(eq(orders.id, orderId));
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.hotelId, hotelId),
+          eq(orders.status, "pending"),
+          eq(orders.paymentStatus, "unpaid")
+        )
+      )
+      .returning({ id: orders.id });
+
+    if (!cancelled) {
+      return NextResponse.json(
+        { error: "Order can no longer be cancelled" },
+        { status: 409 }
+      );
+    }
 
     await db
       .update(orderItems)

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { customerProfiles } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { customerProfiles, orders } from "@/db/schema";
+import { eq, desc, sql } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 
 export async function GET(req: NextRequest) {
@@ -26,6 +26,12 @@ export async function GET(req: NextRequest) {
       totalSpent: customerProfiles.totalSpent,
       lastVisit: customerProfiles.lastVisit,
       loyaltyPoints: customerProfiles.loyaltyPoints,
+      lastOrder: sql<string>`
+        (SELECT ${orders.createdAt} FROM ${orders}
+         WHERE ${orders.hotelId} = ${customerProfiles.hotelId}
+           AND ${orders.customerPhone} = ${customerProfiles.phone}
+         ORDER BY ${orders.createdAt} DESC LIMIT 1)
+      `,
     })
     .from(customerProfiles)
     .where(eq(customerProfiles.hotelId, hotelId))

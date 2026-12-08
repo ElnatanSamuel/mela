@@ -7,7 +7,9 @@ import { Clock, LogIn, LogOut, Loader2, Search, User, CheckCircle2 } from "lucid
 import { motion, AnimatePresence } from "framer-motion";
 
 interface StaffMember {
+  id?: string;
   userId: string;
+  name?: string | null;
   role: string;
 }
 
@@ -55,7 +57,7 @@ export default function ClockInOut() {
       </div>
 
       {/* Search Input */}
-      <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10 space-y-4">
+      <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10 space-y-4">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -63,7 +65,7 @@ export default function ClockInOut() {
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             placeholder="Type your name or email..."
-            className="w-full bg-muted border border-border rounded-[4px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-orange-500 text-foreground placeholder:text-muted-foreground"
+            className="w-full bg-muted border border-border rounded-lg py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-orange-500 text-foreground placeholder:text-muted-foreground"
             onKeyDown={(e) => {
               if (e.key === "Enter" && identifier.trim()) handleClock("in");
             }}
@@ -75,7 +77,7 @@ export default function ClockInOut() {
           <button
             onClick={() => handleClock("in")}
             disabled={!identifier.trim() || clockMutation.isPending}
-            className="py-4 bg-orange-500 text-white rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="py-4 bg-orange-500 text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {clockMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
             Clock In
@@ -83,7 +85,7 @@ export default function ClockInOut() {
           <button
             onClick={() => handleClock("out")}
             disabled={!identifier.trim() || clockMutation.isPending}
-            className="py-4 bg-muted border border-border text-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-muted/80 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="py-4 bg-muted border border-border text-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-muted/80 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {clockMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
             Clock Out
@@ -97,7 +99,7 @@ export default function ClockInOut() {
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className={`p-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${
+              className={`p-4 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${
                 result.success
                   ? "bg-green-500/10 text-green-600 border border-green-500/20"
                   : "bg-red-500/10 text-red-600 border border-red-500/20"
@@ -112,20 +114,20 @@ export default function ClockInOut() {
 
       {/* Staff List */}
       {staff.length > 0 && (
-        <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-4">Staff Members</p>
           <div className="space-y-1.5 max-h-64 overflow-y-auto">
             {staff.map((s) => (
               <button
                 key={s.userId}
                 onClick={() => setIdentifier(s.userId)}
-                className="w-full flex items-center gap-3 p-3 border border-border rounded-[4px] hover:bg-muted transition-all text-left"
+                className="w-full flex items-center gap-3 p-3 border border-border rounded-lg hover:bg-muted transition-all text-left"
               >
-                <div className="w-8 h-8 bg-muted border border-border rounded-[4px] flex items-center justify-center">
+                <div className="w-8 h-8 bg-muted border border-border rounded-lg flex items-center justify-center">
                   <User className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-black text-foreground uppercase tracking-tight truncate">{s.userId.slice(0, 8)}...</p>
+                  <p className="text-xs font-black text-foreground uppercase tracking-tight truncate">{s.name || `${s.userId.slice(0, 8)}...`}</p>
                   <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{s.role}</p>
                 </div>
               </button>

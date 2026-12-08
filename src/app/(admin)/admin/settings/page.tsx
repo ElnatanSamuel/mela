@@ -32,7 +32,7 @@ export default async function SettingsPage() {
       </div>
 
       <form action={updateSystemSettings} className="space-y-8">
-        <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+        <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
           <div className="flex items-center gap-3 mb-2">
             <Globe className="w-4 h-4 text-foreground" />
             <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Brand</h3>
@@ -45,7 +45,7 @@ export default async function SettingsPage() {
                 name="platformName" 
                 defaultValue={settings?.platformName} 
                 required 
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -55,14 +55,14 @@ export default async function SettingsPage() {
                 <input 
                   name="currency" 
                   defaultValue={settings?.currency || "ETB"} 
-                  className="w-full p-4 pl-11 border border-border rounded-[4px] text-xs font-bold uppercase focus:outline-none focus:border-foreground bg-card text-foreground"
+                  className="w-full p-4 pl-11 border border-border rounded-lg text-xs font-bold uppercase focus:outline-none focus:border-foreground bg-card text-foreground"
                 />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+        <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
           <div className="flex items-center gap-3">
             <Mail className="w-4 h-4 text-foreground" />
             <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Support</h3>
@@ -75,7 +75,7 @@ export default async function SettingsPage() {
                 name="supportEmail" 
                 defaultValue={settings?.supportEmail || ""} 
                 type="email"
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -85,14 +85,14 @@ export default async function SettingsPage() {
                 <input 
                   name="supportPhone" 
                   defaultValue={settings?.supportPhone || ""} 
-                  className="w-full p-4 pl-11 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                  className="w-full p-4 pl-11 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
                 />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+        <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
           <div className="flex items-center gap-3">
             <Percent className="w-4 h-4 text-foreground" />
             <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Default Rates</h3>
@@ -106,7 +106,7 @@ export default async function SettingsPage() {
                 step="0.01"
                 type="number"
                 defaultValue={settings?.globalVatRate} 
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -116,13 +116,13 @@ export default async function SettingsPage() {
                 step="0.01"
                 type="number"
                 defaultValue={settings?.globalServiceCharge} 
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
           </div>
         </div>
 
-        <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+        <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
           <div className="flex items-center gap-3">
             <Coins className="w-4 h-4 text-foreground" />
             <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Subscription Pricing</h3>
@@ -136,7 +136,7 @@ export default async function SettingsPage() {
                 type="number"
                 step="0.01"
                 defaultValue={settings?.subscriptionPrice} 
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
             <div className="space-y-1">
@@ -144,7 +144,7 @@ export default async function SettingsPage() {
               <select 
                 name="subscriptionCycle" 
                 defaultValue={settings?.subscriptionCycle}
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-foreground bg-card text-foreground"
               >
                 <option value="monthly">Monthly</option>
                 <option value="yearly">Yearly</option>
@@ -153,7 +153,7 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+        <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
           <div className="flex items-center gap-3">
             <Calendar className="w-4 h-4 text-foreground" />
             <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Subscription Rules</h3>
@@ -166,10 +166,10 @@ export default async function SettingsPage() {
                 name="trialDays" 
                 type="number"
                 defaultValue={settings?.trialDays} 
-                className="w-full p-4 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
+                className="w-full p-4 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground bg-card text-foreground"
               />
             </div>
-            <div className="flex items-center justify-between p-4 bg-muted rounded-[4px] border border-border">
+            <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
               <div>
                 <p className="text-[10px] font-black text-foreground uppercase tracking-widest">Self Signup</p>
                 <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Let hotels register on their own</p>
@@ -187,13 +187,13 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10 space-y-8">
+        <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10 space-y-8">
           <div className="flex items-center gap-3">
             <Globe className="w-4 h-4 text-foreground" />
             <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Maintenance</h3>
           </div>
 
-          <div className="flex items-center justify-between p-6 bg-destructive/5 border border-destructive/20 rounded-[6px] group hover:bg-destructive transition-all duration-500">
+          <div className="flex items-center justify-between p-6 bg-destructive/5 border border-destructive/20 rounded-xl group hover:bg-destructive transition-all duration-500">
             <div>
               <p className="text-[10px] font-black text-destructive uppercase tracking-widest group-hover:text-destructive-foreground text-left">Maintenance Mode</p>
               <p className="text-[9px] font-bold text-destructive/70 uppercase tracking-widest mt-1 group-hover:text-destructive-foreground/80 text-left">Stops all guest menus and ordering</p>
@@ -213,7 +213,7 @@ export default async function SettingsPage() {
         <div className="flex justify-end pt-6">
           <button 
             type="submit"
-            className="px-10 py-5 bg-neutral-900 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center gap-3 shadow-lg"
+            className="px-10 py-5 bg-neutral-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center gap-3 shadow-lg"
           >
             <Save className="w-4 h-4" />
             Save Settings
@@ -221,7 +221,7 @@ export default async function SettingsPage() {
         </div>
       </form>
 
-      <div className="p-6 bg-muted rounded-[6px] flex items-start gap-4">
+      <div className="p-6 bg-muted rounded-xl flex items-start gap-4">
         <Info className="w-5 h-5 text-muted-foreground mt-0.5" />
         <div>
           <p className="text-[10px] font-black text-foreground uppercase tracking-widest">Note</p>

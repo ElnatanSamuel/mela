@@ -4,6 +4,7 @@ import { promoCodes } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function GET() {
   const roleInfo = await getUserRole();
@@ -21,6 +22,9 @@ export async function GET() {
 export async function POST(req: Request) {
   const roleInfo = await getUserRole();
   if (!roleInfo || !roleInfo.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const body = await req.json();
   const { code, discountType, discountValue, minOrderAmount, maxUses, validFrom, validUntil, isActive } = body;

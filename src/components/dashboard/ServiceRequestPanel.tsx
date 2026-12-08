@@ -76,14 +76,14 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
 
   if (requests.length === 0) {
     return (
-      <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+      <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
         <div className="flex items-center gap-2 mb-4">
           <Bell className="w-4 h-4 text-muted-foreground" />
           <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
             {role === "waiter" ? "My Table Requests" : "Service Requests"}
           </h3>
         </div>
-        <div className="py-8 text-center border border-dashed border-border rounded-[4px]">
+        <div className="py-8 text-center border border-dashed border-border rounded-lg">
           <Bell className="w-5 h-5 text-muted-foreground/30 mx-auto mb-1.5" />
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">All clear</p>
         </div>
@@ -92,7 +92,7 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
   }
 
   return (
-    <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+    <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-foreground" />
@@ -114,11 +114,11 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="border border-border rounded-[4px] p-3 bg-muted"
+              className="border border-border rounded-lg p-3 bg-muted"
             >
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 bg-card border border-border rounded-[4px] flex items-center justify-center">
+                  <div className="w-7 h-7 bg-card border border-border rounded-lg flex items-center justify-center">
                     {req.type === "call_waiter" ? <Bell className="w-3.5 h-3.5 text-foreground" /> : <FileText className="w-3.5 h-3.5 text-foreground" />}
                   </div>
                   <div>
@@ -137,14 +137,14 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
                 <button
                   onClick={() => handleAction(req.id, "acknowledged")}
                   disabled={loading === req.id}
-                  className="flex-1 bg-card border border-border py-1.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-muted transition-all flex items-center justify-center gap-1 disabled:opacity-50"
+                  className="flex-1 bg-card border border-border py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-muted transition-all flex items-center justify-center gap-1 disabled:opacity-50"
                 >
                   <Check className="w-3 h-3" /> Ack
                 </button>
                 <button
                   onClick={() => handleAction(req.id, "resolved")}
                   disabled={loading === req.id}
-                  className="flex-1 bg-primary text-primary-foreground py-1.5 rounded-[4px] text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-1 disabled:opacity-50"
+                  className="flex-1 bg-primary text-primary-foreground py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-1 disabled:opacity-50"
                 >
                   {loading === req.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
                   Done

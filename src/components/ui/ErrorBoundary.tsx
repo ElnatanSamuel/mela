@@ -55,7 +55,7 @@ export class ErrorBoundary extends React.Component<
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest rounded-[6px] hover:bg-black transition-all shadow-lg"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-black transition-all shadow-lg"
             >
               <RefreshCw className="w-4 h-4" />
               Reload Page

@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { hotelUsers, hotels, systemSettings, subscriptionPlans, subscriptionInvoices } from "@/db/schema";
 import { getUserRole } from "./auth-utils";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { supabaseAdmin } from "./supabase-admin";
 import { logAudit } from "./audit";
 import { uploadHotelAsset } from "./storage";
@@ -239,19 +239,62 @@ export async function deleteUser(id: string, userId: string, hotelId?: string) {
 }
 
 export async function createStaff(formData: FormData) {
-    const email = formData.get('email') as string;
-    const name = formData.get('name') as string;
+    const rawEmail = (formData.get('email') as string | null)?.trim() || '';
+    const name = (formData.get('name') as string | null)?.trim() || '';
     const role = formData.get('role') as any; 
     const hotelId = formData.get('hotelId') as string || null;
-    await requireHotelAdminOrPlatformAdmin(hotelId);
+    const caller = await requireHotelAdminOrPlatformAdmin(hotelId);
     let pin = formData.get('pin') as string;
+    const rawPayType = (formData.get('payType') as string | null)?.trim();
+    const payType: 'hourly' | 'monthly' = rawPayType === 'monthly' ? 'monthly' : 'hourly';
+    const parsedRate = parseFloat((formData.get('payRate') as string | null) || '0');
+    const payRate = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate.toFixed(2) : '0.00';
 
-    if (!email || !role) throw new Error("Email and Role are required");
+    const allowedStaffRoles = ['manager', 'waiter', 'chef', 'kitchen', 'biller', 'busboy', 'cleaner'];
+    if (caller.role === 'owner' || caller.role === 'platform_admin') allowedStaffRoles.push('owner');
+    if (caller.role === 'platform_admin') allowedStaffRoles.push('platform_admin');
 
-    // Auto-generate PIN if not provided
-    if (!pin || pin.trim().length < 4) {
-      pin = String(crypto.randomInt(1000, 10000));
+    if (!role || !allowedStaffRoles.includes(role)) {
+      throw new Error("Invalid or forbidden role");
     }
+    if (!rawEmail && !name) throw new Error("Name or Email is required");
+
+    const email = rawEmail || `staff-${crypto.randomBytes(6).toString("hex")}@staff.mela.local`;
+
+    // Auto-generate unique PIN if not provided, or validate provided PIN
+    let finalPin = pin ? pin.trim() : "";
+    if (!finalPin) {
+      for (let i = 0; i < 10; i++) {
+        const candidate = String(crypto.randomInt(1000, 10000));
+        if (!hotelId) {
+          finalPin = candidate;
+          break;
+        }
+        const [dup] = await db
+          .select({ id: hotelUsers.id })
+          .from(hotelUsers)
+          .where(and(eq(hotelUsers.hotelId, hotelId), eq(hotelUsers.pin, candidate)))
+          .limit(1);
+        if (!dup) {
+          finalPin = candidate;
+          break;
+        }
+      }
+      if (!finalPin) throw new Error("Could not generate a unique PIN. Please enter one manually.");
+    } else {
+      if (!/^\d{4,6}$/.test(finalPin)) {
+        throw new Error("PIN must be 4-6 digits");
+      }
+      if (hotelId) {
+        const [dup] = await db
+          .select({ id: hotelUsers.id })
+          .from(hotelUsers)
+          .where(and(eq(hotelUsers.hotelId, hotelId), eq(hotelUsers.pin, finalPin)))
+          .limit(1);
+        if (dup) throw new Error("Another staff member already uses this PIN");
+      }
+    }
+    pin = finalPin;
 
     // 1. Generate Secure Random Password
     const tempPassword = crypto.randomBytes(12).toString("base64url") + "!";
@@ -271,20 +314,25 @@ export async function createStaff(formData: FormData) {
         hotelId: hotelId || null,
         name: name || email.split("@")[0],
         pin: pin.trim(),
-        role
+        role,
+        payType,
+        payRate,
     }).returning();
 
+    const { pin: _omittedPin, ...safeStaff } = newStaff;
     await logAudit({
         hotelId: hotelId!,
         userId: null,
         action: 'CREATE_STAFF',
         entityType: 'user',
         entityId: authData.user!.id,
-        newData: newStaff,
+        newData: safeStaff,
     });
 
     revalidatePath('/admin/hotels/[id]', 'page');
+    revalidatePath('/admin/users');
     revalidatePath('/admin');
+    revalidatePath('/dashboard/staff');
     return;
 }
 
@@ -532,23 +580,4 @@ export async function approveCashSubscription(invoiceId: string) {
 
     revalidatePath('/admin/subscriptions');
     revalidatePath(`/admin/hotels/${invoice.hotelId}`);
-}
-
-export async function signUpUser(email: string, password: string, fullName: string) {
-    const settings = await db.select().from(systemSettings).limit(1);
-    if (settings.length > 0 && !settings[0].allowSelfOnboarding) {
-        throw new Error("Self-onboarding is currently disabled");
-    }
-
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { full_name: fullName },
-    });
-
-    if (error) throw new Error(error.message);
-    if (!data.user) throw new Error("Failed to create user");
-
-    return { userId: data.user.id };
 }

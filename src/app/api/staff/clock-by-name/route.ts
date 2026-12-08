@@ -1,17 +1,39 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { staffAttendance, hotelUsers, shifts } from "@/db/schema";
-import { eq, and, isNull, or, ilike, desc } from "drizzle-orm";
+import { staffAttendance, hotelUsers, shifts, hotels } from "@/db/schema";
+import { eq, and, isNull, ilike } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { getKitchenSession } from "@/lib/kitchen-auth";
+import {
+  getClientIp,
+  checkPinRateLimit,
+  recordPinFailure,
+  clearPinFailures,
+} from "@/lib/rate-limit";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // POST — Clock in/out by name (standalone or authenticated)
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { action, identifier, hotelId: bodyHotelId } = body;
+    const { action, identifier, hotelId: bodyHotelId, pin } = body;
 
     const roleInfo = await getUserRole().catch(() => null);
-    const hotelId = roleInfo?.hotelId || bodyHotelId;
+    const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+    let hotelId: string | undefined =
+      roleInfo?.role === "platform_admin" && bodyHotelId
+        ? bodyHotelId
+        : roleInfo?.hotelId || kitchenSession?.hotelId;
+
+    if (!hotelId && typeof bodyHotelId === "string" && UUID_RE.test(bodyHotelId)) {
+      const [approvedHotel] = await db
+        .select({ id: hotels.id })
+        .from(hotels)
+        .where(and(eq(hotels.id, bodyHotelId), eq(hotels.status, "approved")))
+        .limit(1);
+      hotelId = approvedHotel?.id;
+    }
 
     if (!hotelId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -41,7 +63,7 @@ export async function POST(req: Request) {
 
     // Also try exact UUID match for users who type their userId
     let found = staffByName[0];
-    if (!found) {
+    if (!found && UUID_RE.test(searchTerm)) {
       const byUuid = await db
         .select()
         .from(hotelUsers)
@@ -61,6 +83,25 @@ export async function POST(req: Request) {
 
     if (staffByName.length > 1) {
       return NextResponse.json({ error: "Multiple matches. Be more specific." }, { status: 400 });
+    }
+
+    // If the staff member has a personal PIN set, require & verify it
+    if (found.pin) {
+      const rateKey = `clock-pin:${getClientIp(req)}:${hotelId}:${found.userId}`;
+      if (!checkPinRateLimit(rateKey)) {
+        return NextResponse.json(
+          { error: "Too many failed PIN attempts. Try again later." },
+          { status: 429 }
+        );
+      }
+      if (!pin || typeof pin !== "string" || !pin.trim()) {
+        return NextResponse.json({ error: "Personal PIN required" }, { status: 401 });
+      }
+      if (found.pin !== pin.trim()) {
+        recordPinFailure(rateKey);
+        return NextResponse.json({ error: "Invalid personal PIN" }, { status: 401 });
+      }
+      clearPinFailures(rateKey);
     }
 
     if (action === "in") {
@@ -150,9 +191,10 @@ export async function GET(req: Request) {
     const hotelIdParam = searchParams.get("hotelId");
 
     const roleInfo = await getUserRole().catch(() => null);
-    const hotelId = roleInfo?.role === "platform_admin" && hotelIdParam
+    const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+    const hotelId: string | undefined = roleInfo?.role === "platform_admin" && hotelIdParam
       ? hotelIdParam
-      : roleInfo?.hotelId || hotelIdParam;
+      : roleInfo?.hotelId || kitchenSession?.hotelId;
 
     if (!hotelId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -160,12 +202,26 @@ export async function GET(req: Request) {
 
     const staff = await db
       .select({
+        id: hotelUsers.id,
         userId: hotelUsers.userId,
         name: hotelUsers.name,
         role: hotelUsers.role,
+        pin: hotelUsers.pin,
+        payType: hotelUsers.payType,
+        payRate: hotelUsers.payRate,
       })
       .from(hotelUsers)
       .where(eq(hotelUsers.hotelId, hotelId));
+
+    const openAttendance = await db
+      .select({
+        userId: staffAttendance.userId,
+        clockIn: staffAttendance.clockIn,
+      })
+      .from(staffAttendance)
+      .where(and(eq(staffAttendance.hotelId, hotelId), isNull(staffAttendance.clockOut)));
+
+    const activeMap = new Map(openAttendance.map((a) => [a.userId, a.clockIn]));
 
     let filtered = staff;
     if (query) {
@@ -178,12 +234,29 @@ export async function GET(req: Request) {
       });
     }
 
-    // Only expose userId to authenticated hotel/platform staff
-    if (!roleInfo?.hotelId && roleInfo?.role !== "platform_admin") {
-      return NextResponse.json(filtered.map(({ name, role }) => ({ name, role })));
-    }
+    const mapped = filtered.map((s) => {
+      const clockInAt = activeMap.get(s.userId) || null;
+      const base = {
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        isClockedIn: !!clockInAt,
+        clockInTime: clockInAt,
+        hasPin: !!s.pin,
+      };
+      // Only expose userId and pay details to authenticated hotel/platform staff (never expose PIN)
+      if (roleInfo?.hotelId || roleInfo?.role === "platform_admin") {
+        return {
+          ...base,
+          userId: s.userId,
+          payType: s.payType,
+          payRate: s.payRate,
+        };
+      }
+      return base;
+    });
 
-    return NextResponse.json(filtered);
+    return NextResponse.json(mapped);
   } catch (error) {
     console.error("Staff list error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

@@ -70,7 +70,7 @@ interface Props {
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload) return null;
   return (
-    <div className="bg-card border border-border rounded-[4px] px-4 py-3 shadow-lg text-xs">
+    <div className="bg-card border border-border rounded-lg px-4 py-3 shadow-lg text-xs">
       <p className="text-muted-foreground text-[9px] font-black uppercase tracking-widest mb-1">
         {label}
       </p>
@@ -269,7 +269,7 @@ export default function AdminDashboardClient({
           </div>
         </div>
 
-        <div className="bg-card rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+        <div className="bg-card rounded-xl p-6 shadow-sm dark:shadow-black/10">
           <h3 className="text-[10px] font-black text-foreground uppercase tracking-widest mb-6">
             Orders by Status
           </h3>
@@ -294,7 +294,7 @@ export default function AdminDashboardClient({
                     <Tooltip
                       content={({ active, payload }) =>
                         active && payload ? (
-                          <div className="bg-card border border-border rounded-[4px] px-4 py-3 shadow-lg text-xs">
+                          <div className="bg-card border border-border rounded-lg px-4 py-3 shadow-lg text-xs">
                             <p className="text-muted-foreground text-[9px] font-black uppercase tracking-widest mb-1">
                               {payload[0].name}
                             </p>

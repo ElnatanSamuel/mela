@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { recipeIngredients, inventoryItems, menuItems } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
 
@@ -11,7 +11,13 @@ export async function GET(req: Request) {
   const hotelIdParam = searchParams.get("hotelId");
 
   const roleInfo = await getUserRole();
-  const hotelId = hotelIdParam || roleInfo?.hotelId;
+  if (!roleInfo) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const hotelId =
+    roleInfo.role === "platform_admin" && hotelIdParam
+      ? hotelIdParam
+      : roleInfo.hotelId;
 
   if (!hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -30,7 +36,14 @@ export async function GET(req: Request) {
       })
       .from(recipeIngredients)
       .innerJoin(inventoryItems, eq(recipeIngredients.inventoryItemId, inventoryItems.id))
-      .where(eq(recipeIngredients.menuItemId, menuItemId));
+      .innerJoin(menuItems, eq(recipeIngredients.menuItemId, menuItems.id))
+      .where(
+        and(
+          eq(recipeIngredients.menuItemId, menuItemId),
+          eq(menuItems.hotelId, hotelId),
+          eq(inventoryItems.hotelId, hotelId),
+        ),
+      );
 
     return NextResponse.json(ingredients);
   }
@@ -65,6 +78,23 @@ export async function POST(req: Request) {
 
   if (!inventoryItemId || !menuItemId || !quantity) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  }
+
+  const [[invItem], [menuItem]] = await Promise.all([
+    db
+      .select({ id: inventoryItems.id })
+      .from(inventoryItems)
+      .where(and(eq(inventoryItems.id, inventoryItemId), eq(inventoryItems.hotelId, roleInfo.hotelId)))
+      .limit(1),
+    db
+      .select({ id: menuItems.id })
+      .from(menuItems)
+      .where(and(eq(menuItems.id, menuItemId), eq(menuItems.hotelId, roleInfo.hotelId)))
+      .limit(1),
+  ]);
+
+  if (!invItem || !menuItem) {
+    return NextResponse.json({ error: "Menu item or inventory item not found" }, { status: 404 });
   }
 
   const [newIngredient] = await db.insert(recipeIngredients).values({

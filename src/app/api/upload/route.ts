@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth-utils";
+import { getUserRole } from "@/lib/auth-utils";
 import { uploadHotelAsset, UploadValidationError } from "@/lib/storage";
 
 export async function POST(req: Request) {
   try {
-    const session = await getSession();
-    if (!session?.data?.user) {
+    const roleInfo = await getUserRole();
+    if (!roleInfo) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!roleInfo.hotelId && roleInfo.role !== "platform_admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const formData = await req.formData();

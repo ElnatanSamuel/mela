@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { supabaseAdmin } from "./supabase-admin";
 
-const ALLOWED_PATHS = new Set(["logos", "banners", "menu"]);
+const ALLOWED_PATHS = new Set(["logos", "banners", "menu", "receipts"]);
 const ALLOWED_TYPES: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",

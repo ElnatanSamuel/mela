@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { formatCurrency, cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { useToastStore } from "@/lib/toast-store";
 import { getFastingState } from "@/lib/fasting-calendar";
 import { ItemModifierSheet } from "./ItemModifierSheet";
 import { ItemDetailSheet } from "./ItemDetailSheet";
@@ -39,6 +40,7 @@ interface PromoCodeResult {
 
 interface GuestMenuProps {
   hotelId: string;
+  hotelSlug?: string;
   tableId: string;
   hotelName: string;
 }
@@ -104,6 +106,7 @@ interface Combo {
 
 export default function GuestMenu({
   hotelId,
+  hotelSlug,
   tableId,
   hotelName,
 }: GuestMenuProps) {
@@ -329,16 +332,24 @@ export default function GuestMenu({
             }),
           });
           const chapaData = await chapaRes.json();
-          if (chapaData.checkoutUrl) {
+          if (chapaRes.ok && chapaData.checkoutUrl) {
             sessionStorage.setItem(
               "mela-pending-order",
-              JSON.stringify({ orderId: data.id, txRef, hotelId, tableId }),
+              JSON.stringify({ orderId: data.id, txRef, hotelId, hotelSlug, tableId }),
             );
             window.location.href = chapaData.checkoutUrl;
             return;
           }
+          useToastStore.getState().addToast(
+            chapaData.error || "Could not start online payment. You can pay from your order status.",
+            "error",
+          );
         } catch (err) {
           console.error("Chapa init failed:", err);
+          useToastStore.getState().addToast(
+            "Could not start online payment. You can pay from your order status.",
+            "error",
+          );
         }
       }
       setActiveOrderId(data.id);
@@ -353,7 +364,7 @@ export default function GuestMenu({
     },
     onError: (error) => {
       console.error("Place order failed:", error);
-      alert("Failed to place order. Please try again.");
+      useToastStore.getState().addToast("Failed to place order. Please try again.", "error");
     },
   });
 
@@ -362,14 +373,21 @@ export default function GuestMenu({
       const res = await fetch("/api/complaints", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, tableId, orderId: activeOrderId }),
+        body: JSON.stringify({ hotelId, message, tableId, orderId: activeOrderId }),
       });
-      if (!res.ok) throw new Error("Failed to submit complaint");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to submit complaint");
+      }
       return res.json();
     },
     onSuccess: () => {
       setShowComplaintModal(false);
       setComplaintMessage("");
+      useToastStore.getState().addToast("Feedback sent", "success");
+    },
+    onError: (error: Error) => {
+      useToastStore.getState().addToast(error.message || "Failed to submit complaint", "error");
     },
   });
 
@@ -393,7 +411,7 @@ export default function GuestMenu({
       setShowCancelConfirm(false);
     },
     onError: (error: Error) => {
-      alert(error.message);
+      useToastStore.getState().addToast(error.message, "error");
       setShowCancelConfirm(false);
     },
   });
@@ -414,12 +432,17 @@ export default function GuestMenu({
         }),
       });
       const chapaData = await chapaRes.json();
-      if (!chapaData.checkoutUrl) throw new Error("Chapa init failed");
+      if (!chapaRes.ok || !chapaData.checkoutUrl) {
+        throw new Error(chapaData.error || "Could not start payment");
+      }
       sessionStorage.setItem(
         "mela-pending-order",
-        JSON.stringify({ orderId: activeOrderId, txRef, hotelId, tableId }),
+        JSON.stringify({ orderId: activeOrderId, txRef, hotelId, hotelSlug, tableId }),
       );
       window.location.href = chapaData.checkoutUrl;
+    },
+    onError: (error: Error) => {
+      useToastStore.getState().addToast(error.message || "Payment initialization failed", "error");
     },
   });
 

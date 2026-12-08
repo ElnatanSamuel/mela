@@ -4,6 +4,7 @@ import { reservations, tables } from "@/db/schema";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { getAddisDayBounds } from "@/lib/order-rules";
 
 export async function GET(req: Request) {
   const roleInfo = await getUserRole();
@@ -16,12 +17,12 @@ export async function GET(req: Request) {
   const hotelId = roleInfo.role === "platform_admin" && queryHotelId ? queryHotelId : roleInfo.hotelId;
   const date = searchParams.get("date");
 
-  if (!date) {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json({ error: "date parameter required (YYYY-MM-DD)" }, { status: 400 });
   }
 
-  const startDate = new Date(`${date}T00:00:00.000Z`);
-  const endDate = new Date(`${date}T23:59:59.999Z`);
+  const { dayStart: startDate, dayEnd } = getAddisDayBounds(date);
+  const endDate = new Date(dayEnd.getTime() - 1);
 
   const records = await db
     .select({
@@ -61,6 +62,17 @@ export async function POST(req: Request) {
 
   if (!customerName || !customerPhone || !guestCount || !reservationDate || !startTime || !endTime) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  }
+
+  if (tableId) {
+    const [table] = await db
+      .select({ id: tables.id })
+      .from(tables)
+      .where(and(eq(tables.id, tableId), eq(tables.hotelId, roleInfo.hotelId)))
+      .limit(1);
+    if (!table) {
+      return NextResponse.json({ error: "Table not found" }, { status: 404 });
+    }
   }
 
   const [reservation] = await db.insert(reservations).values({

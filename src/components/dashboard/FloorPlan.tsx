@@ -100,11 +100,11 @@ export default function FloorPlan() {
         <h3 className="text-sm font-black text-foreground uppercase tracking-tight">
           Floor Plan
         </h3>
-        <div className="flex gap-1 bg-muted rounded-[6px] p-1">
+        <div className="flex gap-1 bg-muted rounded-xl p-1">
           <button
             onClick={() => setView("grid")}
             className={cn(
-              "p-2 rounded-[4px] transition-all",
+              "p-2 rounded-lg transition-all",
               view === "grid" ? "bg-card shadow-sm" : "text-muted-foreground",
             )}
           >
@@ -113,7 +113,7 @@ export default function FloorPlan() {
           <button
             onClick={() => setView("list")}
             className={cn(
-              "p-2 rounded-[4px] transition-all",
+              "p-2 rounded-lg transition-all",
               view === "list" ? "bg-card shadow-sm" : "text-muted-foreground",
             )}
           >
@@ -123,7 +123,7 @@ export default function FloorPlan() {
       </div>
 
       {tables.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-border rounded-[6px]">
+        <div className="py-16 text-center border-2 border-dashed border-border rounded-xl">
           <LayoutGrid className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">No tables yet</p>
         </div>
@@ -217,7 +217,7 @@ export default function FloorPlan() {
           )}
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-[6px] overflow-hidden">
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
           {tables.map((table, idx) => (
             <div
               key={table.id}

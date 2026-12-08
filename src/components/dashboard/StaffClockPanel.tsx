@@ -90,7 +90,7 @@ export default function StaffClockPanel({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10"
+      className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ export default function StaffClockPanel({
         </span>
       </div>
 
-      <div className="mb-6 p-4 bg-muted rounded-[4px] border border-border">
+      <div className="mb-6 p-4 bg-muted rounded-lg border border-border">
         <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1">
           {isClockedIn ? "Clocked in at" : "Current Status"}
         </p>
@@ -130,7 +130,7 @@ export default function StaffClockPanel({
         <button
           onClick={() => clockMutation.mutate(isClockedIn ? "out" : "in")}
           disabled={clockMutation.isPending || !currentUserId}
-          className={`w-full py-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${
+          className={`w-full py-4 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${
             isClockedIn
               ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
               : "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -153,7 +153,7 @@ export default function StaffClockPanel({
       )}
 
       {isManager && (
-        <div className="w-full py-3 bg-muted border border-border rounded-[4px] text-center">
+        <div className="w-full py-3 bg-muted border border-border rounded-lg text-center">
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
             Manager — no clock in required
           </p>
@@ -173,7 +173,7 @@ export default function StaffClockPanel({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-10 bg-muted animate-pulse rounded-[4px]"
+                className="h-10 bg-muted animate-pulse rounded-lg"
               />
             ))}
           </div>
@@ -189,7 +189,7 @@ export default function StaffClockPanel({
             {attendance.map((record) => (
               <div
                 key={record.id}
-                className={`flex items-center justify-between py-2 px-3 rounded-[4px] ${
+                className={`flex items-center justify-between py-2 px-3 rounded-lg ${
                   record.userId === currentUserId
                     ? "bg-primary/10 border border-primary/20"
                     : "bg-muted"

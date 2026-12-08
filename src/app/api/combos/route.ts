@@ -4,6 +4,7 @@ import { combos, comboItems, menuItems } from "@/db/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -55,10 +56,11 @@ export async function GET(request: Request) {
 
   const result = allCombos.map((combo) => {
     const items = itemsByCombo.get(combo.id) || [];
-    const savings = items.reduce((sum, item) => {
-      const price = item.price || "0";
-      return sum + parseFloat(price) * item.quantity - (parseFloat(combo.totalPrice) / items.length) * item.quantity;
-    }, 0);
+    const regularTotal = items.reduce(
+      (sum, item) => sum + parseFloat(item.price || "0") * item.quantity,
+      0,
+    );
+    const savings = Math.max(0, regularTotal - parseFloat(combo.totalPrice));
     return { ...combo, items, savings: Math.round(savings) };
   });
 
@@ -70,28 +72,45 @@ export async function POST(req: Request) {
   if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const body = await req.json();
   const { name, totalPrice, itemIds, quantities } = body;
 
-  if (!name || !totalPrice || !itemIds || itemIds.length === 0) {
+  if (!name || !totalPrice || !Array.isArray(itemIds) || itemIds.length === 0) {
     return NextResponse.json({ error: "name, totalPrice, and itemIds required" }, { status: 400 });
   }
 
-  const [combo] = await db.insert(combos).values({
-    hotelId: roleInfo.hotelId,
-    name,
-    totalPrice,
-    isAvailable: true,
-  }).returning();
+  const uniqueItemIds = [...new Set(itemIds.filter((id): id is string => typeof id === "string"))];
+  const ownedItems = await db
+    .select({ id: menuItems.id })
+    .from(menuItems)
+    .where(and(eq(menuItems.hotelId, roleInfo.hotelId), inArray(menuItems.id, uniqueItemIds)));
 
-  await db.insert(comboItems).values(
-    itemIds.map((itemId: string, idx: number) => ({
-      comboId: combo.id,
-      menuItemId: itemId,
-      quantity: quantities?.[idx] || 1,
-    })),
-  );
+  if (ownedItems.length !== uniqueItemIds.length) {
+    return NextResponse.json({ error: "One or more menu items not found" }, { status: 404 });
+  }
+
+  const combo = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(combos).values({
+      hotelId: roleInfo.hotelId!,
+      name: String(name).trim(),
+      totalPrice: String(totalPrice),
+      isAvailable: true,
+    }).returning();
+
+    await tx.insert(comboItems).values(
+      uniqueItemIds.map((itemId, idx) => ({
+        comboId: created.id,
+        menuItemId: itemId,
+        quantity: Math.max(1, Math.trunc(Number(quantities?.[idx]) || 1)),
+      })),
+    );
+
+    return created;
+  });
 
   await logAudit({
     hotelId: roleInfo.hotelId,

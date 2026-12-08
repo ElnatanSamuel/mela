@@ -191,7 +191,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
             key={tab.value}
             onClick={() => setActiveTab(tab.value)}
             className={cn(
-              "px-4 py-2 rounded-[6px] text-xs font-black uppercase tracking-widest transition-all",
+              "px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all",
               activeTab === tab.value
                 ? "bg-primary text-primary-foreground"
                 : "bg-card border border-border text-muted-foreground hover:text-foreground",
@@ -203,7 +203,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
       </div>
 
       {complaints.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-border rounded-[6px]">
+        <div className="py-16 text-center border-2 border-dashed border-border rounded-xl">
           <MessageSquareWarning className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
           <p className="text-sm font-black text-muted-foreground uppercase tracking-widest">
             No complaints
@@ -226,7 +226,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97 }}
-                  className="bg-card border border-border rounded-[6px] shadow-sm dark:shadow-black/10 overflow-hidden"
+                  className="bg-card border border-border rounded-xl shadow-sm dark:shadow-black/10 overflow-hidden"
                 >
                   <button
                     onClick={() =>
@@ -295,7 +295,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                                   }
                                   placeholder="Type your response..."
                                   rows={3}
-                                  className="w-full bg-muted border border-border rounded-[4px] px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                                  className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
                                 />
                                 <div className="flex gap-2">
                                   <button
@@ -306,7 +306,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                                       submittingId === complaint.id ||
                                       !responseText.trim()
                                     }
-                                    className="flex-1 bg-primary text-primary-foreground py-2.5 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
+                                    className="flex-1 bg-primary text-primary-foreground py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
                                   >
                                     {submittingId === complaint.id ? (
                                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -319,7 +319,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                                     onClick={() =>
                                       handleResolve(complaint.id)
                                     }
-                                    className="bg-green-600 text-white py-2.5 px-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-green-700 transition-all"
+                                    className="bg-green-600 text-white py-2.5 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-green-700 transition-all"
                                   >
                                     Resolve
                                   </button>
@@ -334,7 +334,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                                     setModalComplaint(complaint);
                                     setModalResponseText(complaint.response || "");
                                   }}
-                                  className="bg-card border border-border py-2.5 px-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-muted transition-all"
+                                  className="bg-card border border-border py-2.5 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-muted transition-all"
                                 >
                                   Edit Response
                                 </button>
@@ -342,7 +342,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                                   onClick={() =>
                                     handleResolve(complaint.id)
                                   }
-                                  className="bg-green-600 text-white py-2.5 px-4 rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-green-700 transition-all"
+                                  className="bg-green-600 text-white py-2.5 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-green-700 transition-all"
                                 >
                                   Mark Resolved
                                 </button>
@@ -391,7 +391,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
               onChange={(e) => setModalResponseText(e.target.value)}
               placeholder="Type your response..."
               rows={4}
-              className="w-full bg-muted border border-border rounded-[4px] px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
             />
             <div className="flex gap-2">
               <button
@@ -411,7 +411,7 @@ export default function ComplaintsContent({ hotelId }: { hotelId: string }) {
                   setModalComplaint(null);
                   setModalResponseText("");
                 }}
-                className="py-3 px-6 text-xs font-black uppercase tracking-widest border border-border rounded-[6px] hover:bg-muted transition-all"
+                className="py-3 px-6 text-xs font-black uppercase tracking-widest border border-border rounded-xl hover:bg-muted transition-all"
               >
                 Cancel
               </button>

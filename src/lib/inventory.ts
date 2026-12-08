@@ -33,57 +33,64 @@ export async function deductInventory(params: {
     newData: Record<string, unknown>;
   }> = [];
 
-  await db.transaction(async (tx) => {
-    for (const recipe of recipes) {
-      const needed = parseFloat(recipe.quantity) * quantity;
+  try {
+    await db.transaction(async (tx) => {
+      for (const recipe of recipes) {
+        const needed = parseFloat(recipe.quantity) * quantity;
 
-      const [updated] = await tx
-        .update(inventoryItems)
-        .set({
-          stockQuantity: sql`ROUND((${inventoryItems.stockQuantity}::numeric - ${needed}), 2)::text`,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(inventoryItems.id, recipe.inventoryItemId),
-            sql`${inventoryItems.stockQuantity}::numeric >= ${needed}`
+        const [updated] = await tx
+          .update(inventoryItems)
+          .set({
+            stockQuantity: sql`ROUND((${inventoryItems.stockQuantity}::numeric - ${needed}), 2)::text`,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(inventoryItems.id, recipe.inventoryItemId),
+              sql`${inventoryItems.stockQuantity}::numeric >= ${needed}`
+            )
           )
-        )
-        .returning();
+          .returning();
 
-      if (!updated) {
-        errors.push(`Insufficient ${recipe.itemName}: need ${needed}`);
-        continue;
-      }
+        if (!updated) {
+          errors.push(`Insufficient ${recipe.itemName}: need ${needed}`);
+          throw new Error("INSUFFICIENT_STOCK");
+        }
 
-      auditEntries.push({
-        action: "DEDUCT_INVENTORY",
-        entityId: recipe.inventoryItemId,
-        oldData: { stockQuantity: recipe.stockQuantity },
-        newData: {
-          stockQuantity: updated.stockQuantity,
-          menuItemId,
-          quantityDeducted: needed,
-          orderId,
-        },
-      });
-
-      const threshold = parseFloat(updated.lowStockThreshold);
-      const newStockNum = parseFloat(updated.stockQuantity);
-      if (threshold > 0 && newStockNum <= threshold) {
         auditEntries.push({
-          action: "LOW_STOCK_ALERT",
+          action: "DEDUCT_INVENTORY",
           entityId: recipe.inventoryItemId,
-          oldData: {},
+          oldData: { stockQuantity: recipe.stockQuantity },
           newData: {
             stockQuantity: updated.stockQuantity,
-            lowStockThreshold: updated.lowStockThreshold,
-            itemName: recipe.itemName,
+            menuItemId,
+            quantityDeducted: needed,
+            orderId,
           },
         });
+
+        const threshold = parseFloat(updated.lowStockThreshold);
+        const newStockNum = parseFloat(updated.stockQuantity);
+        if (threshold > 0 && newStockNum <= threshold) {
+          auditEntries.push({
+            action: "LOW_STOCK_ALERT",
+            entityId: recipe.inventoryItemId,
+            oldData: {},
+            newData: {
+              stockQuantity: updated.stockQuantity,
+              lowStockThreshold: updated.lowStockThreshold,
+              itemName: recipe.itemName,
+            },
+          });
+        }
       }
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === "INSUFFICIENT_STOCK") {
+      return { success: false, errors };
     }
-  });
+    throw err;
+  }
 
   for (const entry of auditEntries) {
     await logAudit({
@@ -97,11 +104,7 @@ export async function deductInventory(params: {
     });
   }
 
-  if (errors.length > 0 && errors.length === recipes.length) {
-    return { success: false, errors };
-  }
-
-  return { success: true, errors: errors.length > 0 ? errors : undefined };
+  return { success: true };
 }
 
 export async function restoreInventory(params: {

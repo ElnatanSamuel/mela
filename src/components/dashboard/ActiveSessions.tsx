@@ -42,7 +42,7 @@ export default function ActiveSessions() {
   };
 
   return (
-    <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+    <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
       <div className="flex items-center gap-2 mb-4">
         <Shield className="w-4 h-4 text-foreground" />
         <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Active Sessions</h3>
@@ -51,11 +51,11 @@ export default function ActiveSessions() {
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-16 bg-muted animate-pulse rounded-[4px] border border-border" />
+            <div key={i} className="h-16 bg-muted animate-pulse rounded-lg border border-border" />
           ))}
         </div>
       ) : sessions.length === 0 ? (
-        <div className="py-8 text-center border border-dashed border-border rounded-[4px]">
+        <div className="py-8 text-center border border-dashed border-border rounded-lg">
           <Shield className="w-5 h-5 text-muted-foreground/30 mx-auto mb-1.5" />
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">No active sessions</p>
         </div>
@@ -64,9 +64,9 @@ export default function ActiveSessions() {
           {sessions.map((session) => {
             const DeviceIcon = getDeviceIcon(session.deviceInfo);
             return (
-              <div key={session.id} className="flex items-center justify-between p-3 border border-border rounded-[4px] bg-muted">
+              <div key={session.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-muted">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-card border border-border rounded-[4px] flex items-center justify-center">
+                  <div className="w-8 h-8 bg-card border border-border rounded-lg flex items-center justify-center">
                     <DeviceIcon className="w-4 h-4 text-muted-foreground" />
                   </div>
                   <div>

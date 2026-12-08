@@ -4,6 +4,7 @@ import { categories } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -27,12 +28,24 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const roleInfo = await getUserRole();
-  if (!roleInfo) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!roleInfo || !roleInfo.hotelId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const body = await req.json();
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (!name) {
+    return NextResponse.json({ error: "Category name is required" }, { status: 400 });
+  }
+
   const [newCat] = await db.insert(categories).values({
-    ...body,
     hotelId: roleInfo.hotelId,
+    name,
+    nameAm: typeof body.nameAm === "string" ? body.nameAm.trim() || null : null,
+    priority: Number.isFinite(Number(body.priority)) ? Math.trunc(Number(body.priority)) : 0,
   }).returning();
 
   await logAudit({

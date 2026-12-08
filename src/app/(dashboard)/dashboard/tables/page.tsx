@@ -32,9 +32,11 @@ export default async function TablesPage() {
         </p>
       </div>
       <TableManager hotelId={roleInfo.hotelId || ""} settings={settings} />
-      <div className="border-t border-border pt-12">
-        <BulkTableImport />
-      </div>
+      {["owner", "manager", "platform_admin"].includes(roleInfo.role) && (
+        <div className="border-t border-border pt-12">
+          <BulkTableImport />
+        </div>
+      )}
     </div>
   );
 }

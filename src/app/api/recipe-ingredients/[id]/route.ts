@@ -1,9 +1,26 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { recipeIngredients } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { recipeIngredients, menuItems, inventoryItems } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+
+async function findOwnedRecipeIngredient(id: string, hotelId: string) {
+  const [row] = await db
+    .select({ id: recipeIngredients.id })
+    .from(recipeIngredients)
+    .innerJoin(menuItems, eq(recipeIngredients.menuItemId, menuItems.id))
+    .innerJoin(inventoryItems, eq(recipeIngredients.inventoryItemId, inventoryItems.id))
+    .where(
+      and(
+        eq(recipeIngredients.id, id),
+        eq(menuItems.hotelId, hotelId),
+        eq(inventoryItems.hotelId, hotelId),
+      ),
+    )
+    .limit(1);
+  return row;
+}
 
 export async function PATCH(
   req: Request,
@@ -15,17 +32,22 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  const owned = await findOwnedRecipeIngredient(id, roleInfo.hotelId);
+  if (!owned) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const body = await req.json();
+  const parsedQty = Number(body.quantity);
+  if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+    return NextResponse.json({ error: "Valid positive quantity required" }, { status: 400 });
+  }
 
   const [updated] = await db
     .update(recipeIngredients)
-    .set(body)
+    .set({ quantity: parsedQty.toString() })
     .where(eq(recipeIngredients.id, id))
     .returning();
-
-  if (!updated) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
 
   await logAudit({
     hotelId: roleInfo.hotelId,
@@ -33,14 +55,14 @@ export async function PATCH(
     action: "UPDATE_RECIPE_INGREDIENT",
     entityType: "recipe_ingredient",
     entityId: updated.id,
-    newData: body,
+    newData: { quantity: updated.quantity },
   });
 
   return NextResponse.json(updated);
 }
 
 export async function DELETE(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const roleInfo = await getUserRole();
@@ -49,15 +71,15 @@ export async function DELETE(
   }
 
   const { id } = await params;
+  const owned = await findOwnedRecipeIngredient(id, roleInfo.hotelId);
+  if (!owned) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   const [deleted] = await db
     .delete(recipeIngredients)
     .where(eq(recipeIngredients.id, id))
     .returning();
-
-  if (!deleted) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
 
   await logAudit({
     hotelId: roleInfo.hotelId,

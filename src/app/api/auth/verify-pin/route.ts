@@ -3,6 +3,12 @@ import { db } from "@/db";
 import { hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { signKitchenSession } from "@/lib/kitchen-auth";
+import {
+  getClientIp,
+  checkPinRateLimit,
+  recordPinFailure,
+  clearPinFailures,
+} from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   try {
@@ -16,67 +22,57 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Type must be 'clock' or 'kitchen'" }, { status: 400 });
     }
 
-    // Find hotel by clock_token or kitchen_token
-    let [hotel] = await db
+    // Find hotel by the token column matching the requested type
+    const [hotel] = await db
       .select({ id: hotels.id, name: hotels.name, settings: hotels.settings })
       .from(hotels)
-      .where(eq(hotels.clockToken, token))
+      .where(type === "clock" ? eq(hotels.clockToken, token) : eq(hotels.kitchenToken, token))
       .limit(1);
-
-    let pinField = "clockPin";
-
-    if (!hotel) {
-      [hotel] = await db
-        .select({ id: hotels.id, name: hotels.name, settings: hotels.settings })
-        .from(hotels)
-        .where(eq(hotels.kitchenToken, token))
-        .limit(1);
-      pinField = "kitchenPin";
-    }
 
     if (!hotel) {
       return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
+    }
+
+    const rateKey = `hotel-pin:${type}:${getClientIp(req)}:${hotel.id}`;
+    if (!checkPinRateLimit(rateKey)) {
+      return NextResponse.json(
+        { error: "Too many failed PIN attempts. Try again later." },
+        { status: 429 }
+      );
     }
 
     const settings = (hotel.settings as any) || {};
     const correctPin = type === "clock" ? settings.clockPin : settings.kitchenPin;
 
     if (!correctPin || pin !== correctPin) {
+      recordPinFailure(rateKey);
       return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
     }
 
-    // For kitchen type, create a session cookie
-    if (type === "kitchen") {
-      const kitchenToken = await signKitchenSession({
-        hotelId: hotel.id,
-        hotelName: hotel.name,
-        staffName: "Kitchen Staff",
-        role: "kitchen",
-      });
+    clearPinFailures(rateKey);
 
-      const response = NextResponse.json({
-        success: true,
-        hotelId: hotel.id,
-        hotelName: hotel.name,
-      });
+    const sessionToken = await signKitchenSession({
+      hotelId: hotel.id,
+      hotelName: hotel.name,
+      staffName: type === "kitchen" ? "Kitchen Staff" : "Clock Kiosk",
+      role: type === "kitchen" ? "kitchen" : "clock",
+    });
 
-      response.cookies.set("kitchen-session", kitchenToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 12,
-      });
-
-      return response;
-    }
-
-    // For clock type, just return success (no cookie needed)
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       hotelId: hotel.id,
       hotelName: hotel.name,
     });
+
+    response.cookies.set("kitchen-session", sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 12,
+    });
+
+    return response;
   } catch (err: any) {
     console.error("PIN verify error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

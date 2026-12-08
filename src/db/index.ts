@@ -23,8 +23,11 @@ const client =
   postgres(connectionString, {
     prepare: false,
     ssl: "require",
-    connect_timeout: 10,
-    max: process.env.NODE_ENV === "production" ? 10 : 5,
+    connect_timeout: 45,
+    idle_timeout: 60,
+    max_lifetime: 60 * 30,
+    keep_alive: 30,
+    max: process.env.NODE_ENV === "production" ? 10 : 2,
   });
 
 if (process.env.NODE_ENV !== "production") globalForPostgres.client = client;

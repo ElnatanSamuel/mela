@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToastStore } from "@/lib/toast-store";
 
 interface Order {
   id: string;
@@ -100,6 +101,9 @@ export default function LiveOrderBoard({
         prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o)),
       );
     },
+    onError: (err: Error) => {
+      useToastStore.getState().addToast(err.message || "Failed to update status", "error");
+    },
   });
 
   const refundMutation = useMutation({
@@ -115,13 +119,20 @@ export default function LiveOrderBoard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason }),
       });
-      if (!res.ok) throw new Error("Failed to refund transaction");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to refund transaction");
+      }
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["live-orders"] });
       setRefundOrderId(null);
       setRefundReason("");
+      useToastStore.getState().addToast("Refund processed", "success");
+    },
+    onError: (err: Error) => {
+      useToastStore.getState().addToast(err.message || "Failed to refund transaction", "error");
     },
   });
 
@@ -132,13 +143,20 @@ export default function LiveOrderBoard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paymentStatus: "paid" }),
       });
-      if (!res.ok) throw new Error("Failed to verify payment");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to verify payment");
+      }
       return res.json();
     },
     onSuccess: (updatedOrder) => {
       setOrders((prev) =>
         prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o)),
       );
+      useToastStore.getState().addToast("Payment verified", "success");
+    },
+    onError: (err: Error) => {
+      useToastStore.getState().addToast(err.message || "Failed to verify payment", "error");
     },
   });
 
@@ -214,7 +232,7 @@ export default function LiveOrderBoard({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10 hover:shadow-md transition-all flex flex-col h-full group"
+                className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10 hover:shadow-md transition-all flex flex-col h-full group"
               >
                 <div className="flex justify-between items-start mb-6">
                   <div className="flex items-center gap-3">
@@ -233,7 +251,7 @@ export default function LiveOrderBoard({
                   <div className="flex flex-col items-end gap-1">
                     <div
                       className={cn(
-                        "px-2.5 py-1 rounded-[6px] text-[10px] font-black uppercase tracking-widest border",
+                        "px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest border",
                         getStatusColor(order.status),
                       )}
                     >
@@ -264,7 +282,7 @@ export default function LiveOrderBoard({
                     </span>
                   </div>
 
-                  <div className="p-4 bg-muted rounded-[6px] border border-border flex justify-between items-center group-hover:bg-card group-hover:border-muted-foreground/20 transition-all">
+                  <div className="p-4 bg-muted rounded-xl border border-border flex justify-between items-center group-hover:bg-card group-hover:border-muted-foreground/20 transition-all">
                     <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">
                       Amount
                     </span>
@@ -280,7 +298,7 @@ export default function LiveOrderBoard({
                     order.status !== "completed" && (
                       <button
                         onClick={() => setRefundOrderId(order.id)}
-                        className="w-full bg-destructive/10 text-destructive border border-destructive/20 font-black py-2.5 rounded-[6px] hover:bg-destructive/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest"
+                        className="w-full bg-destructive/10 text-destructive border border-destructive/20 font-black py-2.5 rounded-xl hover:bg-destructive/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Refund
@@ -292,7 +310,7 @@ export default function LiveOrderBoard({
                         verifyPaymentMutation.mutate({ id: order.id })
                       }
                       disabled={isVerifying}
-                      className="w-full bg-green-600 text-white font-black py-3 rounded-[6px] hover:bg-green-700 transition-all flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest disabled:opacity-50"
+                      className="w-full bg-green-600 text-white font-black py-3 rounded-xl hover:bg-green-700 transition-all flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest disabled:opacity-50"
                     >
                       {isVerifying ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -313,7 +331,7 @@ export default function LiveOrderBoard({
                         })
                       }
                       disabled={isUpdating}
-                      className="w-full bg-primary text-primary-foreground font-black py-3 rounded-[6px] hover:bg-primary/90 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest disabled:opacity-50"
+                      className="w-full bg-primary text-primary-foreground font-black py-3 rounded-xl hover:bg-primary/90 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest disabled:opacity-50"
                     >
                       {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -334,7 +352,7 @@ export default function LiveOrderBoard({
                         })
                       }
                       disabled={isUpdating}
-                      className="w-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-black py-2.5 rounded-[6px] hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest disabled:opacity-50"
+                      className="w-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-black py-2.5 rounded-xl hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest disabled:opacity-50"
                     >
                       {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -347,7 +365,7 @@ export default function LiveOrderBoard({
                     </button>
                   )}
                   {role !== "waiter" && !nextStatus && !needsPayment && (
-                    <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 text-[10px] font-black uppercase tracking-widest py-3 bg-green-500/10 rounded-[6px] border border-green-500/20">
+                    <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 text-[10px] font-black uppercase tracking-widest py-3 bg-green-500/10 rounded-xl border border-green-500/20">
                       <CheckCircle2 className="w-4 h-4" />
                       Order Completed
                     </div>
@@ -371,7 +389,7 @@ export default function LiveOrderBoard({
       </AnimatePresence>
 
       {orders.filter((o) => o.status !== "completed").length === 0 && (
-        <div className="col-span-full py-20 flex flex-col items-center justify-center space-y-4 bg-card border-2 border-dashed border-border rounded-[6px]">
+        <div className="col-span-full py-20 flex flex-col items-center justify-center space-y-4 bg-card border-2 border-dashed border-border rounded-xl">
           <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center">
             <CheckCircle2 className="w-8 h-8 text-muted-foreground/30" />
           </div>
@@ -384,7 +402,7 @@ export default function LiveOrderBoard({
       {/* Refund Modal */}
       {refundOrderId && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-card border-2 border-border w-full max-w-md shadow-xl rounded-[6px] overflow-hidden">
+          <div className="bg-card border-2 border-border w-full max-w-md shadow-xl rounded-xl overflow-hidden">
             <div className="p-6 border-b border-border flex items-center justify-between bg-muted">
               <div className="space-y-0.5">
                 <h3 className="text-sm font-black text-foreground uppercase tracking-widest">
@@ -415,7 +433,7 @@ export default function LiveOrderBoard({
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                   placeholder="Why refund?"
-                  className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground resize-none h-24 text-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground resize-none h-24 text-foreground"
                 />
               </div>
               <div className="flex flex-col gap-2">
@@ -429,7 +447,7 @@ export default function LiveOrderBoard({
                     });
                   }}
                   disabled={refundMutation.isPending || !refundReason.trim()}
-                  className="w-full bg-red-600 text-white py-4 text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-red-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full bg-red-600 text-white py-4 text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-red-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {refundMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

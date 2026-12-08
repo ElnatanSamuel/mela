@@ -7,8 +7,8 @@ import {
   UtensilsCrossed,
   Users,
   Package,
-  Tag,
-  AlertTriangle,
+  Wallet,
+  Clock,
   QrCode,
   BarChart3,
 } from "lucide-react";
@@ -22,20 +22,20 @@ const actions = [
   { label: "Menu", href: "/dashboard/menu", icon: UtensilsCrossed },
   { label: "Tables", href: "/dashboard/tables", icon: QrCode },
   { label: "Inventory", href: "/dashboard/inventory", icon: Package },
-  { label: "Staff", href: "/dashboard/staff", icon: Users },
-  { label: "Promos", href: "/dashboard/promos", icon: Tag },
-  { label: "Complaints", href: "/dashboard/complaints", icon: AlertTriangle },
+  { label: "Staff", href: "/dashboard/employees", icon: Users },
+  { label: "Shifts", href: "/dashboard/staff", icon: Clock },
+  { label: "Billing", href: "/dashboard/billing", icon: Wallet },
   { label: "Reports", href: "/dashboard/analytics", icon: BarChart3 },
 ];
 
-const adminOnly = ["Tables", "Inventory", "Staff", "Promos", "Complaints", "Reports"];
+const adminOnly = ["Tables", "Inventory", "Staff", "Shifts", "Billing", "Reports"];
 
 export default function QuickActions({ role }: QuickActionsProps) {
   const isAdmin = role === "owner" || role === "manager";
   const visible = actions.filter((a) => isAdmin || !adminOnly.includes(a.label));
 
   return (
-    <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+    <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
       <div className="mb-4">
         <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Quick Access</h3>
       </div>
@@ -44,7 +44,7 @@ export default function QuickActions({ role }: QuickActionsProps) {
           <Link
             key={action.label}
             href={action.href}
-            className="flex flex-col items-center gap-2 p-3 rounded-[6px] border border-border hover:bg-muted transition-all group"
+            className="flex flex-col items-center gap-2 p-3 rounded-xl border border-border hover:bg-muted transition-all group"
           >
             <action.icon className="w-5 h-5 text-orange-500 group-hover:scale-110 transition-transform" />
             <span className="text-[9px] font-black text-foreground uppercase tracking-widest">{action.label}</span>

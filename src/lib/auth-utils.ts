@@ -24,12 +24,12 @@ export async function getSession() {
   return supabase.auth.getUser();
 }
 
-export const getUserRole = cache(async () => {
+export const getUserRoleResult = cache(async () => {
   const session = await getSession();
   const user = session?.data?.user;
 
   if (!user) {
-    return null;
+    return { roleInfo: null, dbError: false };
   }
 
   try {
@@ -54,22 +54,27 @@ export const getUserRole = cache(async () => {
                         ELSE 3 END`);
 
     if (!results || results.length === 0) {
-      return null;
+      return { roleInfo: null, dbError: false };
     }
 
     // If branch cookie is set, find that membership
     if (branchId) {
       const branchMatch = results.find((r) => r.hotelId === branchId);
       if (branchMatch) {
-        return { ...branchMatch, email: user.email || "" };
+        return { roleInfo: { ...branchMatch, email: user.email || "" }, dbError: false };
       }
     }
 
-    return { ...results[0], email: user.email || "" };
+    return { roleInfo: { ...results[0], email: user.email || "" }, dbError: false };
   } catch (error) {
     console.error("getUserRole DB query failed:", error);
-    return null;
+    return { roleInfo: null, dbError: true };
   }
+});
+
+export const getUserRole = cache(async () => {
+  const { roleInfo } = await getUserRoleResult();
+  return roleInfo;
 });
 
 export async function isHotelAdmin() {

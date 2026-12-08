@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/fetch-json";
 import { formatCurrency, cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ import {
   Edit2,
   Trash2,
   Tag,
+  UtensilsCrossed,
 } from "lucide-react";
 import MenuManagerSkeleton from "./MenuManagerSkeleton";
 import { Modal } from "@/components/ui/Modal";
@@ -162,6 +164,11 @@ export default function MenuManager() {
   };
 
   // Mutations
+  const parseError = async (res: Response, fallback: string) => {
+    const data = await res.json().catch(() => ({}));
+    return data?.error || fallback;
+  };
+
   const toggleMutation = useMutation({
     mutationFn: async ({ id, isAvailable }: { id: string; isAvailable: boolean }) => {
       const res = await fetch(`/api/menu/${id}`, {
@@ -169,21 +176,25 @@ export default function MenuManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isAvailable }),
       });
+      if (!res.ok) throw new Error(await parseError(res, "Failed to update visibility"));
       return res.json();
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu-items"] }),
+    onError: (err: Error) => addToast(err.message, "error"),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/menu/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete");
+      if (!res.ok) throw new Error(await parseError(res, "Failed to delete dish"));
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["menu-items"] });
       setIsDeleteModalOpen(false);
+      addToast("Dish deleted", "success");
     },
+    onError: (err: Error) => addToast(err.message, "error"),
   });
 
   const upsertMutation = useMutation({
@@ -195,13 +206,15 @@ export default function MenuManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Failed to save");
+      if (!res.ok) throw new Error(await parseError(res, "Failed to save dish"));
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["menu-items"] });
       closeModal();
+      addToast(editingItem ? "Dish updated" : "Dish added", "success");
     },
+    onError: (err: Error) => addToast(err.message, "error"),
   });
 
   const addCategoryMutation = useMutation({
@@ -211,24 +224,29 @@ export default function MenuManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
-      if (!res.ok) throw new Error("Failed to add category");
+      if (!res.ok) throw new Error(await parseError(res, "Failed to add category"));
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       setNewCategoryName("");
+      addToast("Category added", "success");
     },
+    onError: (err: Error) => addToast(err.message, "error"),
   });
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/categories/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete category");
+      if (!res.ok) throw new Error(await parseError(res, "Failed to delete category"));
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["menu-items"] });
+      addToast("Category deleted", "success");
     },
+    onError: (err: Error) => addToast(err.message, "error"),
   });
 
   const { data: versions = [] } = useQuery<MenuVersion[]>({
@@ -249,12 +267,14 @@ export default function MenuManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, status }),
       });
-      if (!res.ok) throw new Error("Failed to save version");
+      if (!res.ok) throw new Error(await parseError(res, "Failed to save snapshot"));
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: ["menu-versions"] });
+      addToast(vars.status === "published" ? "Snapshot published" : "Draft snapshot saved", "success");
     },
+    onError: (err: Error) => addToast(err.message, "error"),
   });
 
   const openModal = (item?: MenuItem) => {
@@ -349,23 +369,23 @@ export default function MenuManager() {
           
           {isManager && (
             <>
-              <button
-                onClick={() => window.location.href = "/dashboard/menu/dietary-tags"}
-                className="p-2.5 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
+              <Link
+                href="/dashboard/menu/dietary-tags"
+                className="p-2.5 bg-card border border-border rounded-xl text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
                 title="Dietary Tags"
               >
                 <Tag className="w-5 h-5" />
-              </button>
+              </Link>
               <button
                 onClick={() => setIsCategoryModalOpen(true)}
-                className="p-2.5 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
+                className="p-2.5 bg-card border border-border rounded-xl text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-all"
                 title="Edit Categories"
               >
                 <Settings2 className="w-5 h-5" />
               </button>
               <button
                 onClick={() => openModal()}
-                className="bg-primary text-primary-foreground px-6 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
+                className="bg-primary text-primary-foreground px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 Add Dish
@@ -374,7 +394,8 @@ export default function MenuManager() {
               <button
                 onClick={() => saveVersionMutation.mutate({ name: `Draft ${new Date().toLocaleDateString()}`, status: "draft" })}
                 disabled={saveVersionMutation.isPending}
-                className="px-4 py-2.5 bg-card border border-border rounded-[6px] text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground hover:border-muted-foreground/30 transition-all flex items-center gap-2"
+                title="Save a draft snapshot (dish edits go live immediately)"
+                className="px-4 py-2.5 bg-card border border-border rounded-xl text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground hover:border-muted-foreground/30 transition-all flex items-center gap-2"
               >
                 {saveVersionMutation.isPending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -386,7 +407,8 @@ export default function MenuManager() {
               <button
                 onClick={() => saveVersionMutation.mutate({ name: `v${versions.length + 1}`, status: "published" })}
                 disabled={saveVersionMutation.isPending}
-                className="px-4 py-2.5 bg-emerald-600 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all flex items-center gap-2"
+                title="Record a published menu snapshot"
+                className="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all flex items-center gap-2"
               >
                 {saveVersionMutation.isPending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -397,7 +419,7 @@ export default function MenuManager() {
               </button>
               <button
                 onClick={() => setIsVersionModalOpen(true)}
-                className="p-2.5 bg-card border border-border rounded-[6px] text-muted-foreground hover:text-foreground hover:border-muted-foreground/30 transition-all"
+                className="p-2.5 bg-card border border-border rounded-xl text-muted-foreground hover:text-foreground hover:border-muted-foreground/30 transition-all"
                 title="Version History"
               >
                 <Clock className="w-4 h-4" />
@@ -408,6 +430,16 @@ export default function MenuManager() {
       </div>
 
       {/* Categorized Content */}
+      {groupedItems.length === 0 ? (
+        <div className="py-16 text-center border-2 border-dashed border-border rounded-xl">
+          <UtensilsCrossed className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+          <p className="text-xs font-bold text-muted-foreground">
+            {menuItems.length === 0
+              ? "No dishes yet. Add a category and your first dish to get started."
+              : "No dishes match your search."}
+          </p>
+        </div>
+      ) : (
       <div className="space-y-16">
         {groupedItems.map((group) => (
           <section key={group.id} className="space-y-6">
@@ -425,10 +457,10 @@ export default function MenuManager() {
               {group.items.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-card border border-border rounded-[6px] p-4 flex items-center justify-between hover:border-muted-foreground/30 transition-all group shadow-sm dark:shadow-black/10"
+                  className="bg-card border border-border rounded-xl p-4 flex items-center justify-between hover:border-muted-foreground/30 transition-all group shadow-sm dark:shadow-black/10"
                 >
                   <div className="flex items-center gap-6 flex-1">
-                    <div className="w-16 h-16 bg-muted rounded-[6px] overflow-hidden shrink-0 border border-border">
+                    <div className="w-16 h-16 bg-muted rounded-xl overflow-hidden shrink-0 border border-border">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -461,15 +493,19 @@ export default function MenuManager() {
 
                   <div className="flex items-center gap-6 shrink-0">
                     <button
-                      disabled={!isManager}
+                      disabled={!isManager || (toggleMutation.isPending && toggleMutation.variables?.id === item.id)}
                       onClick={() => toggleMutation.mutate({ id: item.id, isAvailable: !item.isAvailable })}
                       className={cn(
-                        "flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border",
+                        "flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border disabled:opacity-60",
                         !isManager && "cursor-default opacity-80",
                         item.isAvailable ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 hover:bg-green-500/20" : "bg-muted text-muted-foreground border-border hover:bg-muted"
                       )}
                     >
-                      <Power className="w-3 h-3" />
+                      {toggleMutation.isPending && toggleMutation.variables?.id === item.id ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Power className="w-3 h-3" />
+                      )}
                       {item.isAvailable ? "Visible" : "Hidden"}
                     </button>
 
@@ -490,6 +526,7 @@ export default function MenuManager() {
           </section>
         ))}
       </div>
+      )}
 
       {/* Category Management Modal */}
       <Modal 
@@ -505,12 +542,12 @@ export default function MenuManager() {
               placeholder="New category..."
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
-              className="flex-1 bg-muted border border-border rounded-[6px] px-4 py-3 text-sm focus:outline-none focus:border-foreground text-foreground"
+              className="flex-1 bg-muted border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-foreground text-foreground"
             />
             <button
               onClick={() => addCategoryMutation.mutate(newCategoryName)}
               disabled={!newCategoryName || addCategoryMutation.isPending}
-              className="bg-primary text-primary-foreground px-4 py-3 rounded-[6px] font-black text-[10px] uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
+              className="bg-primary text-primary-foreground px-4 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
             >
               {addCategoryMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             </button>
@@ -520,7 +557,7 @@ export default function MenuManager() {
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="flex justify-between items-center p-4 bg-muted rounded-[6px] border border-border group hover:border-muted-foreground/30 transition-all"
+                className="flex justify-between items-center p-4 bg-muted rounded-xl border border-border group hover:border-muted-foreground/30 transition-all"
               >
                 <span className="font-bold text-foreground uppercase text-[10px] tracking-widest">{cat.name}</span>
                 <button
@@ -553,11 +590,13 @@ export default function MenuManager() {
             <div
               onClick={() => fileInputRef.current?.click()}
               className={cn(
-                "w-24 h-24 shrink-0 bg-muted border-2 border-dashed border-border rounded-[6px] flex flex-col items-center justify-center cursor-pointer hover:border-foreground transition-all overflow-hidden",
+                "w-24 h-24 shrink-0 bg-muted border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-foreground transition-all overflow-hidden",
                 formData.imageUrl && "border-solid border-foreground",
               )}
             >
-              {formData.imageUrl ? (
+              {isUploading ? (
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              ) : formData.imageUrl ? (
                 <img src={formData.imageUrl} className="w-full h-full object-cover" alt="Preview" />
               ) : (
                 <div className="flex flex-col items-center">
@@ -572,7 +611,16 @@ export default function MenuManager() {
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
+                        className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
+                    />
+                </div>
+                <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Name (Amharic)</label>
+                    <input
+                        value={formData.nameAm}
+                        onChange={(e) => setFormData({ ...formData, nameAm: e.target.value })}
+                        placeholder="Optional Amharic name"
+                        className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
                     />
                 </div>
                 <div>
@@ -580,9 +628,11 @@ export default function MenuManager() {
                     <input
                         required
                         type="number"
+                        min="0"
+                        step="0.01"
                         value={formData.price}
                         onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                        className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                        className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
                     />
                 </div>
             </div>
@@ -596,7 +646,7 @@ export default function MenuManager() {
                   required
                   value={formData.categoryId}
                   onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                  className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground appearance-none uppercase text-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground appearance-none uppercase text-foreground"
                 >
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -608,7 +658,7 @@ export default function MenuManager() {
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Brief description of the dish..."
                   rows={2}
-                  className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground resize-none"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground resize-none"
                 />
               </div>
               <div>
@@ -618,7 +668,7 @@ export default function MenuManager() {
                   onChange={(e) => setFormData({ ...formData, descriptionAm: e.target.value })}
                   placeholder="Amharic description..."
                   rows={2}
-                  className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground resize-none"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground resize-none"
                 />
               </div>
               <div>
@@ -629,8 +679,25 @@ export default function MenuManager() {
                   value={formData.estimatedPrepTime}
                   onChange={(e) => setFormData({ ...formData, estimatedPrepTime: e.target.value })}
                   placeholder="e.g. 15"
-                  className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
                 />
+              </div>
+              <div className="flex flex-wrap gap-4 pt-1">
+                {([
+                  ["isSpicy", "Spicy"],
+                  ["isVegetarian", "Vegetarian"],
+                  ["isDailySpecial", "Daily Special"],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData[key]}
+                      onChange={(e) => setFormData({ ...formData, [key]: e.target.checked })}
+                      className="accent-foreground"
+                    />
+                    {label}
+                  </label>
+                ))}
               </div>
           </div>
 
@@ -673,7 +740,7 @@ export default function MenuManager() {
             <button
               type="submit"
               disabled={upsertMutation.isPending || isUploading}
-              className="flex-1 px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 flex justify-center items-center gap-2"
+              className="flex-1 px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-primary/90 flex justify-center items-center gap-2"
             >
               {upsertMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
             </button>
@@ -700,7 +767,7 @@ export default function MenuManager() {
             versions.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center justify-between p-4 bg-muted rounded-[6px] border border-border"
+                className="flex items-center justify-between p-4 bg-muted rounded-xl border border-border"
               >
                 <div>
                   <p className="text-xs font-black text-foreground uppercase tracking-tight">
@@ -748,7 +815,7 @@ export default function MenuManager() {
             <button
               onClick={() => deleteMutation.mutate(itemToDelete!.id)}
               disabled={deleteMutation.isPending}
-              className="w-full py-4 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-red-700 transition-all flex justify-center items-center gap-2"
+              className="w-full py-4 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-red-700 transition-all flex justify-center items-center gap-2"
             >
               {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Delete"}
             </button>

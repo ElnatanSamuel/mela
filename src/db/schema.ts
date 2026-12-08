@@ -53,6 +53,8 @@ export const hotelUsers = pgTable('hotel_users', {
   name: text('name'),
   pin: text('pin'),
   role: text('role', { enum: ['owner', 'manager', 'waiter', 'chef', 'kitchen', 'biller', 'busboy', 'cleaner', 'platform_admin'] }).default('manager').notNull(),
+  payType: text('pay_type', { enum: ['hourly', 'monthly'] }).default('hourly').notNull(),
+  payRate: numeric('pay_rate', { precision: 10, scale: 2 }).default('0.00').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => ({
   hotelIdx: index('idx_hotel_users_hotel').on(table.hotelId),
@@ -223,6 +225,9 @@ export const orders = pgTable('orders', {
   isArchived: boolean('is_archived').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   customerPhone: text('customer_phone'),
+  paymentProofUrl: text('payment_proof_url'),
+  ocrAmount: numeric('ocr_amount', { precision: 12, scale: 2 }),
+  ocrStatus: text('ocr_status', { enum: ['matched', 'mismatch', 'unreadable'] }),
 }, (table) => ({
   hotelIdx: index('idx_orders_hotel').on(table.hotelId),
   statusIdx: index('idx_orders_status').on(table.status),
@@ -337,12 +342,47 @@ export const inventoryItems = pgTable('inventory_items', {
   name: text('name').notNull(),
   unit: text('unit').notNull(),
   stockQuantity: numeric('stock_quantity', { precision: 12, scale: 2 }).default('0').notNull(),
+  unitPrice: numeric('unit_price', { precision: 12, scale: 2 }).default('0.00').notNull(),
   lowStockThreshold: numeric('low_stock_threshold', { precision: 12, scale: 2 }).default('0').notNull(),
   isActive: boolean('is_active').default(true).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
   hotelIdx: index('idx_inventory_hotel').on(table.hotelId),
+}));
+
+// 19b. Recurring Inventory Expenses
+export const recurringInventoryExpenses = pgTable('recurring_inventory_expenses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  hotelId: uuid('hotel_id').references(() => hotels.id, { onDelete: 'cascade' }).notNull(),
+  inventoryItemId: uuid('inventory_item_id').references(() => inventoryItems.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  unit: text('unit').notNull(),
+  quantity: numeric('quantity', { precision: 12, scale: 2 }).default('1').notNull(),
+  unitCost: numeric('unit_cost', { precision: 12, scale: 2 }).default('0.00').notNull(),
+  frequency: text('frequency', { enum: ['daily', 'weekly', 'monthly'] }).default('weekly').notNull(),
+  nextDueAt: timestamp('next_due_at').defaultNow().notNull(),
+  lastLoggedAt: timestamp('last_logged_at'),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  hotelIdx: index('idx_recurring_inventory_hotel').on(table.hotelId),
+}));
+
+// 19c. Hotel Expenses (Staff Payouts, Inventory Purchases, Recurring Bills, Other)
+export const hotelExpenses = pgTable('hotel_expenses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  hotelId: uuid('hotel_id').references(() => hotels.id, { onDelete: 'cascade' }).notNull(),
+  category: text('category', { enum: ['staff', 'inventory', 'recurring', 'other'] }).default('other').notNull(),
+  title: text('title').notNull(),
+  amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+  staffUserId: uuid('staff_user_id'),
+  recurringItemId: uuid('recurring_item_id').references(() => recurringInventoryExpenses.id, { onDelete: 'set null' }),
+  paidAt: timestamp('paid_at').defaultNow().notNull(),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  hotelIdx: index('idx_hotel_expenses_hotel').on(table.hotelId),
 }));
 
 // 20. Recipe Ingredients (Links menu items to inventory)

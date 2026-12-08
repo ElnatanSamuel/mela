@@ -133,7 +133,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
             <button
               onClick={() => goBackMutation.mutate()}
               disabled={goBackMutation.isPending}
-              className="bg-card border border-border px-4 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:border-foreground/30 transition-all flex items-center gap-2 text-foreground"
+              className="bg-card border border-border px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-foreground/30 transition-all flex items-center gap-2 text-foreground"
             >
               {goBackMutation.isPending ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -145,7 +145,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
           )}
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-primary text-primary-foreground px-4 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
+            className="bg-primary text-primary-foreground px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Branch
@@ -156,11 +156,11 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
       {/* Main Hotel (Parent) */}
       {data?.parent && (
         <div className={cn(
-          "bg-card border rounded-[6px] p-5",
+          "bg-card border rounded-xl p-5",
           activeBranchId === hotelId ? "border-primary" : "border-border"
         )}>
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-primary/10 rounded-[6px]">
+            <div className="p-2 bg-primary/10 rounded-xl">
               <Building2 className="w-4 h-4 text-primary" />
             </div>
             <div>
@@ -194,7 +194,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
 
       {/* Branches */}
       {data?.branches.length === 0 ? (
-        <div className="text-center py-12 bg-card border border-border rounded-[6px]">
+        <div className="text-center py-12 bg-card border border-border rounded-xl">
           <Building2 className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
             No branches yet
@@ -211,7 +211,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
               <div
                 key={branch.id}
                 className={cn(
-                  "bg-card border rounded-[6px] p-4",
+                  "bg-card border rounded-xl p-4",
                   isActive ? "border-primary" : "border-border hover:border-muted-foreground/30"
                 )}
               >
@@ -244,7 +244,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                       aria-label={`Switch to ${branch.name}`}
                       onClick={() => switchMutation.mutate(branch.id)}
                       disabled={switchMutation.isPending}
-                      className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-[4px] transition-colors"
+                      className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
                       title="Switch to this branch"
                     >
                       {switchMutation.isPending ? (
@@ -315,7 +315,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. Bole Branch"
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
             />
           </div>
           <div>
@@ -335,7 +335,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                 })
               }
               placeholder="e.g. bole"
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
             />
               <p className="text-[9px] font-bold text-muted-foreground mt-1">
                 Guest menu URL: /guest/{formData.slug || "[slug]"} (branch slug is the hotel slug)
@@ -350,7 +350,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 placeholder="e.g. Bole, Addis Ababa"
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
               />
             </div>
             <div>
@@ -361,7 +361,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="+251 9XX XXX XXX"
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
               />
             </div>
           </div>
@@ -369,7 +369,7 @@ export default function BranchManager({ hotelId, currentHotelId }: { hotelId: st
           <button
             type="submit"
             disabled={createMutation.isPending || !formData.name || !formData.slug}
-            className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 flex justify-center items-center gap-2"
+            className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-primary/90 flex justify-center items-center gap-2"
           >
             {createMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />

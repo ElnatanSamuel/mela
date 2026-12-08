@@ -34,7 +34,7 @@ export function ToastContainer() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               className={cn(
-                "flex items-start gap-3 p-4 rounded-[6px] border shadow-lg",
+                "flex items-start gap-3 p-4 rounded-xl border shadow-lg",
                 styles[toast.type],
               )}
             >

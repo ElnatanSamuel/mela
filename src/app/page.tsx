@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Plus_Jakarta_Sans } from "next/font/google";
-import { ArrowRight, ArrowUpRight, UtensilsCrossed } from "lucide-react";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { MelaLogo } from "@/components/MelaLogo";
 import {
   HotelFeaturesSection,
   ParallaxHeroStage,
@@ -12,10 +13,16 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  variable: "--font-bricolage",
+});
+
 export default function Home() {
   return (
     <div
-      className={`${plusJakarta.variable} min-h-screen bg-white text-stone-950 selection:bg-[#D94E1F] selection:text-white [font-family:var(--font-jakarta),sans-serif]`}
+      className={`${plusJakarta.variable} ${bricolage.variable} min-h-screen bg-white text-stone-950 selection:bg-[#D94E1F] selection:text-white [font-family:var(--font-jakarta),sans-serif]`}
     >
       {/* Clean White Header */}
       <header className="fixed top-0 inset-x-0 z-40 bg-white/85 backdrop-blur-md border-b border-stone-200/80">
@@ -24,10 +31,8 @@ export default function Home() {
             href="/"
             className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D94E1F] rounded-lg"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#D94E1F] flex items-center justify-center">
-              <UtensilsCrossed className="w-4 h-4 text-white" />
-            </span>
-            <span className="text-base font-bold tracking-tight text-stone-950">
+            <MelaLogo className="w-8 h-8 text-stone-950" />
+            <span className="text-xl font-extrabold tracking-[-0.03em] text-stone-950 [font-family:var(--font-bricolage),sans-serif]">
               Mela
             </span>
             <span className="text-xs text-stone-400 border-l border-stone-200 pl-2 hidden sm:inline">
@@ -69,10 +74,8 @@ export default function Home() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-12 border-b border-white/10">
             <div className="space-y-2 max-w-md">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-lg bg-[#D94E1F] flex items-center justify-center">
-                  <UtensilsCrossed className="w-4 h-4 text-white" />
-                </span>
-                <span className="text-lg font-bold tracking-tight text-white">
+                <MelaLogo className="w-8 h-8 text-white" />
+                <span className="text-2xl font-extrabold tracking-[-0.03em] text-white [font-family:var(--font-bricolage),sans-serif]">
                   Mela
                 </span>
                 <span className="text-xs text-stone-400 border-l border-white/15 pl-2">

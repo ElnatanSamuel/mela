@@ -35,11 +35,11 @@ export default async function DashboardLayout({
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-border flex items-center justify-between pl-14 pr-6 md:px-8 bg-card">
           <div className="flex items-center gap-4">
-            <div className="px-3 py-1.5 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-[10px] font-black uppercase tracking-widest rounded-[4px]">
+            <div className="px-3 py-1.5 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-[10px] font-black uppercase tracking-widest rounded-lg">
               {roleInfo.role === "owner" ? "Owner" : roleInfo.role === "manager" ? "Manager" : "Waiter"}
             </div>
             {isOnBranch && (
-              <div className="px-3 py-1.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 text-[10px] font-black uppercase tracking-widest rounded-[4px]">
+              <div className="px-3 py-1.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 text-[10px] font-black uppercase tracking-widest rounded-lg">
                 Branch: {roleInfo.hotelName}
               </div>
             )}

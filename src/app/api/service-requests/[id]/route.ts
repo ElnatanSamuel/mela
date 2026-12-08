@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { serviceRequests } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { getKitchenSession } from "@/lib/kitchen-auth";
 import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
@@ -10,7 +11,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const roleInfo = await getUserRole();
-  if (!roleInfo || !roleInfo.hotelId) {
+  const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const hotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
+  if (!hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -24,7 +27,7 @@ export async function PATCH(
   const [updated] = await db
     .update(serviceRequests)
     .set({ status })
-    .where(and(eq(serviceRequests.id, id), eq(serviceRequests.hotelId, roleInfo.hotelId)))
+    .where(and(eq(serviceRequests.id, id), eq(serviceRequests.hotelId, hotelId)))
     .returning();
 
   if (!updated) {
@@ -32,8 +35,8 @@ export async function PATCH(
   }
 
   await logAudit({
-    hotelId: roleInfo.hotelId!,
-    userId: roleInfo.userId,
+    hotelId,
+    userId: roleInfo?.userId || kitchenSession?.userId || null,
     action: 'UPDATE_SERVICE_REQUEST',
     entityType: 'service_request',
     entityId: id,

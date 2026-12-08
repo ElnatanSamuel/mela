@@ -4,10 +4,14 @@ import { orders, orderItems, transactions, auditLogs, tables, hotels } from "@/d
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { csvRow } from "@/lib/order-pricing";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function GET(req: NextRequest) {
   const roleInfo = await getUserRole();
   if (!roleInfo) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const type = searchParams.get("type");
@@ -25,19 +29,25 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const fromDate = from ? new Date(from) : null;
+  const toDate = to ? new Date(to + "T23:59:59.999Z") : null;
+  if ((fromDate && Number.isNaN(fromDate.getTime())) || (toDate && Number.isNaN(toDate.getTime()))) {
+    return NextResponse.json({ error: "Invalid date range" }, { status: 400 });
+  }
+
   const dateFilter = and(
-    from ? gte(orders.createdAt, new Date(from)) : undefined,
-    to ? lte(orders.createdAt, new Date(to + "T23:59:59.999Z")) : undefined,
+    fromDate ? gte(orders.createdAt, fromDate) : undefined,
+    toDate ? lte(orders.createdAt, toDate) : undefined,
   );
 
   const dateFilterAudit = and(
-    from ? gte(auditLogs.createdAt, new Date(from)) : undefined,
-    to ? lte(auditLogs.createdAt, new Date(to + "T23:59:59.999Z")) : undefined,
+    fromDate ? gte(auditLogs.createdAt, fromDate) : undefined,
+    toDate ? lte(auditLogs.createdAt, toDate) : undefined,
   );
 
   const dateFilterTransactions = and(
-    from ? gte(transactions.createdAt, new Date(from)) : undefined,
-    to ? lte(transactions.createdAt, new Date(to + "T23:59:59.999Z")) : undefined,
+    fromDate ? gte(transactions.createdAt, fromDate) : undefined,
+    toDate ? lte(transactions.createdAt, toDate) : undefined,
   );
 
   let csv = "";
@@ -87,46 +97,38 @@ export async function GET(req: NextRequest) {
   }
 
   if (type === "revenue") {
-    const rows = await db
-      .select({
-        date: sql<string>`DATE(${orders.createdAt})`,
-        orderCount: sql<number>`COUNT(*)::int`,
-        totalRevenue: sql<string>`COALESCE(SUM(${orders.totalAmount})::text, '0')`,
-      })
-      .from(orders)
-      .where(and(eq(orders.hotelId, hotelId), dateFilter, eq(orders.paymentStatus, "paid")))
-      .groupBy(sql`DATE(${orders.createdAt})`)
-      .orderBy(sql`DATE(${orders.createdAt})`);
+    const orderAddisDate = sql`to_char(${orders.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD')`;
+    const txAddisDate = sql`to_char(${transactions.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD')`;
 
+    const [rows, txRows] = await Promise.all([
+      db
+        .select({
+          date: sql<string>`${orderAddisDate}`,
+          orderCount: sql<number>`COUNT(*)::int`,
+          totalRevenue: sql<string>`COALESCE(SUM(${orders.totalAmount})::text, '0')`,
+        })
+        .from(orders)
+        .where(and(eq(orders.hotelId, hotelId), dateFilter, eq(orders.paymentStatus, "paid")))
+        .groupBy(orderAddisDate)
+        .orderBy(orderAddisDate),
+      db
+        .select({
+          date: sql<string>`${txAddisDate}`,
+          cashRevenue: sql<string>`COALESCE(SUM(CASE WHEN ${transactions.paymentMethod} = 'cash' THEN ${transactions.amount} ELSE 0 END)::text, '0')`,
+          digitalRevenue: sql<string>`COALESCE(SUM(CASE WHEN ${transactions.paymentMethod} != 'cash' THEN ${transactions.amount} ELSE 0 END)::text, '0')`,
+        })
+        .from(transactions)
+        .where(and(eq(transactions.hotelId, hotelId), eq(transactions.status, "success"), dateFilterTransactions))
+        .groupBy(txAddisDate),
+    ]);
+
+    const txByDate = new Map(txRows.map((t) => [t.date, t]));
     csv = "Date,Total Orders,Total Revenue,Cash Revenue,Digital Revenue,Avg Order Value\n";
 
     for (const r of rows) {
-      const cashTxns = await db
-        .select({
-          total: sql<string>`COALESCE(SUM(${transactions.amount})::text, '0')`,
-        })
-        .from(transactions)
-        .where(and(
-          eq(transactions.hotelId, hotelId),
-          eq(transactions.paymentMethod, "cash"),
-          sql`DATE(${transactions.createdAt}) = ${r.date}`,
-          dateFilterTransactions,
-        ));
-
-      const digitalTxns = await db
-        .select({
-          total: sql<string>`COALESCE(SUM(${transactions.amount})::text, '0')`,
-        })
-        .from(transactions)
-        .where(and(
-          eq(transactions.hotelId, hotelId),
-          sql`${transactions.paymentMethod} != 'cash'`,
-          sql`DATE(${transactions.createdAt}) = ${r.date}`,
-          dateFilterTransactions,
-        ));
-
-      const cashRevenue = cashTxns[0]?.total || "0";
-      const digitalRevenue = digitalTxns[0]?.total || "0";
+      const txDay = txByDate.get(r.date);
+      const cashRevenue = txDay?.cashRevenue || "0";
+      const digitalRevenue = txDay?.digitalRevenue || "0";
       const totalRev = parseFloat(r.totalRevenue);
       const avgOrder = r.orderCount > 0 ? (totalRev / r.orderCount).toFixed(2) : "0.00";
 

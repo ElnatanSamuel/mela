@@ -8,7 +8,40 @@ function getJwtSecret(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export async function getKitchenSession(req: Request): Promise<{ hotelId: string } | null> {
+export interface KitchenSession {
+  hotelId: string;
+  userId?: string;
+  role?: string;
+  staffName?: string;
+  hotelName?: string;
+}
+
+export async function verifyKitchenSessionToken(
+  token: string | undefined
+): Promise<KitchenSession | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, getJwtSecret());
+    if (
+      payload.purpose === "hotel_invite" ||
+      typeof payload.hotelId !== "string" ||
+      !payload.hotelId
+    ) {
+      return null;
+    }
+    return {
+      hotelId: payload.hotelId,
+      userId: typeof payload.userId === "string" ? payload.userId : undefined,
+      role: typeof payload.role === "string" ? payload.role : undefined,
+      staffName: typeof payload.staffName === "string" ? payload.staffName : undefined,
+      hotelName: typeof payload.hotelName === "string" ? payload.hotelName : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getKitchenSession(req: Request): Promise<KitchenSession | null> {
   try {
     const cookieHeader = req.headers.get("cookie") || "";
     const cookies = Object.fromEntries(
@@ -17,10 +50,7 @@ export async function getKitchenSession(req: Request): Promise<{ hotelId: string
         return [key, val.join("=")];
       })
     );
-    const token = cookies["kitchen-session"];
-    if (!token) return null;
-    const { payload } = await jwtVerify(token, getJwtSecret());
-    return { hotelId: payload.hotelId as string };
+    return verifyKitchenSessionToken(cookies["kitchen-session"]);
   } catch {
     return null;
   }
@@ -31,6 +61,7 @@ export async function signKitchenSession(payload: {
   hotelName: string;
   staffName: string;
   role: string;
+  userId?: string;
 }): Promise<string> {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })

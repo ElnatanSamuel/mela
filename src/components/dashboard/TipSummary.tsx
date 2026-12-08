@@ -23,7 +23,7 @@ export default function TipSummary({ hotelId }: { hotelId: string }) {
 
   if (isLoading) {
     return (
-      <div className="bg-card border border-border rounded-[6px] p-5 shadow-sm dark:shadow-black/10">
+      <div className="bg-card border border-border rounded-xl p-5 shadow-sm dark:shadow-black/10">
         <div className="flex items-center justify-center h-24">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
@@ -32,7 +32,7 @@ export default function TipSummary({ hotelId }: { hotelId: string }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-[6px] p-5 shadow-sm dark:shadow-black/10 space-y-4">
+    <div className="bg-card border border-border rounded-xl p-5 shadow-sm dark:shadow-black/10 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Coins className="w-4 h-4 text-muted-foreground" />

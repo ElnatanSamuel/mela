@@ -42,7 +42,7 @@ export function ConfirmModal({
           <button
             onClick={onConfirm}
             disabled={isLoading}
-            className={`w-full py-4 text-[10px] font-black uppercase tracking-widest rounded-[4px] transition-all flex justify-center items-center gap-2 ${
+            className={`w-full py-4 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all flex justify-center items-center gap-2 ${
               variant === "danger"
                 ? "bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
                 : "bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shadow-lg"

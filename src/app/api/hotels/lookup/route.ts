@@ -12,19 +12,11 @@ export async function GET(req: Request) {
 
     // Token-based lookup (secure, unguessable) — allow pending hotels
     if (token) {
-      let [hotel] = await db
+      const [hotel] = await db
         .select({ id: hotels.id, name: hotels.name, slug: hotels.slug })
         .from(hotels)
-        .where(eq(hotels.clockToken, token))
+        .where(or(eq(hotels.clockToken, token), eq(hotels.kitchenToken, token)))
         .limit(1);
-
-      if (!hotel) {
-        [hotel] = await db
-          .select({ id: hotels.id, name: hotels.name, slug: hotels.slug })
-          .from(hotels)
-          .where(eq(hotels.kitchenToken, token))
-          .limit(1);
-      }
 
       if (!hotel) {
         return NextResponse.json({ error: "Hotel not found" }, { status: 404 });

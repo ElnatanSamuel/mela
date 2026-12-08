@@ -34,6 +34,21 @@ export async function POST(req: Request) {
 
     const newSettings = await req.json();
 
+    if (newSettings.vatRate !== undefined) {
+      const vat = Number(newSettings.vatRate);
+      if (!Number.isFinite(vat) || vat < 0 || vat > 1) {
+        return NextResponse.json({ error: "Invalid vatRate (must be between 0 and 1)" }, { status: 400 });
+      }
+      newSettings.vatRate = vat;
+    }
+    if (newSettings.serviceChargeRate !== undefined) {
+      const sc = Number(newSettings.serviceChargeRate);
+      if (!Number.isFinite(sc) || sc < 0 || sc > 1) {
+        return NextResponse.json({ error: "Invalid serviceChargeRate (must be between 0 and 1)" }, { status: 400 });
+      }
+      newSettings.serviceChargeRate = sc;
+    }
+
     // Get existing settings
     const [hotel] = await db
       .select({ settings: hotels.settings })

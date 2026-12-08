@@ -17,9 +17,20 @@ export async function PATCH(
   const { id } = await params;
   const body = await req.json();
 
+  const updates: Partial<typeof dietaryTags.$inferInsert> = {};
+  if (typeof body.name === "string" && body.name.trim()) updates.name = body.name.trim();
+  if (typeof body.slug === "string" && body.slug.trim()) updates.slug = body.slug.trim();
+  if (typeof body.icon === "string") updates.icon = body.icon;
+  if (typeof body.color === "string") updates.color = body.color;
+  if (typeof body.isAllergen === "boolean") updates.isAllergen = body.isAllergen;
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
+  }
+
   const [updated] = await db
     .update(dietaryTags)
-    .set(body)
+    .set(updates)
     .where(
       and(
         eq(dietaryTags.id, id),

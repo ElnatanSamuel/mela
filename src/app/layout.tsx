@@ -18,6 +18,10 @@ export const metadata: Metadata = {
   title: "Mela | Hotel Menu & Payment System",
   description: "High-performance hospitality platform for the Ethiopian market.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/logo.svg",
+    apple: "/icons/icon-192.svg",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -26,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#171717",
+  themeColor: "#141210",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

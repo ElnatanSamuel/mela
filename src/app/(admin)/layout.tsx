@@ -1,5 +1,5 @@
 import React from "react";
-import { getSession, getUserRole } from "@/lib/auth-utils";
+import { getSession, getUserRoleResult } from "@/lib/auth-utils";
 import { signOut } from "@/lib/actions";
 import { ShieldAlert } from "lucide-react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
@@ -30,7 +30,27 @@ export default async function SystemAdminLayout({
     );
   }
 
-  const roleInfo = await getUserRole();
+  const { roleInfo, dbError } = await getUserRoleResult();
+
+  if (dbError) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-8 space-y-6">
+        <ShieldAlert className="w-16 h-16 text-foreground" />
+        <h1 className="text-2xl font-black uppercase tracking-tighter">
+          Database Unavailable
+        </h1>
+        <p className="text-muted-foreground text-sm text-center max-w-md">
+          Could not reach the database to verify your admin access. Please try again.
+        </p>
+        <a
+          href="/admin"
+          className="bg-primary text-primary-foreground px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all"
+        >
+          Retry
+        </a>
+      </div>
+    );
+  }
 
   if (!roleInfo || roleInfo.role !== "platform_admin") {
     return (
@@ -44,7 +64,7 @@ export default async function SystemAdminLayout({
         </p>
         <a
           href="/dashboard"
-          className="bg-primary text-primary-foreground px-6 py-4 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all"
+          className="bg-primary text-primary-foreground px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all"
         >
           Go to Dashboard
         </a>
@@ -59,7 +79,7 @@ export default async function SystemAdminLayout({
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-border flex items-center justify-between pl-14 pr-6 md:px-8 bg-card">
           <div className="flex items-center gap-4">
-            <div className="px-3 py-1.5 bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest rounded-[4px]">
+            <div className="px-3 py-1.5 bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg">
               Admin
             </div>
           </div>

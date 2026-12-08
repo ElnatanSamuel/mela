@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Users, Shield, Building2, Calendar } from "lucide-react";
+import { Users, Shield, Building2, Calendar, Clock, Banknote } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 import { UserRowActions } from "@/components/admin/UserActions";
 import {
   AdminPill,
@@ -19,6 +20,10 @@ export interface AdminUserRow {
   userId: string;
   name: string | null;
   role: string;
+  payType?: string;
+  payRate?: string;
+  isClockedIn?: boolean;
+  clockInTime?: string | null;
   hotelName: string | null;
   createdAt: string | null;
 }
@@ -82,6 +87,8 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
               <AdminTh icon={<Users className="w-3.5 h-3.5" />}>Name</AdminTh>
               <AdminTh icon={<Shield className="w-3.5 h-3.5" />}>Role</AdminTh>
               <AdminTh icon={<Building2 className="w-3.5 h-3.5" />}>Hotel</AdminTh>
+              <AdminTh icon={<Clock className="w-3.5 h-3.5" />}>Clock</AdminTh>
+              <AdminTh icon={<Banknote className="w-3.5 h-3.5" />}>Pay</AdminTh>
               <AdminTh icon={<Calendar className="w-3.5 h-3.5" />}>Added</AdminTh>
               <AdminTh align="right">Actions</AdminTh>
             </tr>
@@ -89,7 +96,7 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
           <tbody>
             {paginated.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center">
+                <td colSpan={7} className="px-5 py-12 text-center">
                   <Users className="w-6 h-6 text-muted-foreground/40 mx-auto mb-2" />
                   <p className="text-xs font-medium text-muted-foreground">
                     No users found
@@ -113,7 +120,7 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
                     <AdminPill
                       variant={
                         u.role === "platform_admin"
-                          ? "purple"
+                          ? "amber"
                           : u.role === "owner"
                             ? "blue"
                             : u.role === "manager"
@@ -126,6 +133,18 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
                   </td>
                   <td className={`${TABLE_TD} text-muted-foreground`}>
                     {u.hotelName || "Platform"}
+                  </td>
+                  <td className={TABLE_TD}>
+                    <AdminPill variant={u.isClockedIn ? "green" : "neutral"}>
+                      {u.isClockedIn
+                        ? `In ${u.clockInTime ? new Date(u.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}`
+                        : "Out"}
+                    </AdminPill>
+                  </td>
+                  <td className={`${TABLE_TD} text-muted-foreground font-mono`}>
+                    {Number(u.payRate || 0) > 0
+                      ? `${formatCurrency(u.payRate || "0")}/${u.payType === "monthly" ? "mo" : "hr"}`
+                      : "—"}
                   </td>
                   <td className={`${TABLE_TD} text-muted-foreground`}>
                     {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "N/A"}

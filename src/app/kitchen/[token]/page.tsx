@@ -327,7 +327,7 @@ export default function KitchenTokenPage() {
                 type="password"
                 value={pin}
                 onChange={(e) => { setPin(e.target.value); setPinError(""); }}
-                onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4) verifyPinMutation.mutate(); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4 && !verifyPinMutation.isPending) verifyPinMutation.mutate(); }}
                 placeholder="Enter kitchen PIN"
                 maxLength={6}
                 autoFocus
@@ -387,19 +387,19 @@ export default function KitchenTokenPage() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-orange-500 rounded-[4px] flex items-center justify-center">
+          <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
             <ChefHat className="w-4 h-4 text-white" />
           </div>
           <div>
             <h1 className="text-sm font-black uppercase tracking-tight text-foreground">{hotelData?.hotelName}</h1>
             <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Kitchen Display</p>
           </div>
-          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-muted px-2 py-0.5 rounded-[2px] ml-2">
+          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-muted px-2 py-0.5 rounded ml-2">
             {newOrders.length + preparing.length + ready.length}
           </span>
         </div>
         <button onClick={() => setSoundEnabled(!soundEnabled)}
-          className={cn("w-8 h-8 rounded-[4px] flex items-center justify-center transition-colors", soundEnabled ? "bg-orange-500/10 text-orange-500" : "bg-muted text-muted-foreground")}>
+          className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-colors", soundEnabled ? "bg-orange-500/10 text-orange-500" : "bg-muted text-muted-foreground")}>
           {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
         </button>
       </div>
@@ -409,7 +409,7 @@ export default function KitchenTokenPage() {
         {columns.map((col) => (
           <div key={col.label} className="flex-1 min-w-[280px] flex flex-col">
             {/* Column header */}
-            <div className={cn("flex items-center gap-2 px-3 py-2 rounded-[4px] mb-3", col.bg, "border", col.border)}>
+            <div className={cn("flex items-center gap-2 px-3 py-2 rounded-lg mb-3", col.bg, "border", col.border)}>
               <div className={cn("w-2 h-2 rounded-full", col.dot)} />
               <span className={cn("text-[10px] font-black uppercase tracking-widest", col.color)}>{col.label}</span>
               <span className="ml-auto text-[10px] font-black text-muted-foreground">{col.orders.length}</span>
@@ -428,7 +428,7 @@ export default function KitchenTokenPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                       className={cn(
-                        "bg-card rounded-[4px] border border-border shadow-sm",
+                        "bg-card rounded-lg border border-border shadow-sm",
                         isNew && "border-l-2 border-l-orange-500"
                       )}
                     >
@@ -458,12 +458,19 @@ export default function KitchenTokenPage() {
                         {next && (
                           <button
                             onClick={() => updateStatusMutation.mutate({ id: order.id, status: next })}
+                            disabled={updateStatusMutation.isPending && updateStatusMutation.variables?.id === order.id}
                             className={cn(
-                              "w-full py-1.5 rounded-[3px] text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1 transition-all active:scale-[0.97]",
+                              "w-full py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1 transition-all active:scale-[0.97] disabled:opacity-50",
                               getButtonColor(order.status)
                             )}
                           >
-                            {getButtonLabel(order.status)} <ChevronRight className="w-3 h-3" />
+                            {updateStatusMutation.isPending && updateStatusMutation.variables?.id === order.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <>
+                                {getButtonLabel(order.status)} <ChevronRight className="w-3 h-3" />
+                              </>
+                            )}
                           </button>
                         )}
                       </div>

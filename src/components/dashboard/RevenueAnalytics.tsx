@@ -24,7 +24,7 @@ interface AnalyticsData {
   avgTransaction: number;
 }
 
-const COLORS = ["#171717", "#404040", "#737373", "#a3a3a3"];
+const COLORS = ["#1d4ed8", "#d97706", "#059669", "#0284c7"];
 
 export default function RevenueAnalytics() {
   const { data: stats, isLoading } = useQuery<AnalyticsData>({
@@ -33,7 +33,7 @@ export default function RevenueAnalytics() {
   });
 
   if (isLoading) {
-    return <div className="h-[400px] bg-muted animate-pulse rounded-[6px] border border-border" />;
+    return <div className="h-[400px] bg-muted animate-pulse rounded-xl border border-border" />;
   }
 
   return (
@@ -45,12 +45,12 @@ export default function RevenueAnalytics() {
           { label: "Payment Mix", value: stats?.paymentChannels.length || 0, icon: CreditCard, trend: "Live", desc: "Active payment methods" },
           { label: "Activity", value: stats?.weeklyRevenue.length || 0, icon: TrendingUp, trend: "7d", desc: "Days with sales" },
         ].map((stat) => (
-          <div key={stat.label} className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10 hover:shadow-md transition-all">
+          <div key={stat.label} className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10 hover:shadow-md transition-all">
             <div className="flex justify-between items-start mb-4">
-              <div className="p-2 rounded-[4px] bg-muted border border-border">
+              <div className="p-2 rounded-lg bg-muted border border-border">
                 <stat.icon className="w-4 h-4 text-foreground" />
               </div>
-              <span className="text-[9px] font-black uppercase tracking-widest text-foreground border border-border bg-card px-2 py-0.5 rounded-[4px]">
+              <span className="text-[9px] font-black uppercase tracking-widest text-foreground border border-border bg-card px-2 py-0.5 rounded-lg">
                 {stat.trend}
               </span>
             </div>
@@ -65,7 +65,7 @@ export default function RevenueAnalytics() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Weekly Sales Chart */}
-        <div className="lg:col-span-2 bg-card border border-border rounded-[6px] p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden">
+        <div className="lg:col-span-2 bg-card border border-border rounded-xl p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden">
           <div className="flex justify-between items-center mb-10 relative z-10">
             <div>
               <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Sales Flow</h3>
@@ -105,7 +105,7 @@ export default function RevenueAnalytics() {
         </div>
 
         {/* Payment Channels */}
-        <div className="bg-card border border-border rounded-[6px] p-8 shadow-sm dark:shadow-black/10 flex flex-col justify-between">
+        <div className="bg-card border border-border rounded-xl p-8 shadow-sm dark:shadow-black/10 flex flex-col justify-between">
           <div>
             <div className="mb-10">
               <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Payment Channels</h3>
@@ -138,7 +138,7 @@ export default function RevenueAnalytics() {
 
             <div className="space-y-3">
               {stats?.paymentChannels.map((source, index) => (
-                <div key={source.name} className="flex items-center justify-between p-3 rounded-[4px] border border-border hover:border-foreground transition-all group">
+                <div key={source.name} className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-foreground transition-all group">
                   <div className="flex items-center gap-3">
                     <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
                     <span className="text-[10px] text-muted-foreground font-black uppercase tracking-tight">{source.name}</span>

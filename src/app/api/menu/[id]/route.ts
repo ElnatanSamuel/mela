@@ -4,6 +4,7 @@ import { menuItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources, sanitizeMenuItemInput } from "@/lib/menu-table-validation";
 
 export async function PATCH(
   req: Request,
@@ -12,23 +13,18 @@ export async function PATCH(
   const roleInfo = await getUserRole();
   if (!roleInfo || !roleInfo.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const allowedRoles = ['owner', 'manager', 'platform_admin'];
-  if (!allowedRoles.includes(roleInfo.role)) {
-    return NextResponse.json({ 
-      error: `Forbidden: Role '${roleInfo.role}' cannot modify menu items.` 
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({
+      error: `Forbidden: Role '${roleInfo.role}' cannot modify menu items.`
     }, { status: 403 });
   }
 
   const body = await req.json();
   const { id } = await params;
 
-  const allowedFields: Record<string, any> = {};
-  for (const key of [
-    "isAvailable", "price", "name", "nameAm", "imageUrl", "categoryId",
-    "description", "descriptionAm", "estimatedPrepTime",
-    "isSpicy", "isVegetarian", "isDailySpecial", "hasModifiers", "status", "tags",
-  ]) {
-    if (body[key] !== undefined) allowedFields[key] = body[key];
+  const { data: allowedFields, error } = sanitizeMenuItemInput(body, { partial: true });
+  if (error || !allowedFields || Object.keys(allowedFields).length === 0) {
+    return NextResponse.json({ error: error || "No valid fields to update" }, { status: 400 });
   }
 
   const [updatedItem] = await db

@@ -49,7 +49,7 @@ export default function BulkTableImport() {
   });
 
   return (
-    <div className="bg-card border border-border rounded-[6px] overflow-hidden shadow-sm">
+    <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between p-6 hover:bg-muted transition-colors"
@@ -78,7 +78,7 @@ export default function BulkTableImport() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="1, 2, 3, 4, 5&#10;or&#10;1&#10;2&#10;3&#10;4&#10;5"
               rows={5}
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground resize-none"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground resize-none"
             />
           </div>
 
@@ -90,7 +90,7 @@ export default function BulkTableImport() {
               <select
                 value={sectionId}
                 onChange={(e) => setSectionId(e.target.value)}
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground appearance-none"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground appearance-none"
               >
                 <option value="">No section</option>
                 {sections.map((s) => (
@@ -107,9 +107,9 @@ export default function BulkTableImport() {
               <input
                 type="number"
                 value={capacity}
-                onChange={(e) => setCapacity(Number(e.target.value))}
+                onChange={(e) => setCapacity(Math.max(1, Number(e.target.value) || 1))}
                 min={1}
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
               />
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function BulkTableImport() {
                 {parsedNumbers.map((num, i) => (
                   <span
                     key={i}
-                    className="px-3 py-1.5 bg-muted border border-border rounded-[4px] text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                    className="px-3 py-1.5 bg-muted border border-border rounded-lg text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
                   >
                     {num}
                   </span>
@@ -135,7 +135,7 @@ export default function BulkTableImport() {
           <button
             onClick={() => bulkMutation.mutate()}
             disabled={parsedNumbers.length === 0 || bulkMutation.isPending}
-            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50"
           >
             {bulkMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -146,13 +146,13 @@ export default function BulkTableImport() {
           </button>
 
           {bulkMutation.isSuccess && (
-            <div className="p-4 bg-green-500/10 border border-green-500/20 rounded-[4px] text-[10px] font-black uppercase tracking-widest text-green-600 dark:text-green-400 text-center">
+            <div className="p-4 bg-green-500/10 border border-green-500/20 rounded-lg text-[10px] font-black uppercase tracking-widest text-green-600 dark:text-green-400 text-center">
               Successfully created {bulkMutation.data.count} tables
             </div>
           )}
 
           {bulkMutation.isError && (
-            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-[4px] text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 text-center">
+            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-[10px] font-black uppercase tracking-widest text-red-600 dark:text-red-400 text-center">
               Import failed. Please try again.
             </div>
           )}

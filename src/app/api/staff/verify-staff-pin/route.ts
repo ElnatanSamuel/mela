@@ -1,48 +1,106 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { hotelUsers } from "@/db/schema";
+import { hotels, hotelUsers } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { getUserRole } from "@/lib/auth-utils";
+import { getKitchenSession, signKitchenSession } from "@/lib/kitchen-auth";
+import {
+  getClientIp,
+  checkPinRateLimit,
+  recordPinFailure,
+  clearPinFailures,
+} from "@/lib/rate-limit";
+import {
+  resolveHotelByToken,
+  getAssignmentContext,
+  getWaiterOrders,
+  getWaiterServiceRequests,
+  verifyActiveHotelStaff,
+} from "@/lib/waiter-data";
 
-const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 15 * 60 * 1000;
-const attempts = new Map<string, { count: number; resetAt: number }>();
 
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  if (attempts.size > 5000) {
-    for (const [k, v] of attempts) {
-      if (v.resetAt <= now) attempts.delete(k);
-    }
+
+async function resolveHotel(hotelId?: string, token?: string) {
+  if (token) {
+    return resolveHotelByToken(token);
   }
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    return true;
+  if (hotelId) {
+    const [hotel] = await db
+      .select({ id: hotels.id, name: hotels.name, settings: hotels.settings })
+      .from(hotels)
+      .where(eq(hotels.id, hotelId))
+      .limit(1);
+    return hotel || null;
   }
-  return entry.count < MAX_ATTEMPTS;
+  return null;
 }
 
-function recordFailure(key: string): void {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-  } else {
-    entry.count += 1;
+export async function GET(req: Request) {
+  try {
+    const session = await getKitchenSession(req);
+    if (!session?.hotelId || !session.userId) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const token = searchParams.get("token") || undefined;
+    const [hotel, isActiveStaff] = await Promise.all([
+      resolveHotel(session.hotelId, token),
+      verifyActiveHotelStaff(session.hotelId, session.userId),
+    ]);
+    if (!hotel || hotel.id !== session.hotelId || !isActiveStaff) {
+      return NextResponse.json({ error: "Hotel mismatch" }, { status: 401 });
+    }
+
+    const { assignmentEnabled, assignedTableIds } = await getAssignmentContext(
+      hotel.id,
+      hotel.settings,
+      session.role || "waiter",
+      session.userId
+    );
+
+    return NextResponse.json({
+      userId: session.userId,
+      name: session.staffName || "Waiter",
+      role: session.role || "waiter",
+      hotelId: hotel.id,
+      hotelName: hotel.name,
+      assignmentEnabled,
+      assignedTableIds,
+    });
+  } catch (error) {
+    console.error("Staff session GET error:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+}
+
+export async function DELETE() {
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set("kitchen-session", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
 }
 
 export async function POST(req: Request) {
   try {
-    const { hotelId, pin } = await req.json();
+    const { hotelId: bodyHotelId, token, pin, includeBoard } = await req.json();
 
-    if (!hotelId || !pin) {
-      return NextResponse.json({ error: "hotelId and pin required" }, { status: 400 });
+    if ((!bodyHotelId && !token) || !pin) {
+      return NextResponse.json({ error: "hotelId or token, and pin required" }, { status: 400 });
     }
 
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-    const rateKey = `${ip}:${hotelId}`;
-    if (!checkRateLimit(rateKey)) {
+    const hotel = await resolveHotel(bodyHotelId, token);
+    if (!hotel) {
+      return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
+    }
+
+    const ip = getClientIp(req);
+    const rateKey = `staff-pin:${ip}:${hotel.id}`;
+    if (!checkPinRateLimit(rateKey)) {
       return NextResponse.json({ error: "Too many failed PIN attempts. Try again later." }, { status: 429 });
     }
 
@@ -54,21 +112,58 @@ export async function POST(req: Request) {
     const [staff] = await db
       .select({ userId: hotelUsers.userId, name: hotelUsers.name, role: hotelUsers.role })
       .from(hotelUsers)
-      .where(and(eq(hotelUsers.hotelId, hotelId), eq(hotelUsers.pin, pinStr)))
+      .where(and(eq(hotelUsers.hotelId, hotel.id), eq(hotelUsers.pin, pinStr)))
       .limit(1);
 
     if (!staff) {
-      recordFailure(rateKey);
+      recordPinFailure(rateKey);
       return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
     }
 
-    attempts.delete(rateKey);
-    const roleInfo = await getUserRole().catch(() => null);
-    if (roleInfo?.hotelId === hotelId) {
-      return NextResponse.json(staff);
-    }
+    clearPinFailures(rateKey);
 
-    return NextResponse.json({ name: staff.name, role: staff.role });
+    const [sessionToken, assignmentCtx] = await Promise.all([
+      signKitchenSession({
+        hotelId: hotel.id,
+        hotelName: hotel.name,
+        staffName: staff.name || "Waiter",
+        role: staff.role,
+        userId: staff.userId,
+      }),
+      getAssignmentContext(hotel.id, hotel.settings, staff.role, staff.userId),
+    ]);
+
+    const { assignmentEnabled, assignedTableIds } = assignmentCtx;
+    const scopedTableIds =
+      assignmentEnabled && staff.role === "waiter" ? assignedTableIds : null;
+
+    const boardData = includeBoard
+      ? await Promise.all([
+          getWaiterOrders({ hotelId: hotel.id, tableIds: scopedTableIds, todayOnly: true }),
+          getWaiterServiceRequests({ hotelId: hotel.id, tableIds: scopedTableIds }),
+        ])
+      : null;
+
+    const response = NextResponse.json({
+      userId: staff.userId,
+      name: staff.name || "Waiter",
+      role: staff.role,
+      hotelId: hotel.id,
+      hotelName: hotel.name,
+      assignmentEnabled,
+      assignedTableIds,
+      ...(boardData ? { orders: boardData[0], requests: boardData[1] } : {}),
+    });
+
+    response.cookies.set("kitchen-session", sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 12,
+    });
+
+    return response;
   } catch (error) {
     console.error("Staff PIN verify error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

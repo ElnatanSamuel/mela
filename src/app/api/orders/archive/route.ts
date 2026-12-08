@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, sql, desc, lt, inArray } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function POST() {
   const roleInfo = await getUserRole();
   if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const cutoff = new Date();
@@ -20,7 +24,8 @@ export async function POST() {
       and(
         eq(orders.hotelId, roleInfo.hotelId),
         eq(orders.isArchived, false),
-        sql`${orders.createdAt} < ${cutoff}`
+        inArray(orders.status, ["completed", "cancelled"]),
+        lt(orders.createdAt, cutoff)
       )
     )
     .returning({ id: orders.id });

@@ -10,7 +10,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="p-2 rounded-[4px] text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
+      className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
       aria-label="Toggle theme"
     >
       <Sun className="w-4 h-4 hidden dark:block" />

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { reservations } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
 
@@ -38,7 +38,7 @@ export async function PATCH(
   const [updated] = await db
     .update(reservations)
     .set(updateData)
-    .where(eq(reservations.id, id))
+    .where(and(eq(reservations.id, id), eq(reservations.hotelId, roleInfo.hotelId)))
     .returning();
 
   if (!updated) {
@@ -70,7 +70,7 @@ export async function DELETE(
 
   const [deleted] = await db
     .delete(reservations)
-    .where(eq(reservations.id, id))
+    .where(and(eq(reservations.id, id), eq(reservations.hotelId, roleInfo.hotelId)))
     .returning();
 
   if (!deleted) {

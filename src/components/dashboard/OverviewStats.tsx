@@ -51,7 +51,7 @@ const PIE_COLORS = ["var(--color-chart-primary)", "var(--color-chart-secondary)"
 function ChartTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-card border border-border rounded-[6px] shadow-sm px-4 py-3">
+    <div className="bg-card border border-border rounded-xl shadow-sm px-4 py-3">
       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
       <p className="text-sm font-black text-foreground">{formatCurrency(payload[0].value)}</p>
     </div>
@@ -61,7 +61,7 @@ function ChartTooltip({ active, payload, label }: any) {
 function PieTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-card border border-border rounded-[6px] shadow-sm px-4 py-3">
+    <div className="bg-card border border-border rounded-xl shadow-sm px-4 py-3">
       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{payload[0].name}</p>
       <p className="text-sm font-black text-foreground">{formatCurrency(payload[0].value)}</p>
     </div>
@@ -80,12 +80,12 @@ export default function OverviewStats() {
       <div className="space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 bg-muted animate-pulse rounded-[6px] border border-border shadow-sm" />
+            <div key={i} className="h-32 bg-muted animate-pulse rounded-xl border border-border shadow-sm" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 h-72 bg-muted animate-pulse rounded-[6px] border border-border shadow-sm" />
-          <div className="h-72 bg-muted animate-pulse rounded-[6px] border border-border shadow-sm" />
+          <div className="lg:col-span-2 h-72 bg-muted animate-pulse rounded-xl border border-border shadow-sm" />
+          <div className="h-72 bg-muted animate-pulse rounded-xl border border-border shadow-sm" />
         </div>
       </div>
     );
@@ -155,7 +155,7 @@ export default function OverviewStats() {
         </div>
 
         {/* Payment Channels */}
-        <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
           <div className="flex justify-between items-center mb-6">
             <div>
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Payments</p>
@@ -189,7 +189,7 @@ export default function OverviewStats() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center border-2 border-dashed border-border rounded-[6px]">
+              <div className="h-full flex items-center justify-center border-2 border-dashed border-border rounded-xl">
                 <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">No Data</p>
               </div>
             )}
@@ -200,7 +200,7 @@ export default function OverviewStats() {
       {/* Popular Items + Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Best Sellers */}
-        <div className="lg:col-span-2 bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10">
+        <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
           <div className="flex justify-between items-center mb-6">
             <div>
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Top Items</p>
@@ -212,7 +212,7 @@ export default function OverviewStats() {
               const maxQty = stats.bestSellers[0]?.totalQuantity || 1;
               const pct = Math.round((item.totalQuantity / maxQty) * 100);
               return (
-                <div key={item.id} className="flex items-center gap-4 p-3 border border-border rounded-[4px] hover:bg-muted transition-colors">
+                <div key={item.id} className="flex items-center gap-4 p-3 border border-border rounded-lg hover:bg-muted transition-colors">
                   <span className="text-[10px] font-black text-muted-foreground w-6">0{idx + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-black text-foreground uppercase tracking-tight truncate">{item.name}</p>
@@ -228,7 +228,7 @@ export default function OverviewStats() {
               );
             })}
             {(!stats?.bestSellers || stats.bestSellers.length === 0) && (
-              <div className="py-16 text-center border-2 border-dashed border-border rounded-[6px]">
+              <div className="py-16 text-center border-2 border-dashed border-border rounded-xl">
                 <ShoppingBag className="w-6 h-6 text-muted-foreground/30 mx-auto mb-2" />
                 <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">No Sales Yet</p>
               </div>
@@ -237,14 +237,14 @@ export default function OverviewStats() {
         </div>
 
         {/* Quick Insights */}
-        <div className="bg-muted border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10 flex flex-col">
+        <div className="bg-muted border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10 flex flex-col">
           <div className="flex items-center gap-2 mb-6">
             <Star className="w-4 h-4 text-primary" />
             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Insights</p>
           </div>
           <div className="flex-1 space-y-6">
             {stats?.todayTopPerformer ? (
-              <div className="p-4 bg-card border border-border rounded-[4px]">
+              <div className="p-4 bg-card border border-border rounded-lg">
                 <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-2">Top Seller</p>
                 <p className="text-sm font-black text-foreground tracking-tight">{stats.todayTopPerformer.name}</p>
                 <p className="text-[10px] text-muted-foreground mt-1">
@@ -252,16 +252,16 @@ export default function OverviewStats() {
                 </p>
               </div>
             ) : (
-              <div className="p-4 bg-card border border-border rounded-[4px]">
+              <div className="p-4 bg-card border border-border rounded-lg">
                 <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-2">Top Seller</p>
                 <p className="text-xs text-muted-foreground">Take orders to see insights.</p>
               </div>
             )}
-            <div className="p-4 bg-card border border-border rounded-[4px]">
+            <div className="p-4 bg-card border border-border rounded-lg">
               <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-2">Busiest Hour</p>
               <p className="text-lg font-black text-foreground">{stats?.busiestTime || "N/A"}</p>
             </div>
-            <div className="p-4 bg-card border border-border rounded-[4px]">
+            <div className="p-4 bg-card border border-border rounded-lg">
               <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-2">Avg Transaction</p>
               <p className="text-lg font-black text-foreground">{formatCurrency(stats?.avgTransaction || 0)}</p>
             </div>

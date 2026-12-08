@@ -20,7 +20,7 @@ async function test() {
 
   console.log('🔗 Attempting to connect to:', url.replace(/:([^@]+)@/, ':****@'));
 
-  const sql = postgres(url, { ssl: 'require', connect_timeout: 10 });
+  const sql = postgres(url, { ssl: 'require', connect_timeout: 30 });
 
   try {
     const result = await sql`SELECT 1 as connected`;

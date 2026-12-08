@@ -2,9 +2,21 @@ import { NextResponse } from "next/server";
 import { confirmSubscriptionByTxRef } from "@/lib/subscription-chapa";
 
 export async function GET(req: Request) {
+  return handleCallback(req);
+}
+
+export async function POST(req: Request) {
+  return handleCallback(req);
+}
+
+async function handleCallback(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const trxRef = searchParams.get("trx_ref");
+    let trxRef = searchParams.get("trx_ref") || searchParams.get("tx_ref");
+    if (!trxRef && req.method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      trxRef = body?.trx_ref || body?.tx_ref || null;
+    }
 
     if (!trxRef) {
       return new NextResponse("Missing trx_ref", { status: 400 });

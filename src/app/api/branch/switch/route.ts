@@ -57,6 +57,7 @@ export async function POST(req: Request) {
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, branchId, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 30, // 30 days
     sameSite: "lax",

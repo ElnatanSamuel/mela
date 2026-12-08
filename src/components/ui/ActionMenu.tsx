@@ -60,7 +60,7 @@ export default function ActionMenu({ actions }: ActionMenuProps) {
         ref={btnRef}
         type="button"
         onClick={toggleOpen}
-        className="p-2 rounded-[4px] text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
+        className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>

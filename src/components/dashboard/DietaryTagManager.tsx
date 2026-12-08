@@ -10,6 +10,7 @@ import {
   GripVertical,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 interface DietaryTag {
   id: string;
@@ -38,6 +39,7 @@ export default function DietaryTagManager() {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<DietaryTag | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DietaryTag | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     icon: "🌱",
@@ -131,7 +133,7 @@ export default function DietaryTagManager() {
         </div>
         <button
           onClick={() => openModal()}
-          className="bg-primary text-primary-foreground px-4 py-2.5 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
+          className="bg-primary text-primary-foreground px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center gap-2"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Tag
@@ -139,7 +141,7 @@ export default function DietaryTagManager() {
       </div>
 
       {tags.length === 0 ? (
-        <div className="text-center py-16 bg-card border border-border rounded-[6px]">
+        <div className="text-center py-16 bg-card border border-border rounded-xl">
           <AlertTriangle className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
             No tags created yet
@@ -156,7 +158,7 @@ export default function DietaryTagManager() {
               <div
                 key={tag.id}
                 className={cn(
-                  "bg-card border rounded-[6px] p-4 flex flex-col items-center gap-2 group hover:border-muted-foreground/30 transition-all",
+                  "bg-card border rounded-xl p-4 flex flex-col items-center gap-2 group hover:border-muted-foreground/30 transition-all",
                   tag.isAllergen ? "border-red-200" : "border-border"
                 )}
               >
@@ -190,9 +192,7 @@ export default function DietaryTagManager() {
                     Edit
                   </button>
                   <button
-                    onClick={() => {
-                      if (confirm(`Delete "${tag.name}"?`)) deleteMutation.mutate(tag.id);
-                    }}
+                    onClick={() => setDeleteTarget(tag)}
                     className="text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-red-500 transition-colors"
                   >
                     Delete
@@ -226,7 +226,7 @@ export default function DietaryTagManager() {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. Gluten-Free"
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-foreground uppercase text-foreground"
             />
           </div>
 
@@ -241,7 +241,7 @@ export default function DietaryTagManager() {
                   type="button"
                   onClick={() => setFormData({ ...formData, icon })}
                   className={cn(
-                    "w-10 h-10 rounded-[6px] border flex items-center justify-center text-lg transition-all",
+                    "w-10 h-10 rounded-xl border flex items-center justify-center text-lg transition-all",
                     formData.icon === icon
                       ? "border-foreground bg-foreground/5"
                       : "border-border hover:border-muted-foreground/30"
@@ -307,7 +307,7 @@ export default function DietaryTagManager() {
             <button
               type="submit"
               disabled={upsertMutation.isPending || !formData.name}
-              className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-[4px] hover:bg-primary/90 flex justify-center items-center gap-2"
+              className="w-full px-6 py-4 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-primary/90 flex justify-center items-center gap-2"
             >
               {upsertMutation.isPending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -320,6 +320,21 @@ export default function DietaryTagManager() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
+        title="Delete Tag"
+        message={`Delete "${deleteTarget?.name}"?`}
+        confirmLabel="Delete"
+        variant="danger"
+      />
     </div>
   );
 }

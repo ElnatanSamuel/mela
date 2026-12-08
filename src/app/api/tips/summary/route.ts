@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { tips } from "@/db/schema";
 import { eq, and, gte, sql } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { getAddisDateString, getAddisDayBounds } from "@/lib/order-rules";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -18,8 +19,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = getAddisDayBounds(getAddisDateString()).dayStart;
 
   const [summary] = await db
     .select({

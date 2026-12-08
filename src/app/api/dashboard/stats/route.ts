@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { orders, orderItems, menuItems, tables } from "@/db/schema";
-import { eq, and, gte, sql, desc } from "drizzle-orm";
+import { eq, and, gte, inArray, ne, sql, desc } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { getAddisDateString, getAddisDayBounds } from "@/lib/order-rules";
 
 export async function GET() {
   const roleInfo = await getUserRole();
   if (!roleInfo || !roleInfo.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const hotelId = roleInfo.hotelId;
-  const now = new Date();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = getAddisDayBounds(getAddisDateString()).dayStart;
 
-  const startOfWeek = new Date(today);
-  startOfWeek.setDate(today.getDate() - 7);
+  const startOfWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const revenueStatuses = inArray(orders.status, ["served", "completed"]);
 
   // 1. Today's Summary
   const [earnings] = await db
@@ -23,25 +23,26 @@ export async function GET() {
       count: sql<number>`count(*)`,
     })
     .from(orders)
-    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, today), eq(orders.status, 'served')));
+    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, today), revenueStatuses));
 
   const [tablesServed] = await db
     .select({
       count: sql<number>`count(distinct ${orders.tableId})`,
     })
     .from(orders)
-    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, today), eq(orders.status, 'served')));
+    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, today), revenueStatuses));
 
-  // 2. Weekly Revenue Flow
+  // 2. Weekly Revenue Flow (Africa/Addis_Ababa)
+  const addisTimestamp = sql`${orders.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Addis_Ababa'`;
   const weeklyRevenue = await db
     .select({
-      day: sql<string>`to_char(${orders.createdAt}, 'Dy')`,
+      day: sql<string>`to_char(${addisTimestamp}, 'Dy')`,
       total: sql<number>`sum(cast(${orders.totalAmount} as numeric))`,
     })
     .from(orders)
-    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, startOfWeek), eq(orders.status, 'served')))
-    .groupBy(sql`to_char(${orders.createdAt}, 'Dy')`, sql`extract(dow from ${orders.createdAt})`)
-    .orderBy(sql`extract(dow from ${orders.createdAt})`);
+    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, startOfWeek), revenueStatuses))
+    .groupBy(sql`to_char(${addisTimestamp}, 'Dy')`, sql`extract(dow from ${addisTimestamp})`)
+    .orderBy(sql`extract(dow from ${addisTimestamp})`);
 
   // 3. Payment Channels
   const rawPaymentChannels = await db
@@ -50,7 +51,7 @@ export async function GET() {
       value: sql<number>`sum(cast(${orders.totalAmount} as numeric))`,
     })
     .from(orders)
-    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, startOfWeek), eq(orders.status, 'served')))
+    .where(and(eq(orders.hotelId, hotelId), gte(orders.createdAt, startOfWeek), revenueStatuses))
     .groupBy(orders.orderType);
 
   const paymentChannels = rawPaymentChannels.map((c) => ({
@@ -64,9 +65,9 @@ export async function GET() {
       value: sql<number>`avg(cast(${orders.totalAmount} as numeric))`,
     })
     .from(orders)
-    .where(and(eq(orders.hotelId, hotelId), eq(orders.status, 'served')));
+    .where(and(eq(orders.hotelId, hotelId), revenueStatuses));
 
-  // 5. Best Sellers (All Time)
+  // 5. Best Sellers (All Time, excluding cancelled orders)
   const bestSellers = await db
     .select({
       id: menuItems.id,
@@ -76,7 +77,8 @@ export async function GET() {
     })
     .from(orderItems)
     .innerJoin(menuItems, eq(orderItems.menuItemId, menuItems.id))
-    .where(eq(menuItems.hotelId, hotelId))
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
+    .where(and(eq(menuItems.hotelId, hotelId), ne(orders.status, "cancelled")))
     .groupBy(menuItems.id, menuItems.name)
     .orderBy(desc(sql`sum(${orderItems.quantity})`))
     .limit(5);

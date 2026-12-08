@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { orders, orderItems, menuItems, hotels, menuModifiers, transactions, promoCodes, tips, customerProfiles, loyaltyTransactions } from "@/db/schema";
-import { eq, and, inArray, sql } from "drizzle-orm";
+import { orders, orderItems, menuItems, hotels, menuModifiers, promoCodes, tips, tables, shifts } from "@/db/schema";
+import { eq, and, inArray, sql, or, lt, isNull } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
 import { markTableOccupied } from "@/lib/table-status";
 import { calculateOrderTotals } from "@/lib/order-pricing";
@@ -28,17 +28,6 @@ export async function POST(req: Request) {
     }
 
     const itemIds = Object.keys(cartItems);
-    const dbItems = await db
-      .select({ id: menuItems.id, price: menuItems.price })
-      .from(menuItems)
-      .where(and(eq(menuItems.hotelId, hotelId), inArray(menuItems.id, itemIds)));
-
-    if (dbItems.length === 0) {
-       return NextResponse.json({ error: "No valid items found" }, { status: 400 });
-    }
-
-    const [hotel] = await db.select().from(hotels).where(eq(hotels.id, hotelId)).limit(1);
-    const settings = (hotel?.settings as any) || { vatRate: 0.15, serviceChargeRate: 0.10 };
 
     // Collect all modifier IDs to fetch prices
     const allModifierIds = new Set<string>();
@@ -49,15 +38,64 @@ export async function POST(req: Request) {
       }
     }
 
-    let modifierPrices: Record<string, string> = {};
-    if (allModifierIds.size > 0) {
-      const modResults = await db
-        .select({ id: menuModifiers.id, priceModifier: menuModifiers.priceModifier })
-        .from(menuModifiers)
-        .where(inArray(menuModifiers.id, [...allModifierIds]));
-      for (const m of modResults) {
-        modifierPrices[m.id] = m.priceModifier;
-      }
+    const [dbItems, hotelRows, tableRows, modResults, promoRows, activeShiftRows] = await Promise.all([
+      db
+        .select({ id: menuItems.id, price: menuItems.price })
+        .from(menuItems)
+        .where(
+          and(
+            eq(menuItems.hotelId, hotelId),
+            eq(menuItems.isAvailable, true),
+            inArray(menuItems.id, itemIds),
+          ),
+        ),
+      db
+        .select({ settings: hotels.settings })
+        .from(hotels)
+        .where(eq(hotels.id, hotelId))
+        .limit(1),
+      db
+        .select({ id: tables.id })
+        .from(tables)
+        .where(and(eq(tables.id, tableId), eq(tables.hotelId, hotelId)))
+        .limit(1),
+      allModifierIds.size > 0
+        ? db
+            .select({ id: menuModifiers.id, priceModifier: menuModifiers.priceModifier })
+            .from(menuModifiers)
+            .innerJoin(menuItems, eq(menuModifiers.menuItemId, menuItems.id))
+            .where(and(inArray(menuModifiers.id, [...allModifierIds]), eq(menuItems.hotelId, hotelId)))
+        : Promise.resolve([]),
+      promoCodeId
+        ? db
+            .select()
+            .from(promoCodes)
+            .where(and(eq(promoCodes.id, promoCodeId), eq(promoCodes.hotelId, hotelId)))
+            .limit(1)
+        : Promise.resolve([]),
+      db
+        .select({ id: shifts.id })
+        .from(shifts)
+        .where(and(eq(shifts.hotelId, hotelId), isNull(shifts.closedAt)))
+        .limit(1),
+    ]);
+
+    if (!hotelRows[0]) {
+      return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
+    }
+    if (!tableRows[0]) {
+      return NextResponse.json({ error: "Invalid table" }, { status: 400 });
+    }
+    if (dbItems.length !== itemIds.length) {
+      return NextResponse.json({ error: "Some menu items are invalid or unavailable" }, { status: 400 });
+    }
+
+    const hotel = hotelRows[0];
+    const settings = (hotel?.settings as any) || { vatRate: 0.15, serviceChargeRate: 0.10 };
+
+    const modifierPrices: Record<string, string> = {};
+    for (const m of modResults) {
+      modifierPrices[m.id] = m.priceModifier;
     }
 
     let subtotal = 0;
@@ -86,11 +124,7 @@ export async function POST(req: Request) {
 
     let validPromo: { id: string; discountType: string; discountValue: number } | null = null;
     if (promoCodeId) {
-      const [promo] = await db
-        .select()
-        .from(promoCodes)
-        .where(and(eq(promoCodes.id, promoCodeId), eq(promoCodes.hotelId, hotelId)))
-        .limit(1);
+      const [promo] = promoRows;
 
       if (!promo || !promo.isActive) {
         return NextResponse.json({ error: "Invalid or inactive promo code" }, { status: 400 });
@@ -127,10 +161,13 @@ export async function POST(req: Request) {
       tipAmount: tip,
     });
 
+    const activeShiftId = activeShiftRows[0]?.id || null;
+
     const newOrder = await db.transaction(async (tx) => {
       const [created] = await tx.insert(orders).values({
         hotelId,
         tableId,
+        shiftId: activeShiftId,
         status: "pending",
         paymentStatus: "unpaid",
         orderType: orderType || "cash",
@@ -143,90 +180,64 @@ export async function POST(req: Request) {
         customerPhone: customerPhone || null,
       }).returning();
 
+      const txOps: Promise<unknown>[] = [
+        tx.insert(orderItems).values(
+          itemsToInsert.map(item => ({
+            menuItemId: item.menuItemId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            modifiers: JSON.stringify(item.modifiers),
+            orderId: created.id,
+          }))
+        ),
+      ];
+
       if (validPromoId) {
-        await tx
-          .update(promoCodes)
-          .set({
-            usedCount: sql`${promoCodes.usedCount} + 1`,
-          })
-          .where(eq(promoCodes.id, validPromoId));
+        txOps.push(
+          tx
+            .update(promoCodes)
+            .set({
+              usedCount: sql`${promoCodes.usedCount} + 1`,
+            })
+            .where(
+              and(
+                eq(promoCodes.id, validPromoId),
+                or(eq(promoCodes.maxUses, 0), lt(promoCodes.usedCount, promoCodes.maxUses))
+              )
+            )
+            .returning({ id: promoCodes.id })
+            .then((rows) => {
+              if (rows.length === 0) {
+                throw new Error("PROMO_LIMIT_REACHED");
+              }
+            })
+        );
       }
 
       if (tip > 0) {
-        await tx.insert(tips).values({
-          orderId: created.id,
-          hotelId,
-          amount: tip.toFixed(2),
-          method: orderType === "digital" ? "digital" : "cash",
-        });
+        txOps.push(
+          tx.insert(tips).values({
+            orderId: created.id,
+            hotelId,
+            amount: tip.toFixed(2),
+            method: orderType === "digital" ? "digital" : "cash",
+          })
+        );
       }
 
-      await tx.insert(orderItems).values(
-        itemsToInsert.map(item => ({
-          menuItemId: item.menuItemId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          modifiers: JSON.stringify(item.modifiers),
-          orderId: created.id,
-        }))
-      );
-
-      if (customerPhone) {
-        const [existingCustomer] = await tx
-          .select()
-          .from(customerProfiles)
-          .where(and(eq(customerProfiles.hotelId, hotelId), eq(customerProfiles.phone, customerPhone)))
-          .limit(1);
-
-        const loyaltyPointsEarned = Math.floor(finalAmount / 10);
-        let customerId = existingCustomer?.id;
-
-        if (existingCustomer) {
-          await tx
-            .update(customerProfiles)
-            .set({
-              visitCount: sql`${customerProfiles.visitCount} + 1`,
-              totalSpent: sql`${customerProfiles.totalSpent} + ${finalAmount.toFixed(2)}`,
-              lastVisit: new Date(),
-              loyaltyPoints: sql`${customerProfiles.loyaltyPoints} + ${loyaltyPointsEarned}`,
-            })
-            .where(eq(customerProfiles.id, existingCustomer.id));
-        } else {
-          const [insertedCustomer] = await tx
-            .insert(customerProfiles)
-            .values({
-              hotelId,
-              phone: customerPhone,
-              visitCount: 1,
-              totalSpent: finalAmount.toFixed(2),
-              lastVisit: new Date(),
-              loyaltyPoints: loyaltyPointsEarned,
-            })
-            .returning({ id: customerProfiles.id });
-          customerId = insertedCustomer?.id;
-        }
-
-        if (loyaltyPointsEarned > 0 && customerId) {
-          await tx.insert(loyaltyTransactions).values({
-            customerId,
-            points: loyaltyPointsEarned,
-            type: "earn",
-            reference: `Order ${created.id.slice(0, 8)}`,
-          });
-        }
-      }
+      await Promise.all(txOps);
 
       return created;
     });
 
-    await logAudit({
+    void logAudit({
       hotelId,
       userId: null,
       action: 'CREATE_ORDER',
       entityType: 'order',
       entityId: newOrder.id,
       newData: { totalAmount: finalAmount, orderType, tableId },
-    });
+    }).catch(() => {});
 
     if (tableId) {
       await markTableOccupied(tableId);
@@ -234,6 +245,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json(newOrder);
   } catch (err: any) {
+    if (err?.message === "PROMO_LIMIT_REACHED") {
+      return NextResponse.json({ error: "Promo code usage limit reached" }, { status: 400 });
+    }
     console.error("Order error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

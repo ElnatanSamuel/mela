@@ -383,7 +383,7 @@ export default function PromoCodeManager() {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="SUMMER20"
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground uppercase tracking-wider"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground uppercase tracking-wider"
             />
           </div>
 
@@ -395,7 +395,7 @@ export default function PromoCodeManager() {
               <button
                 type="button"
                 onClick={() => setDiscountType("percentage")}
-                className={`flex-1 py-3 rounded-[4px] text-[10px] font-black uppercase tracking-widest border transition-all ${
+                className={`flex-1 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
                   discountType === "percentage"
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card text-muted-foreground border-border"
@@ -407,7 +407,7 @@ export default function PromoCodeManager() {
               <button
                 type="button"
                 onClick={() => setDiscountType("fixed")}
-                className={`flex-1 py-3 rounded-[4px] text-[10px] font-black uppercase tracking-widest border transition-all ${
+                className={`flex-1 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
                   discountType === "fixed"
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card text-muted-foreground border-border"
@@ -429,7 +429,7 @@ export default function PromoCodeManager() {
               step="any"
               value={discountValue}
               onChange={(e) => setDiscountValue(e.target.value)}
-              className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+              className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
             />
           </div>
 
@@ -445,7 +445,7 @@ export default function PromoCodeManager() {
                 value={minOrderAmount}
                 onChange={(e) => setMinOrderAmount(e.target.value)}
                 placeholder="0"
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
               />
             </div>
             <div>
@@ -458,7 +458,7 @@ export default function PromoCodeManager() {
                 value={maxUses}
                 onChange={(e) => setMaxUses(e.target.value)}
                 placeholder="0 = unlimited"
-                className="w-full bg-muted border border-border rounded-[4px] px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
               />
             </div>
           </div>
@@ -477,7 +477,7 @@ export default function PromoCodeManager() {
                     const time = validFrom?.split("T")[1] || "00:00";
                     setValidFrom(`${date}T${time}`);
                   }}
-                  className="w-full bg-muted border border-border rounded-[4px] px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
                 />
                 <input
                   type="time"
@@ -486,7 +486,7 @@ export default function PromoCodeManager() {
                     const date = validFrom?.split("T")[0] || "";
                     setValidFrom(`${date}T${e.target.value}`);
                   }}
-                  className="w-full bg-muted border border-border rounded-[4px] px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
                 />
               </div>
             </div>
@@ -503,7 +503,7 @@ export default function PromoCodeManager() {
                     const time = validUntil?.split("T")[1] || "23:59";
                     setValidUntil(`${date}T${time}`);
                   }}
-                  className="w-full bg-muted border border-border rounded-[4px] px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
                 />
                 <input
                   type="time"
@@ -512,7 +512,7 @@ export default function PromoCodeManager() {
                     const date = validUntil?.split("T")[0] || "";
                     setValidUntil(`${date}T${e.target.value}`);
                   }}
-                  className="w-full bg-muted border border-border rounded-[4px] px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
+                  className="w-full bg-muted border border-border rounded-lg px-3 py-3 text-xs font-bold focus:outline-none focus:border-foreground"
                 />
               </div>
             </div>
@@ -521,7 +521,7 @@ export default function PromoCodeManager() {
           <button
             type="submit"
             disabled={createMutation.isPending || updateMutation.isPending}
-            className="w-full bg-primary text-primary-foreground py-4 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50"
+            className="w-full bg-primary text-primary-foreground py-4 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all disabled:opacity-50"
           >
             {createMutation.isPending || updateMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin mx-auto" />

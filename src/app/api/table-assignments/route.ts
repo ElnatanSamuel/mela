@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { tableAssignments, hotelUsers } from "@/db/schema";
+import { tableAssignments, hotelUsers, tables } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
@@ -10,6 +10,9 @@ export async function GET() {
   try {
     const roleInfo = await getUserRole();
     if (!roleInfo?.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (roleInfo.role !== "owner" && roleInfo.role !== "manager") {
+      return NextResponse.json({ error: "Only managers can unassign tables" }, { status: 403 });
+    }
 
     const assignments = await db
       .select({
@@ -34,6 +37,9 @@ export async function POST(req: Request) {
     const roleInfo = await getUserRole();
     if (!roleInfo?.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (roleInfo.role !== "owner" && roleInfo.role !== "manager") {
+      return NextResponse.json({ error: "Only managers can unassign tables" }, { status: 403 });
+    }
+    if (roleInfo.role !== "owner" && roleInfo.role !== "manager") {
       return NextResponse.json({ error: "Only managers can assign tables" }, { status: 403 });
     }
 
@@ -41,6 +47,23 @@ export async function POST(req: Request) {
 
     if (!tableId || !userId) {
       return NextResponse.json({ error: "tableId and userId required" }, { status: 400 });
+    }
+
+    const [[tableRow], [staffRow]] = await Promise.all([
+      db
+        .select({ id: tables.id })
+        .from(tables)
+        .where(and(eq(tables.id, tableId), eq(tables.hotelId, roleInfo.hotelId)))
+        .limit(1),
+      db
+        .select({ id: hotelUsers.id })
+        .from(hotelUsers)
+        .where(and(eq(hotelUsers.userId, userId), eq(hotelUsers.hotelId, roleInfo.hotelId)))
+        .limit(1),
+    ]);
+
+    if (!tableRow || !staffRow) {
+      return NextResponse.json({ error: "Table or staff member not found" }, { status: 404 });
     }
 
     // Remove existing assignment for this table
@@ -79,6 +102,9 @@ export async function DELETE(req: Request) {
   try {
     const roleInfo = await getUserRole();
     if (!roleInfo?.hotelId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (roleInfo.role !== "owner" && roleInfo.role !== "manager") {
+      return NextResponse.json({ error: "Only managers can unassign tables" }, { status: 403 });
+    }
 
     const { searchParams } = new URL(req.url);
     const tableId = searchParams.get("tableId");

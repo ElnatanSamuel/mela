@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/fetch-json";
+import { supabase } from "@/lib/supabase";
 import {
   Calendar,
   Plus,
@@ -32,6 +33,8 @@ interface StaffMember {
   userId: string;
   name: string | null;
   role: string;
+  isClockedIn?: boolean;
+  clockInTime?: string | null;
 }
 
 const DAYS = [
@@ -103,12 +106,33 @@ export default function StaffContent({
     StaffMember[]
   >({
     queryKey: ["staff-list", hotelId],
-    queryFn: async () => {
-      const res = await fetch(`/api/staff/clock-by-name?hotelId=${hotelId}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryFn: () => fetchJson(`/api/staff/clock-by-name?hotelId=${hotelId}`),
+    refetchInterval: 10000,
   });
+
+  useEffect(() => {
+    if (!hotelId) return;
+    const channel = supabase
+      .channel(`staff-attendance-${hotelId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "staff_attendance",
+          filter: `hotel_id=eq.${hotelId}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["staff-list", hotelId] });
+          queryClient.invalidateQueries({ queryKey: ["staff-attendance", hotelId] });
+          queryClient.invalidateQueries({ queryKey: ["staff-attendance-month"] });
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [hotelId, queryClient]);
 
   const { data: schedules = [], isLoading: loadingSchedules } = useQuery<
     StaffSchedule[]
@@ -195,10 +219,10 @@ export default function StaffContent({
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
         <h2 className="text-xl font-bold text-foreground tracking-tight">
-          Staff
+          Shifts &amp; Attendance
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Manage attendance and work schedules
+          Manage shifts, attendance, and work schedules
         </p>
       </div>
 
@@ -227,7 +251,7 @@ export default function StaffContent({
               return (
                 <div
                   key={day}
-                  className={`flex items-center gap-3 p-3 rounded-[6px] transition-all group ${
+                  className={`flex items-center gap-3 p-3 rounded-xl transition-all group ${
                     today
                       ? "bg-primary/10 border border-primary/20"
                       : past
@@ -303,7 +327,7 @@ export default function StaffContent({
           </div>
 
           {/* Schedule summary */}
-          <div className="bg-muted border border-border rounded-[6px] p-3">
+          <div className="bg-muted border border-border rounded-xl p-3">
             <div className="flex items-center justify-between">
               <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">
                 {Object.keys(globalSchedules).length} of 7 days set
@@ -336,6 +360,14 @@ export default function StaffContent({
                   {staffCount}
                 </span>
               </div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+                  {staffList.filter((m) => m.isClockedIn).length} Clocked In
+                </span>
+                <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest bg-muted text-muted-foreground border border-border">
+                  {staffList.filter((m) => !m.isClockedIn).length} Out
+                </span>
+              </div>
             </div>
 
             {loadingStaff ? (
@@ -343,12 +375,12 @@ export default function StaffContent({
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-16 bg-muted animate-pulse rounded-[6px]"
+                    className="h-16 bg-muted animate-pulse rounded-xl"
                   />
                 ))}
               </div>
             ) : staffList.length === 0 ? (
-              <div className="text-center py-12 bg-card border border-dashed border-border rounded-[6px]">
+              <div className="text-center py-12 bg-card border border-dashed border-border rounded-xl">
                 <Users className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
                 <p className="text-xs font-bold text-muted-foreground">
                   No staff members found
@@ -360,7 +392,7 @@ export default function StaffContent({
                   <button
                     key={member.userId}
                     onClick={() => setSelectedStaff(member)}
-                    className="w-full flex items-center justify-between p-4 bg-card border border-border rounded-[6px] hover:border-muted-foreground/20 hover:shadow-sm transition-all text-left group"
+                    className="w-full flex items-center justify-between p-4 bg-card border border-border rounded-xl hover:border-muted-foreground/20 hover:shadow-sm transition-all text-left group"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-muted border border-border flex items-center justify-center">
@@ -382,7 +414,20 @@ export default function StaffContent({
                         </span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest border ${
+                          member.isClockedIn
+                            ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
+                            : "bg-muted text-muted-foreground border-border"
+                        }`}
+                      >
+                        {member.isClockedIn
+                          ? `In ${member.clockInTime ? new Date(member.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}`
+                          : "Not Clocked In"}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
+                    </div>
                   </button>
                 ))}
               </div>
@@ -412,7 +457,7 @@ export default function StaffContent({
                 <button
                   key={day}
                   onClick={() => setSelectedDay(i)}
-                  className={`py-2 rounded-[4px] text-[9px] font-black uppercase tracking-widest transition-all ${
+                  className={`py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${
                     selectedDay === i
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground border border-border hover:bg-muted/80"
@@ -424,7 +469,7 @@ export default function StaffContent({
             </div>
           </div>
 
-          <div className="p-3 bg-muted border border-border rounded-[4px]">
+          <div className="p-3 bg-muted border border-border rounded-lg">
             <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">
               Applies to all staff members
             </p>
@@ -439,7 +484,7 @@ export default function StaffContent({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full p-3 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-primary bg-card text-foreground"
+                className="w-full p-3 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-primary bg-card text-foreground"
               />
             </div>
             <div className="space-y-2">
@@ -450,7 +495,7 @@ export default function StaffContent({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full p-3 border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-primary bg-card text-foreground"
+                className="w-full p-3 border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-primary bg-card text-foreground"
               />
             </div>
           </div>

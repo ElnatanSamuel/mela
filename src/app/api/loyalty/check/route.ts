@@ -2,10 +2,22 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { customerProfiles } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { getUserRole } from "@/lib/auth-utils";
+import { getKitchenSession } from "@/lib/kitchen-auth";
 
 export async function GET(req: Request) {
+  const roleInfo = await getUserRole();
+  const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const authHotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
+
+  if (!authHotelId && roleInfo?.role !== "platform_admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { searchParams } = new URL(req.url);
-  const hotelId = searchParams.get("hotelId");
+  const hotelId = roleInfo?.role === "platform_admin"
+    ? searchParams.get("hotelId") || authHotelId
+    : authHotelId;
   const phone = searchParams.get("phone");
 
   if (!hotelId || !phone) {

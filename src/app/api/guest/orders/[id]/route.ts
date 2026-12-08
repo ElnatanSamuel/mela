@@ -49,11 +49,14 @@ export async function GET(
       .where(eq(receiptSettings.hotelId, order.hotelId))
       .limit(1);
 
-    // Fetch customer profile if phone exists
+    // Fetch minimal loyalty summary if phone exists (never expose internal notes)
     let customerProfile = null;
     if (order.customerPhone) {
       const [profile] = await db
-        .select()
+        .select({
+          visitCount: customerProfiles.visitCount,
+          loyaltyPoints: customerProfiles.loyaltyPoints,
+        })
         .from(customerProfiles)
         .where(and(
           eq(customerProfiles.hotelId, order.hotelId),

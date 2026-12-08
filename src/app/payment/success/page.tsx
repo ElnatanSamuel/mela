@@ -55,6 +55,8 @@ function PaymentContent() {
             if (slug) setHotelSlug(slug);
             if (table) setTableId(table);
             setStatus("success");
+          } else {
+            setErrorMsg(confirmData.error || "Could not confirm payment");
           }
         }
       } catch (err) {

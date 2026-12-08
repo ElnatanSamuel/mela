@@ -367,7 +367,7 @@ export function OnboardHotelButton({ onSuccess }: { onSuccess?: () => void }) {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 px-6 py-3 bg-neutral-900 text-white rounded-[4px] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-all"
+        className="flex items-center gap-2 px-6 py-3 bg-neutral-900 text-white rounded-lg text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-all"
       >
         <Plus className="w-4 h-4" />
         Add Hotel
@@ -409,7 +409,7 @@ export function HotelRowActions({ hotel, onMutate }: { hotel: Hotel; onMutate?: 
     <div className="flex items-center gap-2">
       <Link
         href={`/admin/hotels/${hotel.id}`}
-        className="p-2.5 bg-muted border border-border rounded-[4px] text-muted-foreground hover:text-foreground hover:border-foreground transition-all group"
+        className="p-2.5 bg-muted border border-border rounded-lg text-muted-foreground hover:text-foreground hover:border-foreground transition-all group"
         title="Details"
       >
         <Eye className="w-3.5 h-3.5" />

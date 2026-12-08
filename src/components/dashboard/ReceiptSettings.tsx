@@ -33,7 +33,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
   return (
     <button
       onClick={() => onChange(!value)}
-      className="flex items-center justify-between w-full py-3 px-4 bg-muted border border-border rounded-[4px] hover:border-muted-foreground/30 transition-all"
+      className="flex items-center justify-between w-full py-3 px-4 bg-muted border border-border rounded-lg hover:border-muted-foreground/30 transition-all"
     >
       <span className="text-[10px] font-black uppercase tracking-widest text-foreground">{label}</span>
       {value ? <ToggleRight className="w-5 h-5 text-orange-500" /> : <ToggleLeft className="w-5 h-5 text-muted-foreground" />}
@@ -101,7 +101,7 @@ export default function ReceiptSettings() {
   const total = subtotal + vat + service;
 
   return (
-    <div className="bg-card border border-border rounded-[6px] p-6 shadow-sm dark:shadow-black/10 space-y-6">
+    <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10 space-y-6">
       <div className="flex items-center gap-2">
         <Receipt className="w-4 h-4 text-orange-500" />
         <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Receipt Customization</h3>
@@ -120,7 +120,7 @@ export default function ReceiptSettings() {
               <input
                 value={settings.headerText}
                 onChange={(e) => setSettings({ ...settings, headerText: e.target.value })}
-                className="w-full p-3 bg-muted border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                className="w-full p-3 bg-muted border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
                 placeholder="Thank you!"
               />
             </div>
@@ -130,7 +130,7 @@ export default function ReceiptSettings() {
               <input
                 value={settings.footerText}
                 onChange={(e) => setSettings({ ...settings, footerText: e.target.value })}
-                className="w-full p-3 bg-muted border border-border rounded-[4px] text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
+                className="w-full p-3 bg-muted border border-border rounded-lg text-xs font-bold focus:outline-none focus:border-foreground text-foreground"
                 placeholder="Visit again!"
               />
             </div>
@@ -148,7 +148,7 @@ export default function ReceiptSettings() {
             <button
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
-              className="w-full py-3 bg-primary text-primary-foreground rounded-[4px] text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-3 bg-primary text-primary-foreground rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
               {saved ? "Saved!" : "Save Settings"}
@@ -158,7 +158,7 @@ export default function ReceiptSettings() {
           {/* Receipt Preview */}
           <div className="space-y-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Preview</p>
-            <div className="bg-white rounded-[6px] border border-neutral-200 shadow-md overflow-hidden max-w-[320px] mx-auto">
+            <div className="bg-white rounded-xl border border-neutral-200 shadow-md overflow-hidden max-w-[320px] mx-auto">
               {/* Receipt Paper */}
               <div className="p-6 font-mono text-[11px] text-neutral-900 leading-relaxed">
                 {/* Logo */}

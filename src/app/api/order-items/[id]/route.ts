@@ -4,6 +4,7 @@ import { orderItems, orders } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { deductInventory, restoreInventory } from "@/lib/inventory";
+import { shouldRestoreInventoryOnCancel } from "@/lib/order-rules";
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   pending: ["preparing", "cancelled"],
@@ -103,8 +104,8 @@ export async function PATCH(
     }
   }
 
-  // Restore inventory when item is cancelled
-  if (status === "cancelled" && current.status !== "cancelled") {
+  // Restore inventory only if ingredients were already deducted (preparing or ready)
+  if (status === "cancelled" && shouldRestoreInventoryOnCancel(current.status)) {
     const [order] = await db
       .select({ hotelId: orders.hotelId, id: orders.id })
       .from(orders)

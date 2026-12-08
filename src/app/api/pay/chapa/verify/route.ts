@@ -37,9 +37,6 @@ export async function GET(req: Request) {
     return NextResponse.json({
       verified: true,
       status: data.data.status,
-      amount: data.data.amount,
-      txRef: data.data.tx_ref,
-      refId: data.data.ref_id,
     });
   } catch (err: any) {
     console.error("Chapa verify error:", err);

@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { hotels, subscriptionInvoices } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
 import { isChapaAmountValid } from "@/lib/order-pricing";
 
@@ -48,15 +48,18 @@ export async function confirmSubscriptionByTxRef(params: {
     return { ok: true, alreadyPaid: true };
   }
 
-  await db.transaction(async (tx) => {
-    await tx
+  const didConfirm = await db.transaction(async (tx) => {
+    const [updated] = await tx
       .update(subscriptionInvoices)
       .set({
         status: "paid",
         paidAt: new Date(),
         paymentReference: verifyData.data?.ref_id || txRef,
       })
-      .where(eq(subscriptionInvoices.id, invoice.id));
+      .where(and(eq(subscriptionInvoices.id, invoice.id), ne(subscriptionInvoices.status, "paid")))
+      .returning({ id: subscriptionInvoices.id });
+
+    if (!updated) return false;
 
     await tx
       .update(hotels)
@@ -68,7 +71,13 @@ export async function confirmSubscriptionByTxRef(params: {
         updatedAt: new Date(),
       })
       .where(eq(hotels.id, invoice.hotelId));
+
+    return true;
   });
+
+  if (!didConfirm) {
+    return { ok: true, alreadyPaid: true };
+  }
 
   await logAudit({
     hotelId: invoice.hotelId,

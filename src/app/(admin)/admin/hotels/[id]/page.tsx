@@ -180,7 +180,7 @@ export default async function HotelDetailsPage({
         <div className="absolute top-8 left-8 flex items-center gap-4 z-20">
           <Link
             href="/admin/hotels"
-            className="p-3 bg-black/40 backdrop-blur-md border border-white/20 rounded-[6px] text-white hover:bg-white hover:text-black transition-all shadow-lg"
+            className="p-3 bg-black/40 backdrop-blur-md border border-white/20 rounded-xl text-white hover:bg-white hover:text-black transition-all shadow-lg"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -197,7 +197,7 @@ export default async function HotelDetailsPage({
                 />
               </div>
             ) : (
-              <div className="w-20 h-20 bg-white rounded-[6px] flex items-center justify-center border border-white/10">
+              <div className="w-20 h-20 bg-white rounded-xl flex items-center justify-center border border-white/10">
                 <Building2 className="w-10 h-10 text-neutral-600" />
               </div>
             )}
@@ -247,7 +247,7 @@ export default async function HotelDetailsPage({
             <Link
               href={`/guest/${hotel.slug}/default`}
               target="_blank"
-              className="px-8 py-4 bg-white text-black rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-neutral-200 transition-all flex items-center gap-3 shadow-lg group"
+              className="px-8 py-4 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-neutral-200 transition-all flex items-center gap-3 shadow-lg group"
             >
               <ExternalLink className="w-4 h-4 group-hover:rotate-12 transition-transform" />
               View Hotel
@@ -262,7 +262,7 @@ export default async function HotelDetailsPage({
           {stats.map((stat) => (
             <div
               key={stat.label}
-              className="group relative bg-card border border-border p-8 rounded-[6px] shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
+              className="group relative bg-card border border-border p-8 rounded-xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
             >
               <div className="relative z-10">
                 <p className="text-[11px] font-black text-muted-foreground uppercase tracking-[0.2em]">
@@ -294,7 +294,7 @@ export default async function HotelDetailsPage({
                 return (
                   <div
                     key={branch.id}
-                    className="bg-card border border-border rounded-[6px] p-5 hover:border-muted-foreground/30 transition-all"
+                    className="bg-card border border-border rounded-xl p-5 hover:border-muted-foreground/30 transition-all"
                   >
                     <div className="flex items-center justify-between mb-4">
                       <div>
@@ -332,19 +332,19 @@ export default async function HotelDetailsPage({
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-muted rounded-[4px] p-3">
+                      <div className="bg-muted rounded-lg p-3">
                         <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Orders</p>
                         <p className="text-sm font-black text-foreground mt-0.5">{analytics?.orderCount || 0}</p>
                       </div>
-                      <div className="bg-muted rounded-[4px] p-3">
+                      <div className="bg-muted rounded-lg p-3">
                         <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Revenue</p>
                         <p className="text-sm font-black text-foreground mt-0.5">ETB {(analytics?.revenue || 0).toLocaleString()}</p>
                       </div>
-                      <div className="bg-muted rounded-[4px] p-3">
+                      <div className="bg-muted rounded-lg p-3">
                         <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Menu</p>
                         <p className="text-sm font-black text-foreground mt-0.5">{analytics?.menuItems || 0} items</p>
                       </div>
-                      <div className="bg-muted rounded-[4px] p-3">
+                      <div className="bg-muted rounded-lg p-3">
                         <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Staff</p>
                         <p className="text-sm font-black text-foreground mt-0.5">{analytics?.staffCount || 0}</p>
                       </div>
@@ -436,7 +436,7 @@ export default async function HotelDetailsPage({
           </div>
 
           <div className="lg:col-span-4 space-y-8">
-            <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10">
+            <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10">
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
@@ -446,7 +446,7 @@ export default async function HotelDetailsPage({
                     Plan
                   </p>
                 </div>
-                <div className="p-2 bg-neutral-900 rounded-[6px]">
+                <div className="p-2 bg-neutral-900 rounded-xl">
                   <ShieldCheck className="w-4 h-4 text-white" />
                 </div>
               </div>
@@ -492,7 +492,7 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10">
+            <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10">
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <h3 className="text-sm font-black text-foreground uppercase tracking-widest">
@@ -512,11 +512,11 @@ export default async function HotelDetailsPage({
                 {staff.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center justify-between p-4 bg-muted rounded-[6px] border border-border group"
+                    className="flex items-center justify-between p-4 bg-muted rounded-xl border border-border group"
                   >
                     <div className="flex items-center gap-4">
                       <div
-                        className={`w-10 h-10 rounded-[6px] flex items-center justify-center text-[10px] font-black uppercase ${
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-black uppercase ${
                           member.role === "owner"
                             ? "bg-primary/10 text-primary"
                             : member.role === "manager"
@@ -552,7 +552,7 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-card border border-border text-foreground rounded-[6px] p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden group">
+            <div className="bg-card border border-border text-foreground rounded-xl p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden group">
               <h3 className="text-xs font-black uppercase tracking-widest mb-8 flex items-center gap-3">
                 Financial Info
               </h3>
@@ -586,13 +586,13 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-card rounded-[6px] p-8 shadow-sm dark:shadow-black/10">
+            <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10">
               <h3 className="text-xs font-black text-foreground uppercase tracking-widest mb-6">
                 Contact Info
               </h3>
               <div className="space-y-4">
                 <div className="flex items-start gap-4">
-                  <div className="p-2 bg-muted rounded-[4px] mt-1">
+                  <div className="p-2 bg-muted rounded-lg mt-1">
                     <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                   </div>
                   <div>
@@ -605,7 +605,7 @@ export default async function HotelDetailsPage({
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
-                  <div className="p-2 bg-muted rounded-[4px] mt-1">
+                  <div className="p-2 bg-muted rounded-lg mt-1">
                     <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
                   </div>
                   <div>

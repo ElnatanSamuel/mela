@@ -21,7 +21,7 @@ export default function LoyaltyCustomers({ hotelId }: { hotelId: string }) {
 
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["loyalty-customers"],
-    queryFn: () => fetchJson("/api/loyalty/customers"),
+    queryFn: () => fetchJson("/api/customers"),
   });
 
   const filtered = search
@@ -34,7 +34,7 @@ export default function LoyaltyCustomers({ hotelId }: { hotelId: string }) {
 
   if (isLoading) {
     return (
-      <div className="bg-card border border-border rounded-[6px] p-8 flex items-center justify-center">
+      <div className="bg-card border border-border rounded-xl p-8 flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
       </div>
     );
@@ -44,27 +44,27 @@ export default function LoyaltyCustomers({ hotelId }: { hotelId: string }) {
     <div className="space-y-6">
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-card border border-border rounded-[6px] p-5 shadow-sm">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-[4px] bg-muted border border-border">
+            <div className="p-2 rounded-lg bg-muted border border-border">
               <Users className="w-4 h-4 text-orange-500" />
             </div>
           </div>
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Total Customers</p>
           <p className="text-2xl font-black text-foreground tracking-tighter mt-1">{totalCustomers}</p>
         </div>
-        <div className="bg-card border border-border rounded-[6px] p-5 shadow-sm">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-[4px] bg-muted border border-border">
+            <div className="p-2 rounded-lg bg-muted border border-border">
               <TrendingUp className="w-4 h-4 text-orange-500" />
             </div>
           </div>
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.15em]">Total Visits</p>
           <p className="text-2xl font-black text-foreground tracking-tighter mt-1">{totalVisits}</p>
         </div>
-        <div className="bg-card border border-border rounded-[6px] p-5 shadow-sm">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-[4px] bg-muted border border-border">
+            <div className="p-2 rounded-lg bg-muted border border-border">
               <Star className="w-4 h-4 text-orange-500" />
             </div>
           </div>
@@ -81,12 +81,12 @@ export default function LoyaltyCustomers({ hotelId }: { hotelId: string }) {
           placeholder="Search by phone..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-card border border-border rounded-[6px] py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground"
+          className="w-full bg-card border border-border rounded-xl py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground"
         />
       </div>
 
       {/* Table */}
-      <div className="bg-card border border-border rounded-[6px] shadow-sm overflow-hidden">
+      <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
