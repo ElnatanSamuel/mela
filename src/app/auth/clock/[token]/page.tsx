@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,8 +15,10 @@ import {
   Clock,
   Search,
   X,
+  Delete,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 interface StaffMember {
   id?: string;
@@ -41,36 +43,46 @@ interface Schedule {
   endTime: string;
 }
 
-function LiveClock() {
+function LiveClock({ compact = false }: { compact?: boolean }) {
   const [time, setTime] = useState("");
   const [date, setDate] = useState("");
   useEffect(() => {
     const tick = () => {
       const now = new Date();
       setTime(now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-      setDate(now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      setDate(now.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
+
+  if (compact) {
+    return (
+      <div className="text-right">
+        <p className="text-lg sm:text-xl font-bold tabular-nums tracking-tight text-foreground leading-none">{time}</p>
+        <p className="text-[11px] font-medium text-muted-foreground mt-1">{date}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="text-center">
-      <p className="text-5xl font-black tabular-nums tracking-tighter text-foreground">{time}</p>
-      <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground mt-1">{date}</p>
+      <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground">{time}</p>
+      <p className="text-xs font-medium text-muted-foreground mt-1">{date}</p>
     </div>
   );
 }
 
 const ROLE_COLORS: Record<string, string> = {
-  waiter: "bg-blue-500/10 text-blue-400",
-  biller: "bg-sky-500/10 text-sky-400",
-  chef: "bg-orange-500/10 text-orange-400",
-  kitchen: "bg-amber-500/10 text-amber-400",
-  busboy: "bg-green-500/10 text-green-400",
-  cleaner: "bg-teal-500/10 text-teal-400",
-  manager: "bg-neutral-500/10 text-neutral-400",
-  owner: "bg-red-500/10 text-red-400",
+  waiter: "bg-blue-500/10 text-blue-500",
+  biller: "bg-sky-500/10 text-sky-500",
+  chef: "bg-amber-500/10 text-amber-500",
+  kitchen: "bg-amber-500/10 text-amber-500",
+  busboy: "bg-primary/10 text-primary",
+  cleaner: "bg-teal-500/10 text-teal-500",
+  manager: "bg-muted text-muted-foreground",
+  owner: "bg-destructive/10 text-destructive",
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -93,7 +105,6 @@ export default function ClockTokenPage() {
   const [staffPin, setStaffPin] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "in" | "out">("all");
   const [search, setSearch] = useState("");
-  const [showSearch, setShowSearch] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
 
@@ -199,11 +210,29 @@ export default function ClockTokenPage() {
     );
   }, [clockableStaff, statusFilter, search]);
 
+  const lastPinTapRef = useRef(0);
+
+  const handleDigit = (digit: string) => {
+    const now = Date.now();
+    if (now - lastPinTapRef.current < 45) return;
+    lastPinTapRef.current = now;
+    setPin((prev) => (prev.length < 6 ? prev + digit : prev));
+    setPinError("");
+  };
+
+  const handleBackspace = () => {
+    const now = Date.now();
+    if (now - lastPinTapRef.current < 45) return;
+    lastPinTapRef.current = now;
+    setPin((prev) => prev.slice(0, -1));
+    setPinError("");
+  };
+
   // Loading
   if (hotelLoading || step === "hotel") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-10 h-10 animate-spin text-orange-500" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -212,10 +241,12 @@ export default function ClockTokenPage() {
   if (hotelError || !hotel) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <div className="text-center space-y-4">
-          <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-          <h2 className="text-xl font-black uppercase tracking-tight text-foreground">Link Invalid</h2>
-          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">This clock link is invalid or revoked</p>
+        <div className="bg-card border border-border rounded-xl p-6 max-w-sm w-full text-center space-y-3">
+          <div className="w-10 h-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
+            <AlertCircle className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-foreground">Link Invalid</h2>
+          <p className="text-xs text-muted-foreground">This clock link is invalid or has been revoked.</p>
         </div>
       </div>
     );
@@ -224,33 +255,96 @@ export default function ClockTokenPage() {
   // PIN Entry
   if (step === "pin") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
-          <div className="text-center mb-8">
-            <h1 className="text-xl font-black text-foreground uppercase tracking-tight">{hotel.name}</h1>
-            <p className="text-xs text-muted-foreground mt-1 uppercase tracking-widest font-bold">Staff Clock</p>
+      <div className="min-h-screen bg-background flex flex-col">
+        <header className="bg-card border-b border-border px-4 sm:px-6 py-3 shrink-0">
+          <div className="max-w-3xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-muted rounded-lg">
+                <Clock className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-foreground">{hotel.name}</h1>
+                <p className="text-[11px] text-muted-foreground">Staff Clock Terminal</p>
+              </div>
+            </div>
+            <ThemeToggle />
           </div>
-          <div className="space-y-4">
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => { setPin(e.target.value); setPinError(""); }}
-              onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4 && !verifyPinMutation.isPending) verifyPinMutation.mutate(); }}
-              placeholder="Enter PIN"
-              maxLength={6}
-              autoFocus
-              className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
-            />
-            {pinError && <p className="text-xs font-bold text-red-500 text-center">{pinError}</p>}
+        </header>
+
+        <main className="flex-1 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-sm bg-card border border-border rounded-xl p-6 space-y-5"
+          >
+            <div className="space-y-3 pb-4 border-b border-border">
+              <LiveClock />
+              <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                <Lock className="w-3.5 h-3.5 text-primary" />
+                <span>Enter PIN to unlock</span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <input
+                type="password"
+                inputMode="numeric"
+                value={pin}
+                onChange={(e) => { setPin(e.target.value.replace(/\D/g, "").slice(0, 6)); setPinError(""); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4 && !verifyPinMutation.isPending) verifyPinMutation.mutate(); }}
+                placeholder="••••"
+                maxLength={6}
+                autoFocus
+                className="w-full bg-background border border-border rounded-lg py-2.5 px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary tracking-[0.5em] font-mono text-center text-lg"
+              />
+              {pinError && <p className="text-xs font-medium text-destructive text-center">{pinError}</p>}
+
+              <div className="grid grid-cols-3 gap-2">
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => handleDigit(d)}
+                    className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border text-sm font-semibold text-foreground transition-colors active:scale-[0.98] touch-manipulation select-none"
+                  >
+                    {d}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => { setPin(""); setPinError(""); }}
+                  className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-semibold text-muted-foreground transition-colors touch-manipulation select-none"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDigit("0")}
+                  className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border text-sm font-semibold text-foreground transition-colors active:scale-[0.98] touch-manipulation select-none"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBackspace}
+                  aria-label="Backspace"
+                  className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors touch-manipulation select-none"
+                >
+                  <Delete className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
             <button
+              type="button"
               onClick={() => verifyPinMutation.mutate()}
               disabled={pin.length < 4 || verifyPinMutation.isPending}
-              className="w-full bg-orange-500 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-transform"
+              className="w-full bg-primary text-primary-foreground py-3 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
-              {verifyPinMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Continue"}
+              {verifyPinMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Unlock"}
             </button>
-          </div>
-        </motion.div>
+          </motion.div>
+        </main>
       </div>
     );
   }
@@ -259,143 +353,157 @@ export default function ClockTokenPage() {
   if (step === "list") {
     return (
       <div className="min-h-screen bg-background flex flex-col">
-        <header className="bg-card border-b border-border px-4 py-4 shrink-0">
-          <div className="max-w-lg mx-auto">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-sm font-black tracking-tight uppercase text-foreground">{hotel.name}</h1>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-orange-500">Staff Clock</p>
+        <header className="bg-card border-b border-border px-4 sm:px-6 py-3.5 shrink-0">
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-muted rounded-lg">
+                <Clock className="w-4 h-4 text-primary" />
               </div>
-              <div className="flex items-center gap-3">
-                {!showSearch && (
-                  <button onClick={() => setShowSearch(true)} className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center">
-                    <Search className="w-4 h-4 text-muted-foreground" />
-                  </button>
-                )}
-                <LiveClock />
+              <div>
+                <h1 className="text-sm font-bold text-foreground">{hotel.name}</h1>
+                <p className="text-[11px] font-medium text-primary">Staff Clock</p>
               </div>
             </div>
-            {todaySchedule && (
-              <div className="mt-3 px-3 py-2 bg-muted rounded-xl border border-border flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-orange-500" />
-                <p className="text-[10px] font-bold text-foreground uppercase tracking-widest">
-                  Today: {todaySchedule.startTime} — {todaySchedule.endTime}
-                </p>
-              </div>
-            )}
-            {!todaySchedule && schedules.length > 0 && (
-              <div className="mt-3 px-3 py-2 bg-muted rounded-xl border border-border flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                  No schedule set for today
-                </p>
-              </div>
-            )}
-            {showSearch && (
-              <div className="relative mt-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+
+            <div className="flex items-center gap-4">
+              {todaySchedule && (
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-lg border border-border text-xs font-medium text-foreground">
+                  <Clock className="w-3.5 h-3.5 text-primary" />
+                  <span>Today: {todaySchedule.startTime} — {todaySchedule.endTime}</span>
+                </div>
+              )}
+              <LiveClock compact />
+              <ThemeToggle />
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="max-w-3xl mx-auto space-y-4">
+            {/* Search & Filters */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name or role..."
-                  autoFocus
-                  className="w-full bg-muted border border-border rounded-xl py-3 pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500"
+                  className="w-full bg-card border border-border rounded-lg py-2.5 pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                 />
-                <button onClick={() => { setShowSearch(false); setSearch(""); }} className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="w-4 h-4 text-muted-foreground hover:text-foreground" />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("all")}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                    statusFilter === "all"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  All ({clockableStaff.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("in")}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                    statusFilter === "in"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  In ({clockedInCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("out")}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                    statusFilter === "out"
+                      ? "bg-foreground text-background border-foreground"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  Out ({clockedOutCount})
                 </button>
               </div>
-            )}
-          </div>
-        </header>
-
-        <main className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-lg mx-auto space-y-3">
-            {/* Clocked In / Not Clocked In filter tabs */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setStatusFilter("all")}
-                className={`py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                  statusFilter === "all"
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card text-muted-foreground border-border hover:text-foreground"
-                }`}
-              >
-                All ({clockableStaff.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter("in")}
-                className={`py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                  statusFilter === "in"
-                    ? "bg-green-600 text-white border-green-600"
-                    : "bg-card text-muted-foreground border-border hover:text-foreground"
-                }`}
-              >
-                Clocked In ({clockedInCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter("out")}
-                className={`py-2 px-3 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                  statusFilter === "out"
-                    ? "bg-foreground text-background border-foreground"
-                    : "bg-card text-muted-foreground border-border hover:text-foreground"
-                }`}
-              >
-                Not Clocked In ({clockedOutCount})
-              </button>
             </div>
 
             {staffLoading ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
               </div>
             ) : filtered.length === 0 ? (
-              <div className="text-center py-16">
-                <User className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-                  {search ? "No matches" : "No staff here"}
+              <div className="bg-card border border-border rounded-xl text-center py-12 px-4">
+                <User className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                <p className="text-xs font-medium text-muted-foreground">
+                  {search ? "No matching staff found" : "No staff members here"}
                 </p>
               </div>
             ) : (
-              filtered.map((member, i) => (
-                <motion.button
-                  key={member.id || member.userId || `${member.name}-${i}`}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.02 }}
-                  onClick={() => { setSelectedStaff(member); setStaffPin(""); setResult(null); setStep("detail"); }}
-                  className="w-full bg-card border border-border rounded-xl p-4 flex items-center gap-4 hover:border-orange-500/50 transition-all active:scale-[0.98] text-left"
-                >
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-                    <span className="text-sm font-black text-foreground">
-                      {(member.name || "?")[0]?.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-black text-foreground truncate">{member.name || "Unknown"}</p>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{ROLE_LABELS[member.role] || member.role}</p>
-                  </div>
-                  <span
-                    className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest border ${
-                      member.isClockedIn
-                        ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
-                        : "bg-muted text-muted-foreground border-border"
-                    }`}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {filtered.map((member, i) => (
+                  <button
+                    key={member.id || member.userId || `${member.name}-${i}`}
+                    type="button"
+                    onClick={() => { setSelectedStaff(member); setStaffPin(""); setResult(null); setStep("detail"); }}
+                    className="w-full bg-card border border-border rounded-xl p-3.5 flex items-center gap-3 hover:border-primary/60 transition-colors text-left"
                   >
-                    {member.isClockedIn
-                      ? `In ${member.clockInTime ? new Date(member.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}`
-                      : "Out"}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                </motion.button>
-              ))
+                    <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                      <span className="text-sm font-bold text-foreground">
+                        {(member.name || "?")[0]?.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{member.name || "Unknown"}</p>
+                      <p className="text-xs text-muted-foreground">{ROLE_LABELS[member.role] || member.role}</p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border ${
+                        member.isClockedIn
+                          ? "bg-primary/10 text-primary border-primary/20"
+                          : "bg-muted text-muted-foreground border-border"
+                      }`}
+                    >
+                      {member.isClockedIn
+                        ? `In ${member.clockInTime ? new Date(member.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}`
+                        : "Out"}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         </main>
+
+        <AnimatePresence>
+          {result && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              className={`fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl border flex items-center gap-2.5 z-50 ${
+                result.success
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-destructive text-destructive-foreground border-destructive"
+              }`}
+            >
+              {result.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+              <span className="text-xs font-semibold">{result.message}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     );
   }
@@ -404,37 +512,45 @@ export default function ClockTokenPage() {
   if (step === "detail" && selectedStaff) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
-        <header className="bg-card border-b border-border px-4 py-4 shrink-0">
-          <div className="max-w-lg mx-auto flex items-center gap-3">
-            <button onClick={() => { setSelectedStaff(null); setStep("list"); setResult(null); }}
-              className="w-10 h-10 flex items-center justify-center rounded-xl bg-muted hover:bg-muted/80 transition-colors">
-              <ChevronRight className="w-5 h-5 rotate-180 text-foreground" />
-            </button>
-            <div>
-              <h1 className="text-sm font-black tracking-tight uppercase text-foreground">{hotel.name}</h1>
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-orange-500">Staff Clock</p>
+        <header className="bg-card border-b border-border px-4 sm:px-6 py-3.5 shrink-0">
+          <div className="max-w-3xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => { setSelectedStaff(null); setStep("list"); setResult(null); }}
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-muted hover:bg-muted/80 transition-colors"
+              >
+                <ChevronRight className="w-4 h-4 rotate-180 text-foreground" />
+              </button>
+              <div>
+                <h1 className="text-sm font-bold text-foreground">{hotel.name}</h1>
+                <p className="text-[11px] font-medium text-primary">Staff Clock</p>
+              </div>
             </div>
+            <ThemeToggle />
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center p-6">
-          <div className="w-full max-w-sm text-center">
-            <div className="w-20 h-20 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
-              <span className="text-3xl font-black text-foreground">{(selectedStaff.name || "?")[0]?.toUpperCase()}</span>
+        <main className="flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-card border border-border rounded-xl p-6 text-center space-y-5">
+            <div className="space-y-2">
+              <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center mx-auto">
+                <span className="text-2xl font-bold text-foreground">{(selectedStaff.name || "?")[0]?.toUpperCase()}</span>
+              </div>
+              <h2 className="text-lg font-bold text-foreground">{selectedStaff.name || "Staff"}</h2>
+              <div className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold ${ROLE_COLORS[selectedStaff.role] || "bg-muted text-muted-foreground"}`}>
+                {ROLE_LABELS[selectedStaff.role] || selectedStaff.role}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {selectedStaff.isClockedIn
+                  ? `Clocked in at ${selectedStaff.clockInTime ? new Date(selectedStaff.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "today"}`
+                  : "Not clocked in"}
+              </p>
             </div>
-            <h2 className="text-2xl font-black tracking-tighter uppercase text-foreground mb-1">{selectedStaff.name || "Staff"}</h2>
-            <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-3 ${ROLE_COLORS[selectedStaff.role] || "bg-muted text-muted-foreground"}`}>
-              {ROLE_LABELS[selectedStaff.role] || selectedStaff.role}
-            </div>
-            <p className="text-xs font-bold text-muted-foreground mb-6">
-              {selectedStaff.isClockedIn
-                ? `Clocked in at ${selectedStaff.clockInTime ? new Date(selectedStaff.clockInTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "today"}`
-                : "Not clocked in"}
-            </p>
 
             {selectedStaff.hasPin && (
-              <div className="mb-5 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block mb-1.5">
+              <div className="text-left space-y-1.5">
+                <label className="text-xs font-semibold text-foreground block">
                   Personal PIN
                 </label>
                 <input
@@ -442,35 +558,33 @@ export default function ClockTokenPage() {
                   inputMode="numeric"
                   value={staffPin}
                   onChange={(e) => setStaffPin(e.target.value)}
-                  placeholder="Enter your PIN"
+                  placeholder="••••"
                   maxLength={6}
                   autoFocus
-                  className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary tracking-[0.4em] font-mono text-center"
+                  className="w-full bg-background border border-border rounded-lg py-2.5 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary tracking-[0.4em] font-mono text-center"
                 />
               </div>
             )}
 
             {!selectedStaff.isClockedIn ? (
               <button
+                type="button"
                 onClick={() => clockMutation.mutate({ action: "in", id: selectedStaff.name || selectedStaff.userId || "", staffPinCode: staffPin })}
                 disabled={clockMutation.isPending || (!!selectedStaff.hasPin && staffPin.trim().length < 4)}
-                className="w-full bg-green-600 hover:bg-green-700 text-white rounded-2xl py-6 px-6 transition-all active:scale-[0.97] disabled:opacity-50"
+                className="w-full bg-primary hover:opacity-90 text-primary-foreground rounded-xl py-4 px-6 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2.5"
               >
-                <div className="flex flex-col items-center gap-2">
-                  {clockMutation.isPending ? <Loader2 className="w-8 h-8 animate-spin" /> : <LogIn className="w-8 h-8" />}
-                  <span className="text-xs font-black uppercase tracking-[0.2em]">Clock In</span>
-                </div>
+                {clockMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogIn className="w-5 h-5" />}
+                <span className="text-xs font-bold uppercase tracking-widest">Clock In</span>
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => clockMutation.mutate({ action: "out", id: selectedStaff.name || selectedStaff.userId || "", staffPinCode: staffPin })}
                 disabled={clockMutation.isPending || (!!selectedStaff.hasPin && staffPin.trim().length < 4)}
-                className="w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-2xl py-6 px-6 transition-all active:scale-[0.97] disabled:opacity-50"
+                className="w-full bg-destructive hover:opacity-90 text-destructive-foreground rounded-xl py-4 px-6 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2.5"
               >
-                <div className="flex flex-col items-center gap-2">
-                  {clockMutation.isPending ? <Loader2 className="w-8 h-8 animate-spin" /> : <LogOut className="w-8 h-8" />}
-                  <span className="text-xs font-black uppercase tracking-[0.2em]">Clock Out</span>
-                </div>
+                {clockMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className="w-5 h-5" />}
+                <span className="text-xs font-bold uppercase tracking-widest">Clock Out</span>
               </button>
             )}
           </div>
@@ -478,10 +592,18 @@ export default function ClockTokenPage() {
 
         <AnimatePresence>
           {result && (
-            <motion.div initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.95 }}
-              className={`fixed bottom-8 left-1/2 -translate-x-1/2 px-8 py-5 rounded-2xl flex items-center gap-3 shadow-xl z-50 ${result.success ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>
-              {result.success ? <CheckCircle2 className="w-6 h-6" /> : <AlertCircle className="w-6 h-6" />}
-              <span className="text-sm font-black uppercase tracking-widest">{result.message}</span>
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              className={`fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl border flex items-center gap-2.5 z-50 ${
+                result.success
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-destructive text-destructive-foreground border-destructive"
+              }`}
+            >
+              {result.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+              <span className="text-xs font-semibold">{result.message}</span>
             </motion.div>
           )}
         </AnimatePresence>

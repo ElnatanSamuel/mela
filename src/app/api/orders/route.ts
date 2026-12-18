@@ -64,7 +64,7 @@ export async function GET(req: Request) {
     hotelId,
     tableIds: scopedTableIds,
     todayOnly: scope === "waiter",
-    activeOnly: scope === "waiter" ? true : activeOnly,
+    activeOnly: scope === "waiter" ? searchParams.get("active") !== "false" : activeOnly,
     includeTransactionId: scope !== "waiter",
   });
 

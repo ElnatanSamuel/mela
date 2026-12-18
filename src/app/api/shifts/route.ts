@@ -4,12 +4,15 @@ import { shifts, orders } from "@/db/schema";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { autoCloseExpiredShifts } from "@/lib/shift-auto-close";
 
 export async function GET() {
   const roleInfo = await getUserRole();
   if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  await autoCloseExpiredShifts(roleInfo.hotelId);
 
   const activeShift = await db
     .select()
@@ -27,6 +30,8 @@ export async function POST(req: Request) {
   }
 
   const { action, cashAtOpen } = await req.json();
+
+  await autoCloseExpiredShifts(roleInfo.hotelId);
 
   if (action === "open") {
     const [existingOpen] = await db

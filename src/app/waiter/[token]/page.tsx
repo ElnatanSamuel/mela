@@ -1,5 +1,8 @@
 import { cookies } from "next/headers";
 import { AlertCircle } from "lucide-react";
+import { db } from "@/db";
+import { hotelUsers } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { verifyKitchenSessionToken } from "@/lib/kitchen-auth";
 import {
   resolveHotelByToken,
@@ -83,10 +86,29 @@ export default async function WaiterTokenPage({
     }
   }
 
+  const staffRows = await db
+    .select({
+      userId: hotelUsers.userId,
+      name: hotelUsers.name,
+      role: hotelUsers.role,
+    })
+    .from(hotelUsers)
+    .where(eq(hotelUsers.hotelId, hotel.id));
+
+  const staffOptions = staffRows
+    .filter((s) => s.name && !["platform_admin"].includes(s.role))
+    .map((s) => ({
+      userId: s.userId,
+      name: s.name || "Staff",
+      role: s.role,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return (
     <WaiterBoardClient
       token={token}
       initialHotel={{ id: hotel.id, name: hotel.name, slug: hotel.slug }}
+      staffOptions={staffOptions}
       initialSession={initialSession}
       initialOrders={initialOrders}
       initialRequests={initialRequests}

@@ -232,7 +232,7 @@ export default function LiveOrderBoard({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10 hover:shadow-md transition-all flex flex-col h-full group"
+                className="bg-card border border-border rounded-xl p-5 shadow-xs transition-colors flex flex-col h-full group"
               >
                 <div className="flex justify-between items-start mb-6">
                   <div className="flex items-center gap-3">

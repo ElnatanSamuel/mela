@@ -5,11 +5,21 @@ import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/lib/utils";
 import { Coins, Smartphone, Banknote, Loader2 } from "lucide-react";
 
+interface WaiterTipBreakdown {
+  userId: string;
+  name: string;
+  total: number;
+  count: number;
+  cashTotal: number;
+  digitalTotal: number;
+}
+
 interface TipSummaryData {
   todayTotal: number;
   count: number;
   cashTotal: number;
   digitalTotal: number;
+  byWaiter?: WaiterTipBreakdown[];
 }
 
 export default function TipSummary({ hotelId }: { hotelId: string }) {
@@ -77,11 +87,39 @@ export default function TipSummary({ hotelId }: { hotelId: string }) {
               {formatCurrency(data?.digitalTotal || 0)}
             </p>
             <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
-              Digital
+              Account
             </p>
           </div>
         </div>
       </div>
+
+      {data?.byWaiter && data.byWaiter.length > 0 && (
+        <div className="pt-3 border-t border-border space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            By Waiter
+          </p>
+          <div className="space-y-1.5">
+            {data.byWaiter.map((w) => (
+              <div
+                key={w.userId}
+                className="flex items-center justify-between gap-2 text-xs py-1"
+              >
+                <div className="min-w-0">
+                  <span className="font-semibold text-foreground truncate block">
+                    {w.name}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {w.count} {w.count === 1 ? "tip" : "tips"}
+                  </span>
+                </div>
+                <span className="font-mono font-bold text-foreground tabular-nums shrink-0">
+                  {formatCurrency(w.total)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

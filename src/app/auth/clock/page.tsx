@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Clock, LogIn, LogOut, Loader2, Search, User, CheckCircle2, Building2, ArrowRight, ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 interface StaffMember {
   id: string;
@@ -84,72 +85,89 @@ export default function ClockPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-6 py-4">
-        <div className="max-w-md mx-auto flex items-center gap-3">
-          {step === "clock" && (
-            <button onClick={() => { setStep("hotel"); setHotelId(""); setHotelName(""); setIdentifier(""); }} className="p-2 -ml-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-[4px] transition-colors">
-              <ChevronLeft className="w-4 h-4 text-neutral-500" />
-            </button>
-          )}
-          <div>
-            <h1 className="text-lg font-black tracking-tighter uppercase text-neutral-900 dark:text-neutral-100">Mela</h1>
-            {step === "clock" && <p className="text-[9px] font-black uppercase tracking-widest text-neutral-400">{hotelName}</p>}
+      <header className="border-b border-border bg-card px-4 sm:px-6 py-3.5 shrink-0">
+        <div className="max-w-lg mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {step === "clock" && (
+              <button
+                type="button"
+                onClick={() => { setStep("hotel"); setHotelId(""); setHotelName(""); setIdentifier(""); }}
+                className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+              </button>
+            )}
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-muted rounded-lg">
+                <Clock className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-foreground">Mela</h1>
+                <p className="text-[11px] text-muted-foreground">
+                  {step === "clock" ? hotelName : "Staff Clock"}
+                </p>
+              </div>
+            </div>
           </div>
+          <ThemeToggle />
         </div>
       </header>
 
       {/* Content */}
-      <main className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-card border border-border rounded-xl p-6">
           <AnimatePresence mode="wait">
             {/* Step 1: Hotel Selection */}
             {step === "hotel" && (
               <motion.div
                 key="hotel"
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                className="space-y-6"
+                exit={{ opacity: 0, x: -16 }}
+                className="space-y-5"
               >
-                <div className="text-center mb-8">
-                  <div className="w-16 h-16 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Clock className="w-8 h-8 text-white" />
+                <div className="flex items-center gap-3 pb-3 border-b border-border">
+                  <div className="p-2.5 bg-primary/10 text-primary rounded-lg">
+                    <Building2 className="w-5 h-5" />
                   </div>
-                  <h2 className="text-xl font-black tracking-tighter uppercase text-neutral-900 dark:text-neutral-100">Clock In / Out</h2>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-neutral-400 mt-2">Select your hotel to begin</p>
+                  <div>
+                    <h2 className="text-base font-bold text-foreground">Clock In / Out</h2>
+                    <p className="text-xs text-muted-foreground">Select your hotel to begin</p>
+                  </div>
                 </div>
 
                 <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
                     type="text"
                     value={hotelQuery2}
                     onChange={(e) => setHotelQuery(e.target.value)}
                     placeholder="Search hotel name..."
-                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
+                    className="w-full bg-background border border-border rounded-lg py-2.5 pl-10 pr-10 text-sm font-medium focus:outline-none focus:border-primary text-foreground placeholder:text-muted-foreground transition-colors"
                     autoFocus
                   />
-                  {searchingHotel && <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-neutral-400" />}
+                  {searchingHotel && <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />}
                 </div>
 
                 {hotels.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
                     {hotels.map((hotel) => (
                       <button
                         key={hotel.id}
+                        type="button"
                         onClick={() => selectHotel(hotel)}
-                        className="w-full flex items-center gap-4 p-4 bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] hover:border-orange-500 transition-all group"
+                        className="w-full flex items-center gap-3 p-3 bg-muted/40 border border-border rounded-lg hover:border-primary transition-colors group text-left"
                       >
-                        <div className="w-10 h-10 bg-orange-500/10 rounded-[4px] flex items-center justify-center">
-                          <Building2 className="w-5 h-5 text-orange-500" />
+                        <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                          <Building2 className="w-4 h-4 text-primary" />
                         </div>
-                        <div className="flex-1 text-left">
-                          <p className="text-sm font-black text-neutral-900 dark:text-neutral-100 uppercase tracking-tight">{hotel.name}</p>
-                          <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest">{hotel.slug}</p>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">{hotel.name}</p>
+                          <p className="text-xs text-muted-foreground">{hotel.slug}</p>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-orange-500 group-hover:translate-x-1 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -161,57 +179,63 @@ export default function ClockPage() {
             {step === "clock" && (
               <motion.div
                 key="clock"
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                className="space-y-6"
+                exit={{ opacity: 0, x: 16 }}
+                className="space-y-5"
               >
-                <div className="text-center mb-4">
-                  <div className="w-14 h-14 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <User className="w-7 h-7 text-white" />
+                <div className="flex items-center gap-3 pb-3 border-b border-border">
+                  <div className="p-2.5 bg-primary/10 text-primary rounded-lg">
+                    <User className="w-5 h-5" />
                   </div>
-                  <h2 className="text-lg font-black tracking-tighter uppercase text-neutral-900 dark:text-neutral-100">Who are you?</h2>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-neutral-400 mt-1">Type your name or email</p>
+                  <div>
+                    <h2 className="text-base font-bold text-foreground">Who are you?</h2>
+                    <p className="text-xs text-muted-foreground">Type your name or tap below</p>
+                  </div>
                 </div>
 
-                <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Your name or email..."
-                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
-                    onKeyDown={(e) => { if (e.key === "Enter" && identifier.trim()) handleClock("in"); }}
-                    autoFocus
-                  />
-                </div>
+                <div className="space-y-3">
+                  <div className="relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder="Your name or email..."
+                      className="w-full bg-background border border-border rounded-lg py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:border-primary text-foreground placeholder:text-muted-foreground transition-colors"
+                      onKeyDown={(e) => { if (e.key === "Enter" && identifier.trim()) handleClock("in"); }}
+                      autoFocus
+                    />
+                  </div>
 
-                {needsPin && (
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                    placeholder="Personal PIN (4-6 digits)"
-                    className="w-full bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 rounded-[6px] py-3.5 px-4 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 transition-colors"
-                  />
-                )}
+                  {needsPin && (
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value)}
+                      placeholder="Personal PIN (4-6 digits)"
+                      className="w-full bg-background border border-border rounded-lg py-2.5 px-4 text-sm font-mono tracking-[0.3em] focus:outline-none focus:border-primary text-foreground placeholder:text-muted-foreground transition-colors"
+                    />
+                  )}
+                </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <button
+                    type="button"
                     onClick={() => handleClock("in")}
                     disabled={!identifier.trim() || clockMutation.isPending}
-                    className="py-4 bg-orange-500 text-white rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 disabled:opacity-40 shadow-lg shadow-orange-500/20"
+                    className="py-3 bg-primary text-primary-foreground rounded-xl text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-40"
                   >
                     {clockMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
                     Clock In
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleClock("out")}
                     disabled={!identifier.trim() || clockMutation.isPending}
-                    className="py-4 bg-white dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 rounded-[6px] text-[10px] font-black uppercase tracking-widest hover:border-neutral-400 transition-all flex items-center justify-center gap-2 disabled:opacity-40"
+                    className="py-3 bg-muted border border-border text-foreground rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-muted/80 transition-colors flex items-center justify-center gap-2 disabled:opacity-40"
                   >
                     {clockMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
                     Clock Out
@@ -221,16 +245,16 @@ export default function ClockPage() {
                 <AnimatePresence>
                   {result && (
                     <motion.div
-                      initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                      className={`p-4 rounded-[6px] text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 border ${
                         result.success
-                          ? "bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400 border border-green-200 dark:border-green-800"
-                          : "bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800"
+                          ? "bg-primary/10 text-primary border-primary/20"
+                          : "bg-destructive/10 text-destructive border-destructive/20"
                       }`}
                     >
-                      {result.success ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                      {result.success ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <Clock className="w-4 h-4 shrink-0" />}
                       {result.message}
                     </motion.div>
                   )}
@@ -238,25 +262,26 @@ export default function ClockPage() {
 
                 {/* Staff list */}
                 {staff.length > 0 && (
-                  <div className="border-t border-neutral-200 dark:border-neutral-800 pt-4">
-                    <p className="text-[9px] font-black text-neutral-400 uppercase tracking-widest mb-3">Or tap your name</p>
-                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                  <div className="border-t border-border pt-4 space-y-2.5">
+                    <p className="text-xs font-medium text-muted-foreground">Or tap your name</p>
+                    <div className="space-y-1.5 max-h-52 overflow-y-auto">
                       {staff.map((s) => (
                         <button
                           key={s.id || s.userId || s.name}
+                          type="button"
                           onClick={() => {
                             setIdentifier(s.name || s.userId || "");
                             setNeedsPin(Boolean(s.hasPin));
                             setPin("");
                           }}
-                          className="w-full flex items-center gap-3 p-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-[6px] hover:border-orange-500 transition-all text-left"
+                          className="w-full flex items-center gap-3 p-2.5 bg-muted/40 border border-border rounded-lg hover:border-primary transition-colors text-left"
                         >
-                          <div className="w-8 h-8 bg-orange-500/10 rounded-[4px] flex items-center justify-center">
-                            <User className="w-4 h-4 text-orange-500" />
+                          <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                            <User className="w-4 h-4 text-primary" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-black text-neutral-900 dark:text-neutral-100 uppercase tracking-tight truncate">{s.name || "Staff"}</p>
-                            <p className="text-[8px] font-bold text-neutral-400 uppercase tracking-widest">{s.role}</p>
+                            <p className="text-xs font-semibold text-foreground truncate">{s.name || "Staff"}</p>
+                            <p className="text-[11px] text-muted-foreground capitalize">{s.role}</p>
                           </div>
                         </button>
                       ))}

@@ -17,10 +17,13 @@ interface AttendanceRecord {
 interface StaffDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
+  hotelId: string;
   staff: {
     userId: string;
     name: string | null;
     role: string;
+    isClockedIn?: boolean;
+    clockInTime?: string | null;
   };
 }
 
@@ -71,21 +74,26 @@ function formatDate(dateStr: string): string {
 export default function StaffDetailModal({
   isOpen,
   onClose,
+  hotelId,
   staff,
 }: StaffDetailModalProps) {
   const now = new Date();
   const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   const { data: attendance = [], isLoading } = useQuery<AttendanceRecord[]>({
-    queryKey: ["staff-attendance-month", staff.userId, yearMonth],
+    queryKey: ["staff-attendance-month", hotelId, staff.userId, yearMonth],
     queryFn: async () => {
-      const res = await fetch(
-        `/api/staff/attendance?month=${yearMonth}&userId=${encodeURIComponent(staff.userId)}`
-      );
+      if (!staff.userId) return [];
+      const params = new URLSearchParams({
+        month: yearMonth,
+        userId: staff.userId,
+      });
+      if (hotelId) params.set("hotelId", hotelId);
+      const res = await fetch(`/api/staff/attendance?${params.toString()}`);
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: isOpen,
+    enabled: isOpen && !!staff.userId,
   });
 
   const totalMinutes = attendance.reduce((sum, r) => {

@@ -4,6 +4,7 @@ import { staffAttendance, hotelUsers, shifts, hotels } from "@/db/schema";
 import { eq, and, isNull, ilike } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { getKitchenSession } from "@/lib/kitchen-auth";
+import { autoCloseExpiredShifts } from "@/lib/shift-auto-close";
 import {
   getClientIp,
   checkPinRateLimit,
@@ -38,6 +39,8 @@ export async function POST(req: Request) {
     if (!hotelId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    await autoCloseExpiredShifts(hotelId);
 
     if (!identifier || typeof identifier !== "string") {
       return NextResponse.json({ error: "Name required" }, { status: 400 });
@@ -199,6 +202,8 @@ export async function GET(req: Request) {
     if (!hotelId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    await autoCloseExpiredShifts(hotelId);
 
     const staff = await db
       .select({

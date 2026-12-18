@@ -11,7 +11,6 @@ import {
   Utensils,
   ShoppingBag,
   ArrowLeft,
-  ExternalLink,
   ShieldCheck,
   Clock,
   Wallet,
@@ -244,14 +243,6 @@ export default async function HotelDetailsPage({
           </div>
 
           <div className="flex items-center gap-3 pb-2">
-            <Link
-              href={`/guest/${hotel.slug}/default`}
-              target="_blank"
-              className="px-8 py-4 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-neutral-200 transition-all flex items-center gap-3 shadow-lg group"
-            >
-              <ExternalLink className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-              View Hotel
-            </Link>
             <HotelSettingsButton hotel={hotel as any} />
           </div>
         </div>
@@ -262,7 +253,7 @@ export default async function HotelDetailsPage({
           {stats.map((stat) => (
             <div
               key={stat.label}
-              className="group relative bg-card border border-border p-8 rounded-xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
+              className="group relative bg-card border border-border p-8 rounded-2xl transition-colors overflow-hidden"
             >
               <div className="relative z-10">
                 <p className="text-[11px] font-black text-muted-foreground uppercase tracking-[0.2em]">
@@ -288,7 +279,15 @@ export default async function HotelDetailsPage({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div
+              className={`grid gap-4 ${
+                branches.length === 1
+                  ? "grid-cols-1"
+                  : branches.length === 2
+                  ? "grid-cols-1 md:grid-cols-2"
+                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+              }`}
+            >
               {branches.map((branch) => {
                 const analytics = branchAnalytics.find((a) => a.branchId === branch.id);
                 return (
@@ -331,7 +330,11 @@ export default async function HotelDetailsPage({
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div
+                      className={`grid gap-3 ${
+                        branches.length === 1 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"
+                      }`}
+                    >
                       <div className="bg-muted rounded-lg p-3">
                         <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Orders</p>
                         <p className="text-sm font-black text-foreground mt-0.5">{analytics?.orderCount || 0}</p>
@@ -436,7 +439,7 @@ export default async function HotelDetailsPage({
           </div>
 
           <div className="lg:col-span-4 space-y-8">
-            <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10">
+            <div className="bg-card border border-border rounded-2xl p-8">
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
@@ -492,7 +495,7 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10">
+            <div className="bg-card border border-border rounded-2xl p-8">
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <h3 className="text-sm font-black text-foreground uppercase tracking-widest">
@@ -552,7 +555,7 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-card border border-border text-foreground rounded-xl p-8 shadow-sm dark:shadow-black/10 relative overflow-hidden group">
+            <div className="bg-card border border-border text-foreground rounded-2xl p-8 relative overflow-hidden group">
               <h3 className="text-xs font-black uppercase tracking-widest mb-8 flex items-center gap-3">
                 Financial Info
               </h3>
@@ -586,7 +589,7 @@ export default async function HotelDetailsPage({
               </div>
             </div>
 
-            <div className="bg-card rounded-xl p-8 shadow-sm dark:shadow-black/10">
+            <div className="bg-card border border-border rounded-2xl p-8">
               <h3 className="text-xs font-black text-foreground uppercase tracking-widest mb-6">
                 Contact Info
               </h3>

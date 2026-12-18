@@ -70,11 +70,11 @@ interface Props {
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload) return null;
   return (
-    <div className="bg-card border border-border rounded-lg px-4 py-3 shadow-lg text-xs">
-      <p className="text-muted-foreground text-[9px] font-black uppercase tracking-widest mb-1">
+    <div className="bg-card border border-border rounded-lg px-3.5 py-2.5 shadow-md text-xs">
+      <p className="text-muted-foreground text-[11px] font-medium mb-0.5">
         {label}
       </p>
-      <p className="text-foreground font-black text-sm">
+      <p className="text-foreground font-semibold text-sm">
         {formatCurrency(payload[0].value)}
       </p>
     </div>
@@ -84,11 +84,11 @@ function CustomTooltip({ active, payload, label }: any) {
 const BarGradient = () => (
   <defs>
     <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stopColor="var(--color-foreground)" stopOpacity={1} />
+      <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.95} />
       <stop
         offset="100%"
-        stopColor="var(--color-foreground)"
-        stopOpacity={0.2}
+        stopColor="var(--color-primary)"
+        stopOpacity={0.25}
       />
     </linearGradient>
   </defs>
@@ -260,8 +260,8 @@ export default function AdminDashboardClient({
               </ResponsiveContainer>
             ) : (
               <div className="h-full flex flex-col items-center justify-center space-y-2">
-                <TrendingUp className="w-8 h-8 text-muted" />
-                <p className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest">
+                <TrendingUp className="w-7 h-7 text-muted-foreground/40" />
+                <p className="text-xs font-medium text-muted-foreground">
                   No revenue data yet
                 </p>
               </div>
@@ -269,8 +269,8 @@ export default function AdminDashboardClient({
           </div>
         </div>
 
-        <div className="bg-card rounded-xl p-6 shadow-sm dark:shadow-black/10">
-          <h3 className="text-[10px] font-black text-foreground uppercase tracking-widest mb-6">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
+          <h3 className="text-sm font-semibold text-foreground mb-5">
             Orders by Status
           </h3>
           {hasStatusData ? (
@@ -294,11 +294,11 @@ export default function AdminDashboardClient({
                     <Tooltip
                       content={({ active, payload }) =>
                         active && payload ? (
-                          <div className="bg-card border border-border rounded-lg px-4 py-3 shadow-lg text-xs">
-                            <p className="text-muted-foreground text-[9px] font-black uppercase tracking-widest mb-1">
+                          <div className="bg-card border border-border rounded-lg px-3.5 py-2.5 shadow-md text-xs">
+                            <p className="text-muted-foreground text-[11px] font-medium capitalize mb-0.5">
                               {payload[0].name}
                             </p>
-                            <p className="text-foreground font-black text-sm">
+                            <p className="text-foreground font-semibold text-sm">
                               {payload[0].value}
                             </p>
                           </div>
@@ -315,20 +315,20 @@ export default function AdminDashboardClient({
                       className="w-2 h-2 rounded-full"
                       style={{ backgroundColor: item.color }}
                     />
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                    <span className="text-xs font-medium text-muted-foreground capitalize">
                       {item.name}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest mt-4">
+              <p className="text-xs text-muted-foreground mt-3">
                 {totalOrders} total orders
               </p>
             </div>
           ) : (
             <div className="h-48 flex flex-col items-center justify-center space-y-2">
-              <Activity className="w-8 h-8 text-muted" />
-              <p className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest">
+              <Activity className="w-7 h-7 text-muted-foreground/40" />
+              <p className="text-xs font-medium text-muted-foreground">
                 No orders yet
               </p>
             </div>

@@ -1,10 +1,82 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { orders, orderItems, menuItems, hotels, menuModifiers, promoCodes, tips, tables, shifts } from "@/db/schema";
-import { eq, and, inArray, sql, or, lt, isNull } from "drizzle-orm";
+import { orders, orderItems, menuItems, hotels, menuModifiers, promoCodes, tips, tables, shifts, tableAssignments, combos, comboItems } from "@/db/schema";
+import { eq, and, inArray, notInArray, sql, or, lt, isNull, ne, desc } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
 import { markTableOccupied } from "@/lib/table-status";
 import { calculateOrderTotals } from "@/lib/order-pricing";
+
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const hotelId = searchParams.get("hotelId");
+    const tableId = searchParams.get("tableId");
+
+    if (!hotelId || !tableId || tableId === "default") {
+      return NextResponse.json([]);
+    }
+
+    const activeOrders = await db
+      .select({
+        id: orders.id,
+        status: orders.status,
+        paymentStatus: orders.paymentStatus,
+        orderType: orders.orderType,
+        totalAmount: orders.totalAmount,
+        vatAmount: orders.vatAmount,
+        serviceCharge: orders.serviceCharge,
+        discountAmount: orders.discountAmount,
+        tipAmount: orders.tipAmount,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.hotelId, hotelId),
+          eq(orders.tableId, tableId),
+          notInArray(orders.status, ["completed", "cancelled"]),
+        ),
+      )
+      .orderBy(desc(orders.createdAt));
+
+    if (activeOrders.length === 0) {
+      return NextResponse.json([]);
+    }
+
+    const orderIds = activeOrders.map((o) => o.id);
+    const items = await db
+      .select({
+        orderId: orderItems.orderId,
+        name: menuItems.name,
+        quantity: orderItems.quantity,
+        unitPrice: orderItems.unitPrice,
+      })
+      .from(orderItems)
+      .leftJoin(menuItems, eq(orderItems.menuItemId, menuItems.id))
+      .where(inArray(orderItems.orderId, orderIds));
+
+    const itemsByOrder = new Map<string, { name: string; quantity: number; unitPrice: string }[]>();
+    for (const item of items) {
+      const list = itemsByOrder.get(item.orderId) || [];
+      list.push({
+        name: item.name || "Item",
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+      });
+      itemsByOrder.set(item.orderId, list);
+    }
+
+    return NextResponse.json(
+      activeOrders.map((o) => ({
+        ...o,
+        items: itemsByOrder.get(o.id) || [],
+      })),
+    );
+  } catch (err) {
+    console.error("Get table orders error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -27,7 +99,11 @@ export async function POST(req: Request) {
       }
     }
 
-    const itemIds = Object.keys(cartItems);
+    const rawKeys = Object.keys(cartItems);
+    const regularItemIds = rawKeys.filter((k) => !k.startsWith("combo:"));
+    const comboIds = rawKeys
+      .filter((k) => k.startsWith("combo:"))
+      .map((k) => k.slice(6));
 
     // Collect all modifier IDs to fetch prices
     const allModifierIds = new Set<string>();
@@ -38,17 +114,44 @@ export async function POST(req: Request) {
       }
     }
 
-    const [dbItems, hotelRows, tableRows, modResults, promoRows, activeShiftRows] = await Promise.all([
-      db
-        .select({ id: menuItems.id, price: menuItems.price })
-        .from(menuItems)
-        .where(
-          and(
-            eq(menuItems.hotelId, hotelId),
-            eq(menuItems.isAvailable, true),
-            inArray(menuItems.id, itemIds),
-          ),
-        ),
+    const [dbItems, dbCombos, dbComboItems, hotelRows, tableRows, modResults, promoRows, activeShiftRows, waiterAssignmentRows] = await Promise.all([
+      regularItemIds.length > 0
+        ? db
+            .select({ id: menuItems.id, price: menuItems.price })
+            .from(menuItems)
+            .where(
+              and(
+                eq(menuItems.hotelId, hotelId),
+                eq(menuItems.isAvailable, true),
+                inArray(menuItems.id, regularItemIds),
+              ),
+            )
+        : Promise.resolve([]),
+      comboIds.length > 0
+        ? db
+            .select({ id: combos.id, totalPrice: combos.totalPrice })
+            .from(combos)
+            .where(
+              and(
+                eq(combos.hotelId, hotelId),
+                eq(combos.isAvailable, true),
+                inArray(combos.id, comboIds),
+              ),
+            )
+        : Promise.resolve([]),
+      comboIds.length > 0
+        ? db
+            .select({
+              comboId: comboItems.comboId,
+              menuItemId: comboItems.menuItemId,
+              quantity: comboItems.quantity,
+              price: menuItems.price,
+              isAvailable: menuItems.isAvailable,
+            })
+            .from(comboItems)
+            .innerJoin(menuItems, eq(comboItems.menuItemId, menuItems.id))
+            .where(inArray(comboItems.comboId, comboIds))
+        : Promise.resolve([]),
       db
         .select({ settings: hotels.settings })
         .from(hotels)
@@ -78,7 +181,18 @@ export async function POST(req: Request) {
         .from(shifts)
         .where(and(eq(shifts.hotelId, hotelId), isNull(shifts.closedAt)))
         .limit(1),
+      parsedTip > 0
+        ? db
+            .select({ id: tableAssignments.id })
+            .from(tableAssignments)
+            .where(and(eq(tableAssignments.hotelId, hotelId), eq(tableAssignments.tableId, tableId)))
+            .limit(1)
+        : Promise.resolve([]),
     ]);
+
+    if (parsedTip > 0 && waiterAssignmentRows.length === 0) {
+      return NextResponse.json({ error: "Tips are only available for tables with an assigned waiter" }, { status: 400 });
+    }
 
     if (!hotelRows[0]) {
       return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
@@ -86,8 +200,21 @@ export async function POST(req: Request) {
     if (!tableRows[0]) {
       return NextResponse.json({ error: "Invalid table" }, { status: 400 });
     }
-    if (dbItems.length !== itemIds.length) {
+    if (dbItems.length !== regularItemIds.length) {
       return NextResponse.json({ error: "Some menu items are invalid or unavailable" }, { status: 400 });
+    }
+    if (dbCombos.length !== comboIds.length) {
+      return NextResponse.json({ error: "Some meal deals are invalid or unavailable" }, { status: 400 });
+    }
+
+    for (const combo of dbCombos) {
+      const cItems = dbComboItems.filter((ci) => ci.comboId === combo.id);
+      if (cItems.length === 0 || cItems.some((ci) => !ci.isAvailable)) {
+        return NextResponse.json(
+          { error: "Some items in the selected meal deal are unavailable" },
+          { status: 400 },
+        );
+      }
     }
 
     const hotel = hotelRows[0];
@@ -121,6 +248,33 @@ export async function POST(req: Request) {
         })),
       };
     });
+
+    for (const combo of dbCombos) {
+      const entry = cartItems[`combo:${combo.id}`] as any;
+      const comboQty = entry?.qty || 1;
+      const comboPrice = parseFloat(combo.totalPrice);
+      subtotal += comboPrice * comboQty;
+
+      const cItems = dbComboItems.filter((ci) => ci.comboId === combo.id);
+      const regularTotal = cItems.reduce(
+        (sum, ci) => sum + parseFloat(ci.price) * ci.quantity,
+        0,
+      );
+      const ratio = regularTotal > 0 ? comboPrice / regularTotal : 0;
+
+      for (const ci of cItems) {
+        const effectiveUnitPrice =
+          regularTotal > 0
+            ? parseFloat(ci.price) * ratio
+            : comboPrice / (ci.quantity * cItems.length);
+        itemsToInsert.push({
+          menuItemId: ci.menuItemId,
+          quantity: ci.quantity * comboQty,
+          unitPrice: effectiveUnitPrice.toFixed(2),
+          modifiers: [],
+        });
+      }
+    }
 
     let validPromo: { id: string; discountType: string; discountValue: number } | null = null;
     if (promoCodeId) {

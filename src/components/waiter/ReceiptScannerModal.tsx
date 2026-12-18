@@ -256,7 +256,7 @@ export function ReceiptScannerModal({
               type="button"
               onClick={() => cameraInputRef.current?.click()}
               disabled={isScanning || isUploading}
-              className="py-3.5 px-3 rounded-xl bg-orange-500 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-transform"
+              className="py-3.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-all hover:opacity-90"
             >
               <Camera className="w-4 h-4" />
               Take Photo
@@ -298,14 +298,14 @@ export function ReceiptScannerModal({
             <div className="bg-card border border-border rounded-xl p-3.5 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="flex items-center gap-2 text-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin text-orange-500" />
+                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
                   Checking receipt amount...
                 </span>
                 <span className="font-mono text-muted-foreground">{ocrProgress}%</span>
               </div>
               <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-orange-500 transition-all duration-200"
+                  className="h-full bg-primary transition-all duration-200"
                   style={{ width: `${ocrProgress}%` }}
                 />
               </div>
@@ -383,7 +383,7 @@ export function ReceiptScannerModal({
             type="button"
             onClick={handleSave}
             disabled={!selectedFile || isScanning || isUploading}
-            className="flex-1 bg-orange-500 text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-transform"
+            className="flex-1 bg-primary text-primary-foreground py-3 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-all hover:opacity-90"
           >
             {isUploading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

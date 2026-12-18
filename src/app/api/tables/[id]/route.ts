@@ -16,15 +16,49 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   const { id } = await params;
-  const { tableNumber } = await req.json();
+  const body = await req.json();
+  const updates: {
+    tableNumber?: string;
+    capacity?: number;
+    sectionId?: string | null;
+    status?: "free" | "occupied" | "cleaning";
+    statusChangedAt?: Date;
+  } = {};
 
-  if (!tableNumber || !tableNumber.trim()) {
-    return NextResponse.json({ error: "tableNumber required" }, { status: 400 });
+  if (body.tableNumber !== undefined) {
+    if (typeof body.tableNumber !== "string" || !body.tableNumber.trim()) {
+      return NextResponse.json({ error: "tableNumber required" }, { status: 400 });
+    }
+    updates.tableNumber = body.tableNumber.trim();
+  }
+
+  if (body.capacity !== undefined) {
+    const cap = Number(body.capacity);
+    if (!Number.isInteger(cap) || cap < 1) {
+      return NextResponse.json({ error: "capacity must be a positive integer" }, { status: 400 });
+    }
+    updates.capacity = cap;
+  }
+
+  if (body.sectionId !== undefined) {
+    updates.sectionId = typeof body.sectionId === "string" && body.sectionId ? body.sectionId : null;
+  }
+
+  if (body.status !== undefined) {
+    if (!["free", "occupied", "cleaning"].includes(body.status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+    updates.status = body.status;
+    updates.statusChangedAt = new Date();
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
   }
 
   const [updated] = await db
     .update(tables)
-    .set({ tableNumber: tableNumber.trim() })
+    .set(updates)
     .where(and(eq(tables.id, id), eq(tables.hotelId, roleInfo.hotelId)))
     .returning();
 

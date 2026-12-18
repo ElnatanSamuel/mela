@@ -533,6 +533,7 @@ export default function StaffContent({
         <StaffDetailModal
           isOpen={!!selectedStaff}
           onClose={() => setSelectedStaff(null)}
+          hotelId={hotelId}
           staff={selectedStaff}
         />
       )}

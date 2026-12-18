@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { formatCurrency, cn } from "@/lib/utils";
 import { getAddisDateString } from "@/lib/order-rules";
@@ -18,7 +17,6 @@ import {
 } from "@/components/admin/AdminTable";
 import {
   Loader2,
-  History,
   Receipt,
   CheckCircle2,
   AlertTriangle,
@@ -275,27 +273,18 @@ export default function OrdersContent({ hotelId }: { hotelId: string; role: stri
             Orders, attached receipts, and daily income breakdown
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="relative flex items-center">
-            <Calendar className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" />
-            <input
-              type="date"
-              value={selectedDate}
-              max={todayStr}
-              onChange={(e) => {
-                if (e.target.value) setSelectedDate(e.target.value);
-              }}
-              aria-label="Select date"
-              className="bg-card border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:border-foreground"
-            />
-          </div>
-          <Link
-            href="/dashboard/orders/history"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-card border border-border rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors"
-          >
-            <History className="w-3.5 h-3.5" />
-            All History
-          </Link>
+        <div className="relative flex items-center">
+          <Calendar className="w-4 h-4 text-muted-foreground absolute left-3.5 pointer-events-none" />
+          <input
+            type="date"
+            value={selectedDate}
+            max={todayStr}
+            onChange={(e) => {
+              if (e.target.value) setSelectedDate(e.target.value);
+            }}
+            aria-label="Select date"
+            className="bg-card border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm font-semibold text-foreground shadow-xs focus:outline-none focus:border-primary cursor-pointer"
+          />
         </div>
       </div>
 

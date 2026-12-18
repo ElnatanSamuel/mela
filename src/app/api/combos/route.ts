@@ -42,6 +42,7 @@ export async function GET(request: Request) {
       quantity: comboItems.quantity,
       name: menuItems.name,
       price: menuItems.price,
+      isAvailable: menuItems.isAvailable,
     })
     .from(comboItems)
     .leftJoin(menuItems, eq(comboItems.menuItemId, menuItems.id))
@@ -61,7 +62,14 @@ export async function GET(request: Request) {
       0,
     );
     const savings = Math.max(0, regularTotal - parseFloat(combo.totalPrice));
-    return { ...combo, items, savings: Math.round(savings) };
+    const allItemsAvailable =
+      items.length > 0 && items.every((item) => item.isAvailable === true);
+    return {
+      ...combo,
+      isAvailable: combo.isAvailable && allItemsAvailable,
+      items,
+      savings: Math.round(savings),
+    };
   });
 
   return NextResponse.json(result);

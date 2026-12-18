@@ -10,9 +10,15 @@ interface Section {
   name: string;
 }
 
-export default function BulkTableImport() {
+export default function BulkTableImport({
+  embedded = false,
+  onSuccess,
+}: {
+  embedded?: boolean;
+  onSuccess?: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(embedded);
   const [input, setInput] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [capacity, setCapacity] = useState(4);
@@ -44,31 +50,13 @@ export default function BulkTableImport() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tables"] });
       setInput("");
-      setIsOpen(false);
+      if (!embedded) setIsOpen(false);
+      onSuccess?.();
     },
   });
 
-  return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-6 hover:bg-muted transition-colors"
-      >
-        <div className="flex items-center gap-3">
-          <Upload className="w-5 h-5 text-muted-foreground" />
-          <span className="text-xs font-black uppercase tracking-widest text-foreground">
-            Bulk Table Import
-          </span>
-        </div>
-        {isOpen ? (
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
-        ) : (
-          <ChevronRight className="w-4 h-4 text-muted-foreground" />
-        )}
-      </button>
-
-      {isOpen && (
-        <div className="p-6 pt-0 space-y-6">
+  const formContent = (
+    <div className={embedded ? "space-y-5" : "p-6 pt-0 space-y-6"}>
           <div className="space-y-2">
             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
               Table Numbers
@@ -157,7 +145,30 @@ export default function BulkTableImport() {
             </div>
           )}
         </div>
-      )}
+  );
+
+  if (embedded) return formContent;
+
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between p-6 hover:bg-muted transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <Upload className="w-5 h-5 text-muted-foreground" />
+          <span className="text-xs font-black uppercase tracking-widest text-foreground">
+            Bulk Table Import
+          </span>
+        </div>
+        {isOpen ? (
+          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        )}
+      </button>
+
+      {isOpen && formContent}
     </div>
   );
 }

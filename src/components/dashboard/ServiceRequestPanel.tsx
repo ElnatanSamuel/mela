@@ -76,7 +76,7 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
 
   if (requests.length === 0) {
     return (
-      <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
+      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
         <div className="flex items-center gap-2 mb-4">
           <Bell className="w-4 h-4 text-muted-foreground" />
           <h3 className="text-xs font-black text-foreground uppercase tracking-widest">
@@ -92,7 +92,7 @@ export default function ServiceRequestPanel({ hotelId, role }: { hotelId: string
   }
 
   return (
-    <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
+    <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-foreground" />

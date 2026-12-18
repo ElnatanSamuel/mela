@@ -6,11 +6,8 @@ import {
   ClipboardList,
   UtensilsCrossed,
   Users,
-  Package,
-  Wallet,
   Clock,
   QrCode,
-  BarChart3,
 } from "lucide-react";
 
 interface QuickActionsProps {
@@ -21,33 +18,30 @@ const actions = [
   { label: "Orders", href: "/dashboard/orders", icon: ClipboardList },
   { label: "Menu", href: "/dashboard/menu", icon: UtensilsCrossed },
   { label: "Tables", href: "/dashboard/tables", icon: QrCode },
-  { label: "Inventory", href: "/dashboard/inventory", icon: Package },
   { label: "Staff", href: "/dashboard/employees", icon: Users },
   { label: "Shifts", href: "/dashboard/staff", icon: Clock },
-  { label: "Billing", href: "/dashboard/billing", icon: Wallet },
-  { label: "Reports", href: "/dashboard/analytics", icon: BarChart3 },
 ];
 
-const adminOnly = ["Tables", "Inventory", "Staff", "Shifts", "Billing", "Reports"];
+const adminOnly = ["Tables", "Staff", "Shifts"];
 
 export default function QuickActions({ role }: QuickActionsProps) {
   const isAdmin = role === "owner" || role === "manager";
   const visible = actions.filter((a) => isAdmin || !adminOnly.includes(a.label));
 
   return (
-    <div className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10">
-      <div className="mb-4">
-        <h3 className="text-xs font-black text-foreground uppercase tracking-widest">Quick Access</h3>
+    <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
+      <div className="mb-3">
+        <h3 className="text-sm font-semibold text-foreground">Quick Access</h3>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         {visible.map((action) => (
           <Link
             key={action.label}
             href={action.href}
-            className="flex flex-col items-center gap-2 p-3 rounded-xl border border-border hover:bg-muted transition-all group"
+            className="flex flex-col items-center gap-2 p-3 rounded-lg border border-border hover:bg-muted/60 hover:border-primary/30 transition-colors group"
           >
-            <action.icon className="w-5 h-5 text-orange-500 group-hover:scale-110 transition-transform" />
-            <span className="text-[9px] font-black text-foreground uppercase tracking-widest">{action.label}</span>
+            <action.icon className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
+            <span className="text-xs font-medium text-foreground">{action.label}</span>
           </Link>
         ))}
       </div>

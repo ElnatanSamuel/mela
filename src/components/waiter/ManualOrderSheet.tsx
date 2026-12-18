@@ -54,6 +54,10 @@ export function ManualOrderSheet({
 }: ManualOrderSheetProps) {
   const addToast = useToastStore((s) => s.addToast);
   const [selectedTableId, setSelectedTableId] = useState<string>("");
+  const isWaiterScoped = assignmentEnabled && role === "waiter";
+  const [tableScope, setTableScope] = useState<"mine" | "all">(
+    isWaiterScoped && assignedTableIds.length > 0 ? "mine" : "all"
+  );
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [orderType, setOrderType] = useState<"cash" | "digital">("cash");
@@ -90,15 +94,27 @@ export function ManualOrderSheet({
     staleTime: 60_000,
   });
 
-  const visibleTables = useMemo(() => {
+  const { myTables, allTablesSorted } = useMemo(() => {
     const sorted = [...tables].sort((a, b) =>
       a.tableNumber.localeCompare(b.tableNumber, undefined, { numeric: true })
     );
-    if (assignmentEnabled && role === "waiter") {
-      return sorted.filter((t) => assignedTableIds.includes(t.id));
+    const mine = sorted.filter((t) => assignedTableIds.includes(t.id));
+    return { myTables: mine, allTablesSorted: sorted };
+  }, [tables, assignedTableIds]);
+
+  const visibleTables = useMemo(() => {
+    if (isWaiterScoped && tableScope === "mine") {
+      return myTables;
     }
-    return sorted;
-  }, [tables, assignmentEnabled, role, assignedTableIds]);
+    if (isWaiterScoped && tableScope === "all") {
+      const mySet = new Set(assignedTableIds);
+      return [
+        ...allTablesSorted.filter((t) => mySet.has(t.id)),
+        ...allTablesSorted.filter((t) => !mySet.has(t.id)),
+      ];
+    }
+    return allTablesSorted;
+  }, [isWaiterScoped, tableScope, myTables, allTablesSorted, assignedTableIds]);
 
   const filteredMenu = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -181,9 +197,9 @@ export function ManualOrderSheet({
             New Manual Order
           </h2>
           <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            {assignmentEnabled && assignedTableIds.length > 0
+            {isWaiterScoped && tableScope === "mine"
               ? "Your assigned tables"
-              : "All tables"}
+              : "All hotel tables"}
           </p>
         </div>
         <button
@@ -197,34 +213,87 @@ export function ManualOrderSheet({
 
       {/* Table picker */}
       <div className="shrink-0 px-4 py-3 border-b border-border bg-card/50">
-        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block mb-2">
-          1. Select Table
-        </label>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+            1. Select Table
+          </label>
+          {isWaiterScoped && (
+            <div className="flex items-center bg-muted p-0.5 rounded-lg border border-border">
+              <button
+                type="button"
+                onClick={() => setTableScope("mine")}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider transition-colors",
+                  tableScope === "mine"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                My Tables ({myTables.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTableScope("all")}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider transition-colors",
+                  tableScope === "all"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                All ({allTablesSorted.length})
+              </button>
+            </div>
+          )}
+        </div>
         {tablesLoading ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading tables...
           </div>
         ) : visibleTables.length === 0 ? (
-          <p className="text-xs text-red-500 font-bold">
-            No tables available{assignmentEnabled ? " for your account" : ""}.
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground font-bold">
+              No tables assigned to your account.
+            </p>
+            {isWaiterScoped && allTablesSorted.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setTableScope("all")}
+                className="text-[10px] font-black uppercase tracking-wider text-primary hover:underline"
+              >
+                Show all tables
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {visibleTables.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSelectedTableId(t.id)}
-                className={cn(
-                  "shrink-0 min-w-[56px] px-3 py-2 rounded-lg border text-xs font-black transition-colors",
-                  selectedTableId === t.id
-                    ? "bg-orange-500 text-white border-orange-500"
-                    : "bg-card text-foreground border-border hover:border-orange-500/50"
-                )}
-              >
-                #{t.tableNumber}
-              </button>
-            ))}
+            {visibleTables.map((t) => {
+              const isMine = assignedTableIds.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedTableId(t.id)}
+                  className={cn(
+                    "shrink-0 min-w-[56px] px-3 py-2 rounded-lg border text-xs font-black transition-colors flex items-center justify-center gap-1.5",
+                    selectedTableId === t.id
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-foreground border-border hover:border-primary/50"
+                  )}
+                >
+                  {isWaiterScoped && tableScope === "all" && isMine && (
+                    <span
+                      className={cn(
+                        "w-1.5 h-1.5 rounded-full shrink-0",
+                        selectedTableId === t.id ? "bg-primary-foreground" : "bg-primary"
+                      )}
+                      title="My Table"
+                    />
+                  )}
+                  #{t.tableNumber}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -238,7 +307,7 @@ export function ManualOrderSheet({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search menu items..."
-            className="w-full bg-card border border-border rounded-lg pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500"
+            className="w-full bg-card border border-border rounded-lg pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
           />
         </div>
         {categories.length > 0 && (
@@ -278,7 +347,7 @@ export function ManualOrderSheet({
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
         {menuLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </div>
         ) : filteredMenu.length === 0 ? (
           <p className="text-center text-xs text-muted-foreground py-12 font-bold uppercase tracking-widest">
@@ -292,7 +361,7 @@ export function ManualOrderSheet({
                 key={item.id}
                 className={cn(
                   "flex items-center justify-between p-3 rounded-lg border bg-card",
-                  qty > 0 ? "border-orange-500/60" : "border-border"
+                  qty > 0 ? "border-primary/60" : "border-border"
                 )}
               >
                 <div className="min-w-0 pr-3">
@@ -320,7 +389,7 @@ export function ManualOrderSheet({
                   <button
                     type="button"
                     onClick={() => updateQty(item.id, 1)}
-                    className="w-9 h-9 rounded-lg bg-orange-500 text-white flex items-center justify-center active:scale-95"
+                    className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center active:scale-95"
                     aria-label="Increase quantity"
                   >
                     <Plus className="w-4 h-4" />
@@ -366,14 +435,14 @@ export function ManualOrderSheet({
           value={customerPhone}
           onChange={(e) => setCustomerPhone(e.target.value)}
           placeholder="Guest phone (optional)"
-          className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500"
+          className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
         />
 
         <button
           type="button"
           onClick={() => placeOrderMutation.mutate()}
           disabled={!selectedTableId || totalCount === 0 || placeOrderMutation.isPending}
-          className="w-full bg-orange-500 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-transform"
+          className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-all hover:opacity-90"
         >
           {placeOrderMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

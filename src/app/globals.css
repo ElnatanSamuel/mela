@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -30,56 +31,56 @@
 }
 
 :root {
-  --background: #faf8f5;
-  --foreground: #1c1917;
+  --background: #f7f8fa;
+  --foreground: #111827;
   --card: #ffffff;
-  --card-foreground: #1c1917;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #1c1917;
-  --primary: #D94E1F;
+  --popover-foreground: #111827;
+  --primary: #22c55e;
   --primary-foreground: #ffffff;
-  --secondary: #f2efe9;
-  --secondary-foreground: #1c1917;
-  --muted: #f2efe9;
-  --muted-foreground: #6b655e;
-  --accent: #fef3c7;
-  --accent-foreground: #b45309;
-  --destructive: #dc2626;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #111827;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #ecfdf5;
+  --accent-foreground: #15803d;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #e6e1d8;
-  --input: #e6e1d8;
-  --ring: #D94E1F;
-  --chart-primary: #D94E1F;
-  --chart-secondary: #059669;
-  --chart-tertiary: #d97706;
-  --chart-quaternary: #0284c7;
-  --radius: 0.375rem;
+  --border: #eaecef;
+  --input: #e5e7eb;
+  --ring: #22c55e;
+  --chart-primary: #22c55e;
+  --chart-secondary: #10b981;
+  --chart-tertiary: #f59e0b;
+  --chart-quaternary: #3b82f6;
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: #141210;
-  --foreground: #f5f2eb;
-  --card: #1e1b18;
-  --card-foreground: #f5f2eb;
-  --popover: #1e1b18;
-  --popover-foreground: #f5f2eb;
-  --primary: #ea580c;
+  --background: #0f1115;
+  --foreground: #f3f4f6;
+  --card: #161920;
+  --card-foreground: #f3f4f6;
+  --popover: #161920;
+  --popover-foreground: #f3f4f6;
+  --primary: #22c55e;
   --primary-foreground: #ffffff;
-  --secondary: #27231f;
-  --secondary-foreground: #f5f2eb;
-  --muted: #27231f;
-  --muted-foreground: #a8a29e;
-  --accent: #2d2314;
-  --accent-foreground: #fbbf24;
+  --secondary: #1f232c;
+  --secondary-foreground: #f3f4f6;
+  --muted: #1f232c;
+  --muted-foreground: #9ca3af;
+  --accent: #052e16;
+  --accent-foreground: #4ade80;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #332e29;
-  --input: #27231f;
-  --ring: #ea580c;
-  --chart-primary: #ea580c;
+  --border: #262a35;
+  --input: #262a35;
+  --ring: #22c55e;
+  --chart-primary: #22c55e;
   --chart-secondary: #34d399;
   --chart-tertiary: #fbbf24;
-  --chart-quaternary: #38bdf8;
+  --chart-quaternary: #60a5fa;
 }
 
 @layer base {

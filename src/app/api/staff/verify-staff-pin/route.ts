@@ -87,7 +87,7 @@ export async function DELETE() {
 
 export async function POST(req: Request) {
   try {
-    const { hotelId: bodyHotelId, token, pin, includeBoard } = await req.json();
+    const { hotelId: bodyHotelId, token, pin, userId, includeBoard } = await req.json();
 
     if ((!bodyHotelId && !token) || !pin) {
       return NextResponse.json({ error: "hotelId or token, and pin required" }, { status: 400 });
@@ -109,10 +109,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "PIN must be 4-6 digits" }, { status: 400 });
     }
 
+    const conditions = [eq(hotelUsers.hotelId, hotel.id), eq(hotelUsers.pin, pinStr)];
+    if (userId) {
+      conditions.push(eq(hotelUsers.userId, userId));
+    }
+
     const [staff] = await db
       .select({ userId: hotelUsers.userId, name: hotelUsers.name, role: hotelUsers.role })
       .from(hotelUsers)
-      .where(and(eq(hotelUsers.hotelId, hotel.id), eq(hotelUsers.pin, pinStr)))
+      .where(and(...conditions))
       .limit(1);
 
     if (!staff) {

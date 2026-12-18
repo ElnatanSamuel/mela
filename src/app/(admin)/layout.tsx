@@ -79,7 +79,7 @@ export default async function SystemAdminLayout({
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-border flex items-center justify-between pl-14 pr-6 md:px-8 bg-card">
           <div className="flex items-center gap-4">
-            <div className="px-3 py-1.5 bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg">
+            <div className="px-3 py-1.5 bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest rounded-lg">
               Admin
             </div>
           </div>

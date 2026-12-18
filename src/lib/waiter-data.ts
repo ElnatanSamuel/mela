@@ -239,7 +239,7 @@ export async function getWaiterBoardData({
     assignmentEnabled && role === "waiter" ? assignedTableIds : null;
 
   const [boardOrders, boardRequests] = await Promise.all([
-    getWaiterOrders({ hotelId, tableIds: scopedTableIds, todayOnly: true }),
+    getWaiterOrders({ hotelId, tableIds: scopedTableIds, todayOnly: true, activeOnly: false }),
     getWaiterServiceRequests({ hotelId, tableIds: scopedTableIds }),
   ]);
 

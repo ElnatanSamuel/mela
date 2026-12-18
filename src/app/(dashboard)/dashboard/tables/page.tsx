@@ -1,6 +1,5 @@
 import React from "react";
 import TableManager from "@/components/dashboard/TableManager";
-import BulkTableImport from "@/components/dashboard/BulkTableImport";
 import { getUserRole } from "@/lib/auth-utils";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -22,21 +21,8 @@ export default async function TablesPage() {
   }
 
   return (
-    <div className="space-y-12 animate-in fade-in duration-500">
-      <div>
-        <h2 className="text-xl font-bold text-foreground tracking-tight">
-          Tables
-        </h2>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Manage tables and generate QR codes for guests.
-        </p>
-      </div>
+    <div className="animate-in fade-in duration-300">
       <TableManager hotelId={roleInfo.hotelId || ""} settings={settings} />
-      {["owner", "manager", "platform_admin"].includes(roleInfo.role) && (
-        <div className="border-t border-border pt-12">
-          <BulkTableImport />
-        </div>
-      )}
     </div>
   );
 }

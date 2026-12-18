@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
+import { cn, parseUtcDate } from "@/lib/utils";
 import {
   ChefHat,
   CheckCircle2,
@@ -14,10 +14,31 @@ import {
   VolumeX,
   Lock,
   AlertCircle,
-  Clock,
-  Timer,
+  Delete,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+
+function LiveClock() {
+  const [time, setTime] = useState("");
+  const [date, setDate] = useState("");
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setTime(now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      setDate(now.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="text-center">
+      <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground">{time}</p>
+      <p className="text-xs font-medium text-muted-foreground mt-1">{date}</p>
+    </div>
+  );
+}
 
 interface Hotel {
   id: string;
@@ -42,13 +63,13 @@ interface Order {
 }
 
 function OrderTime({ createdAt, showTimer }: { createdAt: string; showTimer: boolean }) {
-  const time = new Date(createdAt);
+  const time = parseUtcDate(createdAt);
   const hh = time.getHours().toString().padStart(2, "0");
   const mm = time.getMinutes().toString().padStart(2, "0");
   const [elapsed, setElapsed] = useState("");
   useEffect(() => {
     const tick = () => {
-      const diff = Math.floor((Date.now() - time.getTime()) / 1000);
+      const diff = Math.max(0, Math.floor((Date.now() - time.getTime()) / 1000));
       const m = Math.floor(diff / 60);
       const s = diff % 60;
       setElapsed(`${m}:${s.toString().padStart(2, "0")}`);
@@ -287,13 +308,31 @@ export default function KitchenTokenPage() {
   const getButtonLabel = (s: string) => s === "pending" || s === "confirmed" ? "Start" : s === "preparing" ? "Ready" : "";
   const getButtonColor = (s: string) =>
     s === "pending" || s === "confirmed"
-      ? "bg-orange-500 hover:bg-orange-600 text-white"
-      : "bg-green-500 hover:bg-green-600 text-white";
+      ? "bg-amber-500 hover:bg-amber-600 text-white"
+      : "bg-primary hover:opacity-90 text-primary-foreground";
+
+  const lastPinTapRef = useRef(0);
+
+  const handleDigit = (digit: string) => {
+    const now = Date.now();
+    if (now - lastPinTapRef.current < 45) return;
+    lastPinTapRef.current = now;
+    setPin((prev) => (prev.length < 6 ? prev + digit : prev));
+    setPinError("");
+  };
+
+  const handleBackspace = () => {
+    const now = Date.now();
+    if (now - lastPinTapRef.current < 45) return;
+    lastPinTapRef.current = now;
+    setPin((prev) => prev.slice(0, -1));
+    setPinError("");
+  };
 
   if (hotelLoading || step === "hotel") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-10 h-10 animate-spin text-orange-500" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -301,12 +340,12 @@ export default function KitchenTokenPage() {
   if (hotelError || !hotel) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <div className="text-center space-y-4">
-          <div className="w-20 h-20 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto">
-            <AlertCircle className="w-10 h-10 text-red-500" />
+        <div className="bg-card border border-border rounded-xl p-6 max-w-sm w-full text-center space-y-3">
+          <div className="w-10 h-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
+            <AlertCircle className="w-5 h-5" />
           </div>
-          <h2 className="text-xl font-black uppercase tracking-tight text-foreground">Link Invalid</h2>
-          <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">This kitchen link is invalid or revoked</p>
+          <h2 className="text-base font-bold text-foreground">Link Invalid</h2>
+          <p className="text-xs text-muted-foreground">This kitchen link is invalid or has been revoked.</p>
         </div>
       </div>
     );
@@ -314,36 +353,96 @@ export default function KitchenTokenPage() {
 
   if (step === "pin") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
-          <div className="text-center mb-8">
-            <h1 className="text-xl font-black text-foreground uppercase tracking-tight">{hotel.name}</h1>
-            <p className="text-xs text-muted-foreground mt-1 uppercase tracking-widest font-bold">Kitchen Display</p>
+      <div className="min-h-screen bg-background flex flex-col">
+        <header className="bg-card border-b border-border px-4 sm:px-6 py-3 shrink-0">
+          <div className="max-w-3xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-muted rounded-lg">
+                <ChefHat className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-foreground">{hotel.name}</h1>
+                <p className="text-[11px] text-muted-foreground">Kitchen Display</p>
+              </div>
+            </div>
+            <ThemeToggle />
           </div>
-          <div className="space-y-4">
-            <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block mb-2">Enter PIN</label>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-sm bg-card border border-border rounded-xl p-6 space-y-5"
+          >
+            <div className="space-y-3 pb-4 border-b border-border">
+              <LiveClock />
+              <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                <Lock className="w-3.5 h-3.5 text-primary" />
+                <span>Enter kitchen PIN to unlock</span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
               <input
                 type="password"
+                inputMode="numeric"
                 value={pin}
-                onChange={(e) => { setPin(e.target.value); setPinError(""); }}
+                onChange={(e) => { setPin(e.target.value.replace(/\D/g, "").slice(0, 6)); setPinError(""); }}
                 onKeyDown={(e) => { if (e.key === "Enter" && pin.length >= 4 && !verifyPinMutation.isPending) verifyPinMutation.mutate(); }}
-                placeholder="Enter kitchen PIN"
+                placeholder="••••"
                 maxLength={6}
                 autoFocus
-                className="w-full bg-card border border-border rounded-xl py-3 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus:border-orange-500 tracking-[0.5em] font-mono text-center text-lg"
+                className="w-full bg-background border border-border rounded-lg py-2.5 px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary tracking-[0.5em] font-mono text-center text-lg"
               />
+              {pinError && <p className="text-xs font-medium text-destructive text-center">{pinError}</p>}
+
+              <div className="grid grid-cols-3 gap-2">
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => handleDigit(d)}
+                    className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border text-sm font-semibold text-foreground transition-colors active:scale-[0.98] touch-manipulation select-none"
+                  >
+                    {d}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => { setPin(""); setPinError(""); }}
+                  className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-semibold text-muted-foreground transition-colors touch-manipulation select-none"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDigit("0")}
+                  className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border text-sm font-semibold text-foreground transition-colors active:scale-[0.98] touch-manipulation select-none"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBackspace}
+                  aria-label="Backspace"
+                  className="h-11 rounded-lg bg-muted/60 hover:bg-muted border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors touch-manipulation select-none"
+                >
+                  <Delete className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            {pinError && <p className="text-xs font-bold text-red-500 text-center">{pinError}</p>}
+
             <button
+              type="button"
               onClick={() => verifyPinMutation.mutate()}
               disabled={pin.length < 4 || verifyPinMutation.isPending}
-              className="w-full bg-orange-500 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-transform"
+              className="w-full bg-primary text-primary-foreground py-3 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
-              {verifyPinMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Continue"}
+              {verifyPinMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Unlock"}
             </button>
-          </div>
-        </motion.div>
+          </motion.div>
+        </main>
       </div>
     );
   }
@@ -355,7 +454,7 @@ export default function KitchenTokenPage() {
   const columns = [
     {
       label: "New",
-      orders: newOrders.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+      orders: newOrders.sort((a, b) => parseUtcDate(b.created_at).getTime() - parseUtcDate(a.created_at).getTime()),
       color: "text-orange-500",
       dot: "bg-orange-500",
       bg: "bg-orange-500/5",
@@ -364,7 +463,7 @@ export default function KitchenTokenPage() {
     },
     {
       label: "Cooking",
-      orders: preparing.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+      orders: preparing.sort((a, b) => parseUtcDate(a.created_at).getTime() - parseUtcDate(b.created_at).getTime()),
       color: "text-blue-500",
       dot: "bg-blue-500",
       bg: "bg-blue-500/5",
@@ -373,7 +472,7 @@ export default function KitchenTokenPage() {
     },
     {
       label: "Ready",
-      orders: ready.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+      orders: ready.sort((a, b) => parseUtcDate(a.created_at).getTime() - parseUtcDate(b.created_at).getTime()),
       color: "text-green-500",
       dot: "bg-green-500",
       bg: "bg-green-500/5",
@@ -385,23 +484,32 @@ export default function KitchenTokenPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-border shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
-            <ChefHat className="w-4 h-4 text-white" />
+      <div className="bg-card flex items-center justify-between px-4 sm:px-6 py-3 border-b border-border shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 bg-muted rounded-lg">
+            <ChefHat className="w-4 h-4 text-primary" />
           </div>
           <div>
-            <h1 className="text-sm font-black uppercase tracking-tight text-foreground">{hotelData?.hotelName}</h1>
-            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Kitchen Display</p>
+            <h1 className="text-sm font-bold text-foreground">{hotelData?.hotelName}</h1>
+            <p className="text-[11px] font-medium text-primary">Kitchen Display</p>
           </div>
-          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-muted px-2 py-0.5 rounded ml-2">
+          <span className="text-xs font-semibold text-muted-foreground bg-muted px-2.5 py-0.5 rounded-md ml-1">
             {newOrders.length + preparing.length + ready.length}
           </span>
         </div>
-        <button onClick={() => setSoundEnabled(!soundEnabled)}
-          className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-colors", soundEnabled ? "bg-orange-500/10 text-orange-500" : "bg-muted text-muted-foreground")}>
-          {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            className={cn(
+              "w-9 h-9 rounded-lg flex items-center justify-center border border-border transition-colors",
+              soundEnabled ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+            )}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+          <ThemeToggle />
+        </div>
       </div>
 
       {/* Columns */}
@@ -419,7 +527,7 @@ export default function KitchenTokenPage() {
               <AnimatePresence mode="popLayout">
                 {col.orders.map((order) => {
                   const next = getNextStatus(order.status);
-                  const isNew = col.label === "New" && Date.now() - new Date(order.created_at).getTime() < 20000;
+                  const isNew = col.label === "New" && Date.now() - parseUtcDate(order.created_at).getTime() < 20000;
                   return (
                     <motion.div
                       key={order.id}
@@ -428,8 +536,8 @@ export default function KitchenTokenPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                       className={cn(
-                        "bg-card rounded-lg border border-border shadow-sm",
-                        isNew && "border-l-2 border-l-orange-500"
+                        "bg-card rounded-xl border border-border",
+                        isNew && "border-l-2 border-l-amber-500"
                       )}
                     >
                       <div className="p-2.5">

@@ -4,6 +4,7 @@ import { staffAttendance } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { getSession, getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { autoCloseExpiredShifts } from "@/lib/shift-auto-close";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
   }
 
   const { action, shiftId } = await req.json();
+
+  await autoCloseExpiredShifts(roleInfo.hotelId);
 
   if (action === "in") {
     const [record] = await db.insert(staffAttendance).values({

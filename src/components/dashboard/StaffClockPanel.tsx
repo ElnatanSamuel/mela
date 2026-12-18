@@ -90,7 +90,7 @@ export default function StaffClockPanel({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-border rounded-xl p-6 shadow-sm dark:shadow-black/10"
+      className="bg-card border border-border rounded-xl p-6"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">

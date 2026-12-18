@@ -12,3 +12,13 @@ export function formatCurrency(amount: number | string) {
     currency: "ETB",
   }).format(value);
 }
+
+/**
+ * Parses a timestamp string as UTC when Postgres/Supabase omits the trailing Z.
+ */
+export function parseUtcDate(value: string | Date): Date {
+  if (value instanceof Date) return value;
+  const trimmed = value.trim();
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+  return new Date(hasZone ? trimmed : `${trimmed}Z`);
+}

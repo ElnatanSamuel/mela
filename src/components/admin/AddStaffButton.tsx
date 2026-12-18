@@ -53,8 +53,8 @@ export function AddStaffButton({
         onClick={() => setIsOpen(true)}
         className={
           compact
-            ? "p-2.5 bg-neutral-900 text-white rounded-lg hover:opacity-90 transition-all shadow-sm"
-            : "bg-neutral-900 text-white px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center gap-2 shadow-lg"
+            ? "p-2.5 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-all shadow-sm"
+            : "bg-primary text-primary-foreground px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center gap-2 shadow-lg"
         }
         title="Add Staff"
       >
@@ -162,7 +162,7 @@ export function AddStaffButton({
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-neutral-900 text-white py-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-lg"
+            className="w-full bg-primary text-primary-foreground py-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-lg"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Staff"}
           </button>

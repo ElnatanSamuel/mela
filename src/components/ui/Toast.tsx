@@ -13,9 +13,15 @@ const icons = {
 };
 
 const styles = {
-  success: "bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800 text-green-800 dark:text-green-300",
-  error: "bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300",
-  info: "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300",
+  success: "bg-card text-card-foreground border-border border-l-4 border-l-emerald-500",
+  error: "bg-card text-card-foreground border-border border-l-4 border-l-destructive",
+  info: "bg-card text-card-foreground border-border border-l-4 border-l-blue-500",
+};
+
+const iconColors = {
+  success: "text-emerald-600 dark:text-emerald-400",
+  error: "text-destructive",
+  info: "text-blue-600 dark:text-blue-400",
 };
 
 export function ToastContainer() {
@@ -38,7 +44,7 @@ export function ToastContainer() {
                 styles[toast.type],
               )}
             >
-              <Icon className="w-5 h-5 shrink-0 mt-0.5" />
+              <Icon className={cn("w-5 h-5 shrink-0 mt-0.5", iconColors[toast.type])} />
               <p className="text-xs font-bold flex-1">{toast.message}</p>
               <button
                 onClick={() => removeToast(toast.id)}

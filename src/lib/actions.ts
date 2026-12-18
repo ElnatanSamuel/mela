@@ -139,58 +139,81 @@ export async function createHotel(formData: FormData) {
 
 export async function updateHotel(id: string, formData: FormData) {
     await requireHotelAdminOrPlatformAdmin(id);
-    const name = formData.get('name') as string;
-    const location = formData.get('location') as string;
-    const phone = formData.get('phone') as string;
-    const vatNumber = formData.get('vatNumber') as string;
-    const vatRate = parseFloat(formData.get('vatRate') as string || "0.15");
-    const serviceChargeRate = parseFloat(formData.get('serviceChargeRate') as string || "0.10");
-    const kitchenPin = (formData.get('kitchenPin') as string) || "1234";
-    const clockPin = (formData.get('clockPin') as string) || "1234";
 
-    const logoFile = formData.get('logoFile') as File;
-    const bannerFile = formData.get('bannerFile') as File;
-    const logoUrlInput = formData.get('logoUrlInput') as string;
-    const bannerUrlInput = formData.get('bannerUrlInput') as string;
+    const [existingHotel] = await db.select().from(hotels).where(eq(hotels.id, id));
+    if (!existingHotel) throw new Error("Hotel not found");
 
+    const hasName = formData.has('name');
+    const name = hasName ? (formData.get('name') as string) : existingHotel.name;
     if (!name) throw new Error("Name is required");
 
+    const location = formData.has('location') ? (formData.get('location') as string) : existingHotel.location;
+    const phone = formData.has('phone') ? (formData.get('phone') as string) : existingHotel.phone;
+    const vatNumber = formData.has('vatNumber') ? (formData.get('vatNumber') as string) : existingHotel.vatNumber;
+
+    const existingSettings = (existingHotel.settings as Record<string, any>) || {};
+    const vatRate = formData.has('vatRate')
+      ? parseFloat((formData.get('vatRate') as string) || "0.15")
+      : (existingSettings.vatRate ?? 0.15);
+    const serviceChargeRate = formData.has('serviceChargeRate')
+      ? parseFloat((formData.get('serviceChargeRate') as string) || "0.10")
+      : (existingSettings.serviceChargeRate ?? 0.10);
+    const kitchenPin = formData.has('kitchenPin')
+      ? ((formData.get('kitchenPin') as string) || "1234")
+      : (existingSettings.kitchenPin ?? "1234");
+    const clockPin = formData.has('clockPin')
+      ? ((formData.get('clockPin') as string) || "1234")
+      : (existingSettings.clockPin ?? "1234");
+
+    const logoFile = formData.get('logoFile') as File | null;
+    const bannerFile = formData.get('bannerFile') as File | null;
+    const logoUrlInput = formData.get('logoUrlInput') as string | null;
+    const bannerUrlInput = formData.get('bannerUrlInput') as string | null;
+
     // 1. Resolve Logo (URL input has priority if changed, otherwise File, otherwise keep old)
-    let finalLogoUrl = logoUrlInput || null;
+    let finalLogoUrl = formData.has('logoUrlInput') ? (logoUrlInput || null) : existingHotel.logoUrl;
     if (logoFile && logoFile.size > 0) {
         finalLogoUrl = await uploadToStorage(logoFile, 'logos');
     }
 
     // 2. Resolve Banner
-    let finalBannerUrl = bannerUrlInput || null;
+    let finalBannerUrl = formData.has('bannerUrlInput') ? (bannerUrlInput || null) : existingHotel.bannerUrl;
     if (bannerFile && bannerFile.size > 0) {
         finalBannerUrl = await uploadToStorage(bannerFile, 'banners');
     }
 
-    const planId = formData.get('subscriptionPlanId') as string;
-    const expiresAt = formData.get('subscriptionExpiresAt') as string;
+    const planId = formData.get('subscriptionPlanId') as string | null;
+    const expiresAt = formData.get('subscriptionExpiresAt') as string | null;
 
     const updateData: any = {
         name,
         location,
         phone,
         vatNumber,
-        subscriptionPlan: (formData.get('subscriptionPlan') as string) || 'Standard',
-        subscriptionPlanId: planId && planId.trim() !== "" ? planId : null,
-        subscriptionExpiresAt: expiresAt && expiresAt.trim() !== "" ? new Date(expiresAt) : null,
-        settings: { vatRate, serviceChargeRate, kitchenPin, clockPin },
+        subscriptionPlan: (formData.get('subscriptionPlan') as string) || existingHotel.subscriptionPlan || 'Standard',
+        subscriptionPlanId: formData.has('subscriptionPlanId')
+          ? (planId && planId.trim() !== "" ? planId : null)
+          : existingHotel.subscriptionPlanId,
+        subscriptionExpiresAt: formData.has('subscriptionExpiresAt')
+          ? (expiresAt && expiresAt.trim() !== "" ? new Date(expiresAt) : null)
+          : existingHotel.subscriptionExpiresAt,
+        settings: {
+            ...existingSettings,
+            vatRate,
+            serviceChargeRate,
+            kitchenPin,
+            clockPin,
+        },
         updatedAt: new Date(),
     };
 
-    if (finalLogoUrl) updateData.logoUrl = finalLogoUrl;
-    if (finalBannerUrl) updateData.bannerUrl = finalBannerUrl;
+    if (finalLogoUrl !== undefined) updateData.logoUrl = finalLogoUrl;
+    if (finalBannerUrl !== undefined) updateData.bannerUrl = finalBannerUrl;
 
     const [updatedHotel] = await db.update(hotels)
         .set(updateData)
         .where(eq(hotels.id, id))
         .returning();
-
-    const [hotel] = await db.select().from(hotels).where(eq(hotels.id, id));
 
     await logAudit({
         hotelId: id,
@@ -198,10 +221,11 @@ export async function updateHotel(id: string, formData: FormData) {
         action: 'UPDATE_HOTEL_CONFIG',
         entityType: 'hotel',
         entityId: id,
-        oldData: hotel,
+        oldData: existingHotel,
         newData: updatedHotel,
     });
 
+    revalidatePath('/dashboard/settings');
     revalidatePath('/admin/hotels');
     revalidatePath(`/admin/hotels/${id}`);
     revalidatePath('/admin');
@@ -451,26 +475,30 @@ export async function updateSystemSettings(formData: FormData) {
     const [oldSettings] = await db.select().from(systemSettings).limit(1);
     
     const updateData = {
-        platformName: formData.get('platformName') as string,
-        supportEmail: formData.get('supportEmail') as string,
-        supportPhone: formData.get('supportPhone') as string,
-        currency: formData.get('currency') as string,
+        platformName: (formData.get('platformName') as string) || oldSettings?.platformName || 'Mela',
+        supportEmail: (formData.get('supportEmail') as string) ?? oldSettings?.supportEmail ?? null,
+        supportPhone: (formData.get('supportPhone') as string) ?? oldSettings?.supportPhone ?? null,
+        currency: (formData.get('currency') as string) || oldSettings?.currency || 'ETB',
         trialDays: parseInt(formData.get('trialDays') as string) || 14,
         maintenanceMode: formData.get('maintenanceMode') === 'on',
         allowSelfOnboarding: formData.get('allowSelfOnboarding') === 'on',
-        subscriptionPrice: formData.get('subscriptionPrice') as string,
-        subscriptionCycle: formData.get('subscriptionCycle') as string,
-        globalVatRate: formData.get('globalVatRate') as string,
-        globalServiceCharge: formData.get('globalServiceCharge') as string,
-        logoUrl: formData.get('logoUrl') as string,
-        bannerUrl: formData.get('bannerUrl') as string,
+        subscriptionPrice: (formData.get('subscriptionPrice') as string) || oldSettings?.subscriptionPrice || '0',
+        subscriptionCycle: (formData.get('subscriptionCycle') as string) || oldSettings?.subscriptionCycle || 'monthly',
+        globalVatRate: (formData.get('globalVatRate') as string) || oldSettings?.globalVatRate || '0.15',
+        globalServiceCharge: (formData.get('globalServiceCharge') as string) || oldSettings?.globalServiceCharge || '0.10',
+        logoUrl: (formData.get('logoUrl') as string) ?? oldSettings?.logoUrl ?? null,
+        bannerUrl: (formData.get('bannerUrl') as string) ?? oldSettings?.bannerUrl ?? null,
         updatedAt: new Date(),
     };
 
-    const [newSettings] = await db.update(systemSettings)
-        .set(updateData)
-        .where(eq(systemSettings.id, oldSettings.id))
-        .returning();
+    const [newSettings] = oldSettings
+        ? await db.update(systemSettings)
+            .set(updateData)
+            .where(eq(systemSettings.id, oldSettings.id))
+            .returning()
+        : await db.insert(systemSettings)
+            .values(updateData)
+            .returning();
 
     await logAudit({
         hotelId: 'PLATFORM',
@@ -576,6 +604,36 @@ export async function approveCashSubscription(invoiceId: string) {
         entityType: 'subscription_invoice',
         entityId: invoice.id,
         newData: { amount: invoice.amount, periodEnd: invoice.periodEnd },
+    });
+
+    revalidatePath('/admin/subscriptions');
+    revalidatePath(`/admin/hotels/${invoice.hotelId}`);
+}
+
+export async function declineCashSubscription(invoiceId: string) {
+    await requirePlatformAdmin();
+    const [invoice] = await db
+        .select()
+        .from(subscriptionInvoices)
+        .where(eq(subscriptionInvoices.id, invoiceId))
+        .limit(1);
+
+    if (!invoice || invoice.status !== 'pending') return;
+
+    await db.update(subscriptionInvoices)
+        .set({
+            status: 'failed',
+            paymentReference: 'cash-admin-declined',
+        })
+        .where(eq(subscriptionInvoices.id, invoice.id));
+
+    await logAudit({
+        hotelId: invoice.hotelId,
+        userId: null,
+        action: 'DECLINE_CASH_SUBSCRIPTION',
+        entityType: 'subscription_invoice',
+        entityId: invoice.id,
+        newData: { amount: invoice.amount },
     });
 
     revalidatePath('/admin/subscriptions');

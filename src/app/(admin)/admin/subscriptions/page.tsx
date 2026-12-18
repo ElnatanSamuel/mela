@@ -10,9 +10,10 @@ import {
   ShieldCheck, 
   Settings,
   CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-import { approveCashSubscription } from "@/lib/actions";
+import { approveCashSubscription, declineCashSubscription } from "@/lib/actions";
 import { SubscriptionTable } from "@/components/admin/SubscriptionManagement";
 import PlanManager from "@/components/admin/PlanManager";
 import Link from "next/link";
@@ -115,20 +116,36 @@ export default async function SubscriptionsDashboard() {
                         {formatCurrency(req.amount)} — {req.description || "Cash renewal"}
                       </p>
                     </div>
-                    <form
-                      action={async () => {
-                        "use server";
-                        await approveCashSubscription(req.id);
-                      }}
-                    >
-                      <button
-                        type="submit"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-green-600 text-white text-xs font-medium hover:bg-green-700 transition-colors cursor-pointer shrink-0"
+                    <div className="flex items-center gap-2 shrink-0">
+                      <form
+                        action={async () => {
+                          "use server";
+                          await approveCashSubscription(req.id);
+                        }}
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Approve
-                      </button>
-                    </form>
+                        <button
+                          type="submit"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-colors cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          Approve
+                        </button>
+                      </form>
+                      <form
+                        action={async () => {
+                          "use server";
+                          await declineCashSubscription(req.id);
+                        }}
+                      >
+                        <button
+                          type="submit"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors cursor-pointer"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          Decline
+                        </button>
+                      </form>
+                    </div>
                   </div>
                 ))}
               </div>

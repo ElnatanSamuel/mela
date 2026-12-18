@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Loader2,
@@ -20,7 +21,6 @@ import { Modal } from "@/components/ui/Modal";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import ActionMenu from "@/components/ui/ActionMenu";
 import { useToastStore } from "@/lib/toast-store";
-import Link from "next/link";
 
 interface Hotel {
   id: string;
@@ -53,6 +53,7 @@ export function HotelModal({
   onSuccess?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
   const { addToast } = useToastStore();
   const [name, setName] = useState(hotel?.name || "");
   const [slug, setSlug] = useState(hotel?.slug || "");
@@ -110,9 +111,12 @@ export function HotelModal({
     try {
       if (hotel) {
         await updateHotel(hotel.id, formData);
+        addToast("Hotel updated", "success");
       } else {
         await createHotel(formData);
+        addToast("Hotel created", "success");
       }
+      router.refresh();
       onSuccess?.();
       onClose();
     } catch (err: any) {
@@ -367,7 +371,7 @@ export function OnboardHotelButton({ onSuccess }: { onSuccess?: () => void }) {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 px-6 py-3 bg-neutral-900 text-white rounded-lg text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-all"
+        className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-all"
       >
         <Plus className="w-4 h-4" />
         Add Hotel
@@ -385,6 +389,7 @@ export function HotelRowActions({ hotel, onMutate }: { hotel: Hotel; onMutate?: 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
   const { addToast } = useToastStore();
 
   async function handleDelete() {
@@ -407,17 +412,9 @@ export function HotelRowActions({ hotel, onMutate }: { hotel: Hotel; onMutate?: 
 
   return (
     <div className="flex items-center gap-2">
-      <Link
-        href={`/admin/hotels/${hotel.id}`}
-        className="p-2.5 bg-muted border border-border rounded-lg text-muted-foreground hover:text-foreground hover:border-foreground transition-all group"
-        title="Details"
-      >
-        <Eye className="w-3.5 h-3.5" />
-      </Link>
-
       <ActionMenu
         actions={[
-          { label: "Preview", icon: <Eye className="w-3.5 h-3.5" />, onClick: () => window.open(`/guest/${hotel.slug}/default`, "_blank") },
+          { label: "Preview", icon: <Eye className="w-3.5 h-3.5" />, onClick: () => router.push(`/admin/hotels/${hotel.id}`) },
           { label: "Edit", icon: <Edit2 className="w-3.5 h-3.5" />, onClick: () => setIsEditOpen(true) },
           { label: "Delete", icon: <Trash2 className="w-3.5 h-3.5" />, onClick: handleDelete, danger: true },
         ]}
@@ -446,19 +443,23 @@ export function HotelRowActions({ hotel, onMutate }: { hotel: Hotel; onMutate?: 
 
 export function HotelSettingsButton({ hotel }: { hotel: Hotel }) {
   const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
 
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="p-4 bg-neutral-900/50 backdrop-blur-xl border border-white/10 text-white rounded-[8px] hover:bg-white hover:text-black transition-all"
+        className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-xs font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
       >
-        <Settings className="w-4 h-4" />
+        <Edit2 className="w-4 h-4" />
+        Edit Hotel
       </button>
       <HotelModal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         hotel={hotel}
+        onSuccess={() => router.refresh()}
       />
     </>
   );

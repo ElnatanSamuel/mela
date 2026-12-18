@@ -161,9 +161,9 @@ export default function DashboardSidebar({
       )}
       <aside
         className={cn(
-          mobileOpen ? "fixed inset-y-0 left-0 flex w-56" : "hidden",
+          mobileOpen ? "fixed inset-y-0 left-0 flex w-64" : "hidden",
           "md:static md:flex border-r border-border flex-col bg-card overflow-hidden z-50 transition-[width] duration-200",
-          isCollapsed ? "md:w-16" : "md:w-56",
+          isCollapsed ? "md:w-16" : "md:w-64",
         )}
       >
         <button
@@ -264,11 +264,11 @@ export default function DashboardSidebar({
             </div>
           </div>
         )}
-        <div className={cn("bg-muted/50 border-b border-border", isCollapsed ? "p-3 flex justify-center" : "px-5 py-4")}>
+        <div className={cn("bg-muted border-b border-border", isCollapsed ? "p-3 flex justify-center" : "px-5 py-4")}>
           <div className="flex items-center gap-3">
             <div
               title={isCollapsed ? `${email || role} (${role})` : undefined}
-              className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-lg bg-muted-foreground/20 flex items-center justify-center shrink-0"
             >
               <User className="w-4 h-4 text-muted-foreground" />
             </div>
@@ -293,7 +293,7 @@ export default function DashboardSidebar({
             router.refresh();
           }}
           className={cn(
-            "w-full flex items-center text-xs font-bold uppercase tracking-widest text-destructive hover:text-white hover:bg-destructive transition-all group cursor-pointer",
+            "w-full flex items-center text-xs font-bold uppercase tracking-widest text-destructive hover:text-destructive-foreground hover:bg-destructive transition-all group cursor-pointer",
             isCollapsed ? "justify-center py-4" : "gap-3 px-5 py-4",
           )}
         >

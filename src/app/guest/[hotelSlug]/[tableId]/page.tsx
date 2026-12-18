@@ -1,10 +1,13 @@
 import { db } from "@/db";
 export const dynamic = 'force-dynamic';
 
-import { hotels, tables } from "@/db/schema";
+import { hotels, tables, tableAssignments } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import GuestMenu from "@/components/guest/GuestMenu";
+import { getMenuTemplate } from "@/lib/menu-templates";
+import { cn } from "@/lib/utils";
+import type { PaymentAccount } from "@/lib/payment-accounts";
 
 interface GuestPageProps {
   params: Promise<{
@@ -24,42 +27,68 @@ export default async function GuestPage({ params }: GuestPageProps) {
 
   if (!hotel) return notFound();
 
-  const isUuid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tableId);
-  if (!isUuid) return notFound();
+  let displayTable: { id: string; tableNumber: string };
 
-  const [table] = await db
-    .select()
-    .from(tables)
-    .where(and(eq(tables.id, tableId), eq(tables.hotelId, hotel.id)))
-    .limit(1);
+  if (tableId === "default") {
+    const [firstTable] = await db
+      .select()
+      .from(tables)
+      .where(eq(tables.hotelId, hotel.id))
+      .limit(1);
 
-  if (!table) return notFound();
+    displayTable = firstTable ?? { id: "default", tableNumber: "Preview" };
+  } else {
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tableId);
+    if (!isUuid) return notFound();
 
-  const displayTable = table;
+    const [table] = await db
+      .select()
+      .from(tables)
+      .where(and(eq(tables.id, tableId), eq(tables.hotelId, hotel.id)))
+      .limit(1);
+
+    if (!table) return notFound();
+    displayTable = table;
+  }
+
+  const settings = (hotel.settings as Record<string, unknown>) || {};
+  const tpl = getMenuTemplate(settings.menuTemplate);
+  const paymentAccounts = Array.isArray(settings.paymentAccounts)
+    ? (settings.paymentAccounts as PaymentAccount[])
+    : [];
+
+  let hasAssignedWaiter = false;
+  if (displayTable.id !== "default") {
+    const [assignment] = await db
+      .select({ id: tableAssignments.id })
+      .from(tableAssignments)
+      .where(
+        and(
+          eq(tableAssignments.hotelId, hotel.id),
+          eq(tableAssignments.tableId, displayTable.id),
+        ),
+      )
+      .limit(1);
+    hasAssignedWaiter = Boolean(assignment);
+  }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      {/* Hero Banner */}
-      <div className="relative h-36 md:h-44 overflow-hidden">
-        {hotel.bannerUrl ? (
+    <div className={cn("min-h-screen", tpl.pageBg)}>
+      {/* Menu Masthead */}
+      {hotel.bannerUrl ? (
+        <div className={cn("relative h-40 md:h-52 overflow-hidden border-b", tpl.headerBorder)}>
           <img
             src={hotel.bannerUrl}
-            alt=""
+            alt={hotel.name}
             className="w-full h-full object-cover"
           />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-stone-800 via-stone-900 to-stone-950" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-stone-950/20 to-transparent" />
-
-        {/* Hotel info overlay */}
-        <div className="absolute bottom-0 left-0 right-0">
-          <div className="max-w-2xl mx-auto px-6 pb-6">
-            <div className="flex items-end justify-between">
-              <div className="flex items-center gap-4">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0">
+            <div className="max-w-2xl mx-auto px-5 pb-5 flex items-end justify-between gap-4">
+              <div className="flex items-center gap-3.5">
                 {hotel.logoUrl && (
-                  <div className="w-14 h-14 bg-white rounded-2xl p-2 shadow-2xl flex-shrink-0">
+                  <div className="w-12 h-12 bg-white rounded-xl p-1.5 border border-stone-200 shrink-0">
                     <img
                       src={hotel.logoUrl}
                       alt={hotel.name}
@@ -67,31 +96,65 @@ export default async function GuestPage({ params }: GuestPageProps) {
                     />
                   </div>
                 )}
-                <div className="pb-3">
-                  <h1 className="text-2xl font-black text-white uppercase tracking-tight leading-none">
+                <div>
+                  <h1 className="text-2xl font-bold text-white tracking-tight leading-tight">
                     {hotel.name}
                   </h1>
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      Table {displayTable.tableNumber}
-                    </span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 mt-1.5 bg-white/15 backdrop-blur-sm text-white px-2.5 py-0.5 rounded-md text-[11px] font-semibold tracking-wide">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    Table {displayTable.tableNumber}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <header className={cn("border-b", tpl.headerBg, tpl.headerBorder)}>
+          <div className="max-w-2xl mx-auto px-5 py-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {hotel.logoUrl && (
+                <div className="w-11 h-11 bg-white rounded-xl p-1.5 border border-stone-200 shrink-0">
+                  <img
+                    src={hotel.logoUrl}
+                    alt={hotel.name}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.25em] opacity-60">
+                  Food Menu
+                </p>
+                <h1 className="text-xl md:text-2xl font-bold tracking-tight truncate">
+                  {hotel.name}
+                </h1>
+              </div>
+            </div>
+            <span className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0", tpl.badgeClass)}>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Table {displayTable.tableNumber}
+            </span>
+          </div>
+        </header>
+      )}
 
       {/* Menu Content */}
       <main className="max-w-2xl mx-auto px-4">
-        <GuestMenu hotelId={hotel.id} hotelSlug={hotel.slug} tableId={displayTable.id} hotelName={hotel.name} />
+        <GuestMenu
+          hotelId={hotel.id}
+          hotelSlug={hotel.slug}
+          tableId={displayTable.id}
+          hotelName={hotel.name}
+          templateId={tpl.id}
+          hasAssignedWaiter={hasAssignedWaiter}
+          paymentAccounts={paymentAccounts}
+        />
       </main>
 
       {/* Footer */}
-      <footer className="py-8 text-center border-t border-stone-200 mt-8">
-        <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-stone-300">
+      <footer className={cn("py-8 text-center border-t mt-10", tpl.headerBorder)}>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] opacity-40">
           Powered by Mela
         </p>
       </footer>
