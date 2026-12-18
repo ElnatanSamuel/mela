@@ -40,9 +40,9 @@ test("calculateOrderTotals applies percentage promo to subtotal and adds tip", (
 
 test("isTxRefForOrder matches full UUID and short prefix formats only", () => {
   const orderId = "12345678-aaaa-bbbb-cccc-1234567890ab";
-  assert.equal(isTxRefForOrder(`mela-${orderId}-1700000000`, orderId), true);
-  assert.equal(isTxRefForOrder("mel-12345678-1700000000", orderId), true);
-  assert.equal(isTxRefForOrder("mel-99999999-1700000000", orderId), false);
+  assert.equal(isTxRefForOrder(`tona-${orderId}-1700000000`, orderId), true);
+  assert.equal(isTxRefForOrder("ton-12345678-1700000000", orderId), true);
+  assert.equal(isTxRefForOrder("ton-99999999-1700000000", orderId), false);
 });
 
 test("isChapaAmountValid rejects underpayment and non-ETB currency", () => {
@@ -65,7 +65,7 @@ test("parsePaymentSmsOrTxn extracts transaction ID and amount from CBE/Telebirr 
   assert.equal(raw.isSms, false);
 
   const telebirrSms = parsePaymentSmsOrTxn(
-    "Dear Customer, You have transferred ETB 1,500.00 to Mela on 08/12/2026. Your transaction number is B8K2910XY.",
+    "Dear Customer, You have transferred ETB 1,500.00 to Tona on 08/12/2026. Your transaction number is B8K2910XY.",
     1500
   );
   assert.equal(telebirrSms.txId, "B8K2910XY");

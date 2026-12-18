@@ -60,9 +60,9 @@ export async function confirmOrderByTxRef(params: {
     orderRow = found;
   } else {
     const uuidMatch = txRef.match(
-      /^mela-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i
+      /^tona-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i
     );
-    const shortMatch = txRef.match(/^mel-([0-9a-f]{8})-/i);
+    const shortMatch = txRef.match(/^ton-([0-9a-f]{8})-/i);
 
     if (uuidMatch) {
       const [found] = await db

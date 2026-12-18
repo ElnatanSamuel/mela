@@ -26,7 +26,7 @@ async function createAccounts() {
   console.log('🚀 Starting Super-Account Creation...');
 
   const testAccounts = [
-    { email: 'admin@mela.com', password: adminPassword, role: 'platform_admin' as const },
+    { email: 'admin@tona.com', password: adminPassword, role: 'platform_admin' as const },
     { email: 'manager@hotel.com', password: managerPassword, role: 'owner' as const },
     { email: 'staff@hotel.com', password: staffPassword, role: 'waiter' as const },
   ];

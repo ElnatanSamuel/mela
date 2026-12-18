@@ -1,4 +1,4 @@
--- Row Level Security Policies for Mela
+-- Row Level Security Policies for Tona
 
 -- Enable RLS on all tables
 ALTER TABLE hotels ENABLE ROW LEVEL SECURITY;

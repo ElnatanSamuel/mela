@@ -73,7 +73,7 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem("mela-admin-sidebar-collapsed") === "true") {
+      if (localStorage.getItem("tona-admin-sidebar-collapsed") === "true") {
         setCollapsed(true);
       }
     } catch {}
@@ -83,7 +83,7 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
     setCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("mela-admin-sidebar-collapsed", String(next));
+        localStorage.setItem("tona-admin-sidebar-collapsed", String(next));
       } catch {}
       return next;
     });
@@ -101,8 +101,8 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
         .catch(() => {});
     };
     loadPending();
-    window.addEventListener("mela-hotels-updated", loadPending);
-    return () => window.removeEventListener("mela-hotels-updated", loadPending);
+    window.addEventListener("tona-hotels-updated", loadPending);
+    return () => window.removeEventListener("tona-hotels-updated", loadPending);
   }, [pathname]);
 
   useEffect(() => {
@@ -116,8 +116,8 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
         .catch(() => {});
     };
     loadPendingSubs();
-    window.addEventListener("mela-subscriptions-updated", loadPendingSubs);
-    return () => window.removeEventListener("mela-subscriptions-updated", loadPendingSubs);
+    window.addEventListener("tona-subscriptions-updated", loadPendingSubs);
+    return () => window.removeEventListener("tona-subscriptions-updated", loadPendingSubs);
   }, [pathname]);
 
   return (

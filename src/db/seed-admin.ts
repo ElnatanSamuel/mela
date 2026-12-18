@@ -16,7 +16,7 @@ async function seedNewAdmin() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Refusing to run seed script in production');
   }
-  const email = process.env.SEED_ADMIN_EMAIL || 'el@mela.com';
+  const email = process.env.SEED_ADMIN_EMAIL || 'el@tona.com';
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (!password) {
     throw new Error('SEED_ADMIN_PASSWORD env var is required');

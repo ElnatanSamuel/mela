@@ -148,7 +148,7 @@ export default function SubscriptionPage() {
           <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
           <div>
             <p className="text-sm font-bold text-red-700 dark:text-red-400">Subscription Expired</p>
-            <p className="text-xs text-red-600/80 dark:text-red-400/80">Please renew to continue using Mela</p>
+            <p className="text-xs text-red-600/80 dark:text-red-400/80">Please renew to continue using Tona</p>
           </div>
         </div>
       )}

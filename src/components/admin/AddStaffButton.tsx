@@ -97,7 +97,7 @@ export function AddStaffButton({
                 name="email"
                 required
                 type="email"
-                placeholder="staff@mela.com"
+                placeholder="staff@tona.com"
                 className="w-full p-4 border border-neutral-200 rounded-lg text-xs font-bold focus:outline-none focus:border-neutral-900"
               />
             </div>

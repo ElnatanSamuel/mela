@@ -73,7 +73,7 @@ async function seed() {
     console.log('\n--- 🔑 ACCOUNT SETUP GUIDE ---');
     console.log('1. Go to Supabase Dashboard > Authentication');
     console.log('2. Create 3 users with any password:');
-    console.log('   - admin@mela.com (System Admin)');
+    console.log('   - admin@tona.com (System Admin)');
     console.log('   - manager@hotel.com (Hotel Manager)');
     console.log('   - staff@hotel.com (Waiter)');
     console.log('\n3. Copy their User IDs and link them manually for now.');

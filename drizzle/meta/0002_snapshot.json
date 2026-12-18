@@ -3307,14 +3307,14 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'Mela'"
+          "default": "'Tona'"
         },
         "support_email": {
           "name": "support_email",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
-          "default": "'support@mela.et'"
+          "default": "'support@tona.et'"
         },
         "support_phone": {
           "name": "support_phone",

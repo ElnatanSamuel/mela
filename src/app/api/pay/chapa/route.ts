@@ -47,14 +47,14 @@ export async function POST(req: Request) {
     const payload = {
       amount: amount.toString(),
       currency: "ETB",
-      email: email || "guest@mela.et",
+      email: email || "guest@tona.et",
       first_name: firstName || "Guest",
       last_name: lastName || "",
       phone_number: phone || undefined,
       tx_ref: txRef,
       callback_url: callbackUrl,
       return_url: returnUrl,
-      "customization[title]": hotelName || "Mela Order",
+      "customization[title]": hotelName || "Tona Order",
       "customization[description]": "Payment for your order",
     };
 

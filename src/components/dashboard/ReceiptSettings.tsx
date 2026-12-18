@@ -262,7 +262,7 @@ export default function ReceiptSettings() {
 
                 {/* Footer */}
                 <p className="text-center text-[9px] text-neutral-500 mt-4">{settings.footerText}</p>
-                <p className="text-center text-[8px] text-neutral-400 mt-2">Powered by Mela</p>
+                <p className="text-center text-[8px] text-neutral-400 mt-2">Powered by Tona</p>
               </div>
             </div>
           </div>

@@ -369,7 +369,7 @@ export default function GuestMenu({
       // Offline: queue order for later sync
       if (!navigator.onLine) {
         const db = await new Promise<IDBDatabase>((resolve) => {
-          const request = indexedDB.open("mela-offline", 1);
+          const request = indexedDB.open("tona-offline", 1);
           request.onupgradeneeded = (e) => {
             const db = (e.target as IDBOpenDBRequest).result;
             if (!db.objectStoreNames.contains("pendingOrders")) {

@@ -39,7 +39,7 @@ function LoginContent() {
       if (!data.user) throw new Error("No user found");
 
       try {
-        sessionStorage.removeItem("mela-session-id");
+        sessionStorage.removeItem("tona-session-id");
       } catch {}
 
       const res = await fetch("/api/auth/me", { cache: "no-store" });

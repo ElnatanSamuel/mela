@@ -52,7 +52,7 @@ export default function DashboardSidebar({
 
   useEffect(() => {
     try {
-      if (localStorage.getItem("mela-sidebar-collapsed") === "true") {
+      if (localStorage.getItem("tona-sidebar-collapsed") === "true") {
         setCollapsed(true);
       }
     } catch {}
@@ -62,7 +62,7 @@ export default function DashboardSidebar({
     setCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("mela-sidebar-collapsed", String(next));
+        localStorage.setItem("tona-sidebar-collapsed", String(next));
       } catch {}
       return next;
     });

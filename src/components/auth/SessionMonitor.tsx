@@ -17,7 +17,7 @@ export default function SessionMonitor() {
       fetch(`/api/auth/sessions/${sessionId}`, { method: "PATCH" })
         .then(async (res) => {
           if (res.status === 404) {
-            sessionStorage.removeItem("mela-session-id");
+            sessionStorage.removeItem("tona-session-id");
             await supabase.auth.signOut();
             window.location.href = "/auth/login?reason=session_expired";
           }
@@ -28,7 +28,7 @@ export default function SessionMonitor() {
     // Register or heartbeat session once per browser tab session
     if (!registeredRef.current) {
       registeredRef.current = true;
-      const existingSessionId = sessionStorage.getItem("mela-session-id");
+      const existingSessionId = sessionStorage.getItem("tona-session-id");
       if (existingSessionId) {
         checkExistingSession(existingSessionId);
       } else {
@@ -40,7 +40,7 @@ export default function SessionMonitor() {
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
             if (data?.sessionId) {
-              sessionStorage.setItem("mela-session-id", data.sessionId);
+              sessionStorage.setItem("tona-session-id", data.sessionId);
             }
           })
           .catch(() => {});
@@ -48,7 +48,7 @@ export default function SessionMonitor() {
     }
 
     const onFocus = () => {
-      const sid = sessionStorage.getItem("mela-session-id");
+      const sid = sessionStorage.getItem("tona-session-id");
       if (sid) checkExistingSession(sid);
     };
     window.addEventListener("focus", onFocus);

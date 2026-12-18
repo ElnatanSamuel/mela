@@ -9,8 +9,8 @@ async function migrate() {
     await sql`
       CREATE TABLE IF NOT EXISTS "system_settings" (
         "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-        "platform_name" text DEFAULT 'Mela' NOT NULL,
-        "support_email" text DEFAULT 'support@mela.et',
+        "platform_name" text DEFAULT 'Tona' NOT NULL,
+        "support_email" text DEFAULT 'support@tona.et',
         "maintenance_mode" boolean DEFAULT false NOT NULL,
         "global_vat_rate" numeric(5, 2) DEFAULT '0.15' NOT NULL,
         "global_service_charge" numeric(5, 2) DEFAULT '0.10' NOT NULL,
@@ -21,7 +21,7 @@ async function migrate() {
     // Insert default settings if not exists
     const existing = await sql`SELECT count(*) FROM system_settings`;
     if (Number(existing[0].count) === 0) {
-      await sql`INSERT INTO system_settings (platform_name) VALUES ('Mela')`;
+      await sql`INSERT INTO system_settings (platform_name) VALUES ('Tona')`;
       console.log('✅ Default system settings initialized');
     }
     

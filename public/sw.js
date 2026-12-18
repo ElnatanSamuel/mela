@@ -1,6 +1,6 @@
-const CACHE_NAME = "mela-v1";
-const STATIC_CACHE = "mela-static-v1";
-const MENU_CACHE = "mela-menu-v1";
+const CACHE_NAME = "tona-v1";
+const STATIC_CACHE = "tona-static-v1";
+const MENU_CACHE = "tona-menu-v1";
 
 const STATIC_ASSETS = [
   "/",
@@ -108,7 +108,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data?.type === "QUEUE_ORDER") {
     // Store order in IndexedDB for later sync
-    const dbRequest = indexedDB.open("mela-offline", 1);
+    const dbRequest = indexedDB.open("tona-offline", 1);
     dbRequest.onupgradeneeded = (e) => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains("pendingOrders")) {
@@ -136,7 +136,7 @@ self.addEventListener("sync", (event) => {
 
 async function syncPendingOrders() {
   const db = await new Promise((resolve) => {
-    const request = indexedDB.open("mela-offline", 1);
+    const request = indexedDB.open("tona-offline", 1);
     request.onsuccess = (e) => resolve(e.target.result);
   });
 

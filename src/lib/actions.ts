@@ -339,7 +339,7 @@ export async function createStaff(formData: FormData) {
     }
     if (!rawEmail && !name) throw new Error("Name or Email is required");
 
-    const email = rawEmail || `staff-${crypto.randomBytes(6).toString("hex")}@staff.mela.local`;
+    const email = rawEmail || `staff-${crypto.randomBytes(6).toString("hex")}@staff.tona.local`;
 
     // Auto-generate unique PIN if not provided, or validate provided PIN
     let finalPin = pin ? pin.trim() : "";
@@ -531,7 +531,7 @@ export async function updateSystemSettings(formData: FormData) {
     const [oldSettings] = await db.select().from(systemSettings).limit(1);
     
     const updateData = {
-        platformName: (formData.get('platformName') as string) || oldSettings?.platformName || 'Mela',
+        platformName: (formData.get('platformName') as string) || oldSettings?.platformName || 'Tona',
         supportEmail: (formData.get('supportEmail') as string) ?? oldSettings?.supportEmail ?? null,
         supportPhone: (formData.get('supportPhone') as string) ?? oldSettings?.supportPhone ?? null,
         currency: (formData.get('currency') as string) || oldSettings?.currency || 'ETB',

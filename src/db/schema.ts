@@ -494,8 +494,8 @@ export const auditLogs = pgTable('audit_logs', {
 // 27. System Settings (Global Platform Config)
 export const systemSettings = pgTable('system_settings', {
   id: uuid('id').primaryKey().defaultRandom(),
-  platformName: text('platform_name').default('Mela').notNull(),
-  supportEmail: text('support_email').default('support@mela.et'),
+  platformName: text('platform_name').default('Tona').notNull(),
+  supportEmail: text('support_email').default('support@tona.et'),
   supportPhone: text('support_phone').default('+251 900 000 000'),
   currency: text('currency').default('ETB').notNull(),
   trialDays: integer('trial_days').default(14).notNull(),

@@ -52,7 +52,7 @@ export default async function DashboardLayout({
   }
 
   const cookieStore = await cookies();
-  const branchId = cookieStore.get("mela-branch")?.value;
+  const branchId = cookieStore.get("tona-branch")?.value;
   const isOnBranch = !!branchId && branchId !== roleInfo.hotelId;
 
   return (

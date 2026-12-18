@@ -407,7 +407,7 @@ export async function POST(req: Request) {
 
     const guestToken = await signGuestOrderToken(newOrder.id, hotelId);
     const response = NextResponse.json(newOrder);
-    response.cookies.set(`mela-guest-order-${newOrder.id}`, guestToken, {
+    response.cookies.set(`tona-guest-order-${newOrder.id}`, guestToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

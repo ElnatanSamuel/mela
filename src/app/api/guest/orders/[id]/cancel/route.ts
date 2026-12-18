@@ -20,7 +20,7 @@ export async function POST(
     }
 
     const cookieStore = await cookies();
-    const guestToken = cookieStore.get(`mela-guest-order-${orderId}`)?.value;
+    const guestToken = cookieStore.get(`tona-guest-order-${orderId}`)?.value;
     const isValidToken = await verifyGuestOrderToken(guestToken, orderId, hotelId);
     if (!isValidToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

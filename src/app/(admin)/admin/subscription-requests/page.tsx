@@ -83,7 +83,7 @@ export default function SubscriptionRequestsPage() {
         "success"
       );
       fetchRequests();
-      window.dispatchEvent(new Event("mela-subscriptions-updated"));
+      window.dispatchEvent(new Event("tona-subscriptions-updated"));
     } catch (err: any) {
       addToast(err?.message || "Failed to update request", "error");
     } finally {

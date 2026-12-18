@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { hotelUsers, hotels } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 
-const BRANCH_COOKIE = "mela-branch";
+const BRANCH_COOKIE = "tona-branch";
 
 export async function getSession() {
   const cookieStore = await cookies();

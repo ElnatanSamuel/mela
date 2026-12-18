@@ -221,7 +221,7 @@ export default function GuestReceipt({ orderId, hotelId, tableId, onBack }: Gues
     ctx.textAlign = "center";
     ctx.font = "10px ui-monospace, monospace";
     ctx.fillStyle = "#737373";
-    ctx.fillText("Powered by Mela", width / 2, y + 12);
+    ctx.fillText("Powered by Tona", width / 2, y + 12);
 
     return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   };
@@ -426,7 +426,7 @@ export default function GuestReceipt({ orderId, hotelId, tableId, onBack }: Gues
 
             {/* Footer */}
             <p className="text-center text-[9px] text-neutral-500 mt-4">{settings.footerText}</p>
-            <p className="text-center text-[8px] text-neutral-400 mt-2">Powered by Mela</p>
+            <p className="text-center text-[8px] text-neutral-400 mt-2">Powered by Tona</p>
           </div>
         </div>
 

@@ -229,8 +229,8 @@ CREATE TABLE "staff_schedules" (
 --> statement-breakpoint
 CREATE TABLE "system_settings" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"platform_name" text DEFAULT 'Mela' NOT NULL,
-	"support_email" text DEFAULT 'support@mela.et',
+	"platform_name" text DEFAULT 'Tona' NOT NULL,
+	"support_email" text DEFAULT 'support@tona.et',
 	"support_phone" text DEFAULT '+251 900 000 000',
 	"currency" text DEFAULT 'ETB' NOT NULL,
 	"trial_days" integer DEFAULT 14 NOT NULL,

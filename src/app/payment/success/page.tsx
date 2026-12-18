@@ -17,7 +17,7 @@ function PaymentContent() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const pending = JSON.parse(sessionStorage.getItem("mela-pending-order") || "{}");
+    const pending = JSON.parse(sessionStorage.getItem("tona-pending-order") || "{}");
     if (pending.hotelSlug) setHotelSlug(pending.hotelSlug);
     if (pending.tableId) setTableId(pending.tableId);
     if (!orderIdParam && pending.orderId) setOrderId(pending.orderId);
@@ -37,7 +37,7 @@ function PaymentContent() {
 
         if (verifyData.verified && verifyData.status === "success") {
           if (intervalRef.current) clearInterval(intervalRef.current);
-          const pending = JSON.parse(sessionStorage.getItem("mela-pending-order") || "{}");
+          const pending = JSON.parse(sessionStorage.getItem("tona-pending-order") || "{}");
           const confirmRes = await fetch("/api/pay/chapa/confirm", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -46,7 +46,7 @@ function PaymentContent() {
           const confirmData = await confirmRes.json();
           console.log(`[PaymentSuccess] Confirm:`, JSON.stringify(confirmData, null, 2));
           if (confirmRes.ok) {
-            sessionStorage.removeItem("mela-pending-order");
+            sessionStorage.removeItem("tona-pending-order");
             const slug = pending.hotelSlug || hotelSlug;
             const table = pending.tableId || tableId;
             const oid = orderId || pending.orderId;

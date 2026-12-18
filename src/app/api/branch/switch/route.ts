@@ -5,7 +5,7 @@ import { hotels, hotelUsers } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 
-const COOKIE_NAME = "mela-branch";
+const COOKIE_NAME = "tona-branch";
 
 export async function POST(req: Request) {
   const roleInfo = await getUserRole();

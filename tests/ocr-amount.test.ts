@@ -14,7 +14,7 @@ test("extracts ETB amount from Telebirr receipt text", () => {
 });
 
 test("extracts Birr amount without keyword prefix", () => {
-  const sample = "Transferred 480.50 Birr to Mela Hotel";
+  const sample = "Transferred 480.50 Birr to Tona Hotel";
   assert.equal(extractAmountFromOcrText(sample, 480.5), 480.5);
 });
 

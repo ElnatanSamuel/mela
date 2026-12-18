@@ -154,7 +154,7 @@ export default function PaymentAccountsManager({
             type="text"
             value={accountName}
             onChange={(e) => setAccountName(e.target.value)}
-            placeholder="e.g. Mela Hotel PLC"
+            placeholder="e.g. Tona Hotel PLC"
             className="w-full px-3.5 py-2.5 border border-border rounded-lg text-sm font-medium focus:outline-none focus:border-primary bg-background text-foreground"
           />
         </div>

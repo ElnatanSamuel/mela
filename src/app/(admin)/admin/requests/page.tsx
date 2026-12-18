@@ -100,7 +100,7 @@ export default function HotelRequestsPage() {
         "success"
       );
       fetchRequests();
-      window.dispatchEvent(new Event("mela-hotels-updated"));
+      window.dispatchEvent(new Event("tona-hotels-updated"));
     } catch (err: any) {
       addToast(err?.message || "Failed to update request", "error");
     } finally {

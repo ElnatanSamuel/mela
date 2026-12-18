@@ -155,7 +155,7 @@ export default async function GuestPage({ params }: GuestPageProps) {
       {/* Footer */}
       <footer className={cn("py-8 text-center border-t mt-10", tpl.headerBorder)}>
         <p className="text-[10px] font-semibold uppercase tracking-[0.25em] opacity-40">
-          Powered by Mela
+          Powered by Tona
         </p>
       </footer>
     </div>

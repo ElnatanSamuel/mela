@@ -26,7 +26,7 @@ export function calculateOrderTotals(params: {
 }
 
 export function isTxRefForOrder(txRef: string, orderId: string): boolean {
-  return txRef.includes(orderId) || txRef.startsWith(`mel-${orderId.slice(0, 8)}-`);
+  return txRef.includes(orderId) || txRef.startsWith(`ton-${orderId.slice(0, 8)}-`);
 }
 
 export function isChapaAmountValid(
