@@ -1,6 +1,6 @@
 {
-  "name": "Mela — Hotel Menu & Ordering",
-  "short_name": "Mela",
+  "name": "Tona — Hotel Menu & Ordering",
+  "short_name": "Tona",
   "description": "Order food from your table. Fast, offline-ready.",
   "start_url": "/",
   "display": "standalone",

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { staffAttendance, hotelUsers, shifts, hotels } from "@/db/schema";
 import { eq, and, isNull, ilike } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { getKitchenSession } from "@/lib/kitchen-auth";
+import { getKitchenSession, verifyPinMatch } from "@/lib/kitchen-auth";
 import { autoCloseExpiredShifts } from "@/lib/shift-auto-close";
 import {
   getClientIp,
@@ -22,19 +22,10 @@ export async function POST(req: Request) {
 
     const roleInfo = await getUserRole().catch(() => null);
     const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
-    let hotelId: string | undefined =
+    const hotelId: string | undefined =
       roleInfo?.role === "platform_admin" && bodyHotelId
         ? bodyHotelId
         : roleInfo?.hotelId || kitchenSession?.hotelId;
-
-    if (!hotelId && typeof bodyHotelId === "string" && UUID_RE.test(bodyHotelId)) {
-      const [approvedHotel] = await db
-        .select({ id: hotels.id })
-        .from(hotels)
-        .where(and(eq(hotels.id, bodyHotelId), eq(hotels.status, "approved")))
-        .limit(1);
-      hotelId = approvedHotel?.id;
-    }
 
     if (!hotelId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -100,7 +91,7 @@ export async function POST(req: Request) {
       if (!pin || typeof pin !== "string" || !pin.trim()) {
         return NextResponse.json({ error: "Personal PIN required" }, { status: 401 });
       }
-      if (found.pin !== pin.trim()) {
+      if (!verifyPinMatch(found.pin, pin)) {
         recordPinFailure(rateKey);
         return NextResponse.json({ error: "Invalid personal PIN" }, { status: 401 });
       }

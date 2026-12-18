@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { hotels } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { signKitchenSession } from "@/lib/kitchen-auth";
+import { and, eq } from "drizzle-orm";
+import { signKitchenSession, verifyPinMatch } from "@/lib/kitchen-auth";
 import {
   getClientIp,
   checkPinRateLimit,
@@ -12,9 +12,9 @@ import {
 
 export async function POST(req: Request) {
   try {
-    const { token, pin, type } = await req.json();
+    const { token, hotelId, pin, type } = await req.json();
 
-    if (!token || !pin || !type) {
+    if ((!token && !(type === "clock" && hotelId)) || !pin || !type) {
       return NextResponse.json({ error: "Token, PIN, and type are required" }, { status: 400 });
     }
 
@@ -22,11 +22,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Type must be 'clock' or 'kitchen'" }, { status: 400 });
     }
 
-    // Find hotel by the token column matching the requested type
+    const whereHotel = token
+      ? type === "clock"
+        ? eq(hotels.clockToken, token)
+        : eq(hotels.kitchenToken, token)
+      : and(eq(hotels.id, hotelId), eq(hotels.status, "approved"));
+
+    // Find hotel by the token column matching the requested type (or approved hotelId for clock)
     const [hotel] = await db
       .select({ id: hotels.id, name: hotels.name, settings: hotels.settings })
       .from(hotels)
-      .where(type === "clock" ? eq(hotels.clockToken, token) : eq(hotels.kitchenToken, token))
+      .where(whereHotel)
       .limit(1);
 
     if (!hotel) {
@@ -44,7 +50,7 @@ export async function POST(req: Request) {
     const settings = (hotel.settings as any) || {};
     const correctPin = type === "clock" ? settings.clockPin : settings.kitchenPin;
 
-    if (!correctPin || pin !== correctPin) {
+    if (!verifyPinMatch(correctPin, pin)) {
       recordPinFailure(rateKey);
       return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
     }

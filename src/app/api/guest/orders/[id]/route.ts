@@ -79,7 +79,9 @@ export async function GET(
         paymentStatus: order.paymentStatus,
         orderType: order.orderType,
         createdAt: order.createdAt,
-        customerPhone: order.customerPhone,
+        customerPhone: order.customerPhone
+          ? `***${order.customerPhone.slice(-4)}`
+          : null,
       },
       hotel: hotel || null,
       items: items.map((i) => ({

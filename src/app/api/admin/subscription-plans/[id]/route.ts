@@ -17,9 +17,17 @@ export async function PATCH(
   const { id } = await params;
   const body = await req.json();
 
+  const updates: Partial<typeof subscriptionPlans.$inferInsert> = { updatedAt: new Date() };
+  if (typeof body.name === "string" && body.name.trim()) updates.name = body.name.trim();
+  if (body.price !== undefined) updates.price = String(body.price);
+  if (body.billingCycle === "monthly" || body.billingCycle === "yearly") updates.billingCycle = body.billingCycle;
+  if (body.description !== undefined) updates.description = body.description ? String(body.description) : null;
+  if (Array.isArray(body.features)) updates.features = body.features;
+  if (typeof body.isActive === "boolean") updates.isActive = body.isActive;
+
   const [updated] = await db
     .update(subscriptionPlans)
-    .set({ ...body, updatedAt: new Date() })
+    .set(updates)
     .where(eq(subscriptionPlans.id, id))
     .returning();
 

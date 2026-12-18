@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Clock, LogIn, LogOut, Loader2, Search, User, CheckCircle2, Building2, ArrowRight, ChevronLeft } from "lucide-react";
+import { Clock, LogIn, LogOut, Loader2, Search, User, CheckCircle2, Building2, ArrowRight, ChevronLeft, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { TonaLogo } from "@/components/TonaLogo";
 
 interface StaffMember {
   id: string;
@@ -25,10 +26,11 @@ export default function ClockPage() {
   const [hotelId, setHotelId] = useState("");
   const [hotelName, setHotelName] = useState("");
   const [identifier, setIdentifier] = useState("");
+  const [hotelPin, setHotelPin] = useState("");
   const [pin, setPin] = useState("");
   const [needsPin, setNeedsPin] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string; action?: string } | null>(null);
-  const [step, setStep] = useState<"hotel" | "clock">("hotel");
+  const [step, setStep] = useState<"hotel" | "pin" | "clock">("hotel");
 
   const { data: hotels = [], isFetching: searchingHotel } = useQuery<Hotel[]>({
     queryKey: ["hotel-search", hotelQuery2],
@@ -73,10 +75,32 @@ export default function ClockPage() {
     },
   });
 
+  const unlockMutation = useMutation({
+    mutationFn: async (enteredPin: string) => {
+      const res = await fetch("/api/auth/verify-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hotelId, pin: enteredPin, type: "clock" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid clock PIN");
+      return data;
+    },
+    onSuccess: () => {
+      setHotelPin("");
+      setStep("clock");
+    },
+    onError: (err: Error) => {
+      setResult({ success: false, message: err.message });
+      setTimeout(() => setResult(null), 3000);
+    },
+  });
+
   const selectHotel = (hotel: Hotel) => {
     setHotelId(hotel.id);
     setHotelName(hotel.name);
-    setStep("clock");
+    setHotelPin("");
+    setStep("pin");
   };
 
   const handleClock = (action: "in" | "out") => {
@@ -90,21 +114,19 @@ export default function ClockPage() {
       <header className="border-b border-border bg-card px-4 sm:px-6 py-3.5 shrink-0">
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {step === "clock" && (
+            {(step === "pin" || step === "clock") && (
               <button
                 type="button"
-                onClick={() => { setStep("hotel"); setHotelId(""); setHotelName(""); setIdentifier(""); }}
+                onClick={() => { setStep("hotel"); setHotelId(""); setHotelName(""); setIdentifier(""); setHotelPin(""); }}
                 className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors"
               >
                 <ChevronLeft className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
             <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-muted rounded-lg">
-                <Clock className="w-4 h-4 text-primary" />
-              </div>
+              <TonaLogo className="w-7 h-7 text-foreground" />
               <div>
-                <h1 className="text-sm font-bold text-foreground">Mela</h1>
+                <h1 className="text-sm font-bold text-foreground">Tona</h1>
                 <p className="text-[11px] text-muted-foreground">
                   {step === "clock" ? hotelName : "Staff Clock"}
                 </p>
@@ -175,7 +197,55 @@ export default function ClockPage() {
               </motion.div>
             )}
 
-            {/* Step 2: Clock In/Out */}
+            {/* Step 2: Hotel Clock PIN */}
+            {step === "pin" && (
+              <motion.div
+                key="pin"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                className="space-y-5"
+              >
+                <div className="flex items-center gap-3 pb-3 border-b border-border">
+                  <div className="p-2.5 bg-primary/10 text-primary rounded-lg">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-foreground">{hotelName}</h2>
+                    <p className="text-xs text-muted-foreground">Enter the hotel clock-in PIN</p>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (hotelPin.trim()) unlockMutation.mutate(hotelPin.trim());
+                  }}
+                  className="space-y-4"
+                >
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={hotelPin}
+                    onChange={(e) => setHotelPin(e.target.value)}
+                    placeholder="Enter hotel clock PIN"
+                    className="w-full bg-background border border-border rounded-lg py-2.5 px-3.5 text-sm font-mono tracking-[0.4em] text-center focus:outline-none focus:border-primary text-foreground placeholder:tracking-normal placeholder:font-sans"
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    disabled={!hotelPin.trim() || unlockMutation.isPending}
+                    className="w-full py-3 bg-primary text-primary-foreground rounded-lg text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {unlockMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Unlock Clock
+                  </button>
+                </form>
+              </motion.div>
+            )}
+
+            {/* Step 3: Clock In/Out */}
             {step === "clock" && (
               <motion.div
                 key="clock"

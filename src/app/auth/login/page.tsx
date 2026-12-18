@@ -12,6 +12,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { TonaLogo } from "@/components/TonaLogo";
 
 function LoginContent() {
   const searchParams = useSearchParams();
@@ -37,21 +38,25 @@ function LoginContent() {
       if (signInError) throw signInError;
       if (!data.user) throw new Error("No user found");
 
-      const res = await fetch("/api/auth/me");
+      try {
+        sessionStorage.removeItem("mela-session-id");
+      } catch {}
+
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
 
       if (!res.ok) {
-        window.location.href = "/dashboard";
-        return;
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || "No account role found for this user");
       }
 
       const { role } = await res.json();
 
       if (role === "platform_admin") {
-        window.location.href = "/admin";
+        window.location.assign("/admin");
       } else if (role === "waiter") {
-        window.location.href = "/dashboard/orders";
+        window.location.assign("/dashboard/orders");
       } else {
-        window.location.href = "/dashboard";
+        window.location.assign("/dashboard");
       }
     } catch (err: unknown) {
       const message =
@@ -67,8 +72,9 @@ function LoginContent() {
       <div className="w-full max-w-md">
         <div className="bg-card border border-border rounded-[6px] p-8 sm:p-10">
           <div className="flex flex-col items-center mb-8">
+            <TonaLogo className="w-10 h-10 text-foreground mb-3" />
             <h1 className="text-2xl font-bold text-foreground tracking-tight uppercase">
-              Mela
+              Tona
             </h1>
             <p className="text-foreground/70 text-[10px] font-bold uppercase tracking-[0.2em] mt-2">
               Sign in to your account

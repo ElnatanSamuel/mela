@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { getKitchenSession } from "@/lib/kitchen-auth";
+import { getKitchenSession, isOperationalKioskRole } from "@/lib/kitchen-auth";
 import { getAssignmentContext, getWaiterOrders } from "@/lib/waiter-data";
 
 export async function GET(req: Request) {
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 
   if (scope === "waiter") {
     const kitchenSession = await getKitchenSession(req);
-    if (kitchenSession) {
+    if (kitchenSession && isOperationalKioskRole(kitchenSession.role)) {
       hotelId = kitchenSession.hotelId;
       userRole = kitchenSession.role || "kitchen";
       userId = kitchenSession.userId || null;
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
       userId = roleInfo.userId;
     } else {
       const kitchenSession = await getKitchenSession(req);
-      if (kitchenSession) {
+      if (kitchenSession && isOperationalKioskRole(kitchenSession.role)) {
         hotelId = kitchenSession.hotelId;
         userRole = kitchenSession.role || "kitchen";
         userId = kitchenSession.userId || null;

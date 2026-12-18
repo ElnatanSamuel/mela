@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { orders, orderItems, menuItems, hotels, tables } from "@/db/schema";
+import { orders, orderItems, menuItems, hotels, tables, transactions } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { getKitchenSession } from "@/lib/kitchen-auth";
+import { getKitchenSession, isOperationalKioskRole } from "@/lib/kitchen-auth";
 import { logAudit } from "@/lib/audit";
 import { checkAndMarkTableIfNeeded } from "@/lib/table-status";
 import { ORDER_STATUS_TRANSITIONS, isValidPaymentStatus, canConfirmOrderPayment } from "@/lib/order-rules";
@@ -88,7 +88,7 @@ export async function PATCH(
     userRole = roleInfo.role;
   } else {
     const kitchenSession = await getKitchenSession(req);
-    if (kitchenSession) {
+    if (kitchenSession && isOperationalKioskRole(kitchenSession.role)) {
       hotelId = kitchenSession.hotelId;
       userRole = kitchenSession.role || null;
     }
@@ -115,6 +115,7 @@ export async function PATCH(
     .select({
       status: orders.status,
       paymentStatus: orders.paymentStatus,
+      orderType: orders.orderType,
       customerPhone: orders.customerPhone,
       totalAmount: orders.totalAmount,
     })
@@ -163,6 +164,23 @@ export async function PATCH(
 
   if (body.paymentStatus === "paid" && currentOrder.paymentStatus !== "paid") {
     await db.transaction(async (tx) => {
+      const [existingTx] = await tx
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(and(eq(transactions.orderId, orderId), eq(transactions.status, "success")))
+        .limit(1);
+
+      if (!existingTx) {
+        await tx.insert(transactions).values({
+          orderId,
+          hotelId,
+          amount: currentOrder.totalAmount,
+          paymentMethod: currentOrder.orderType === "digital" ? "telebirr" : "cash",
+          providerReference: `manual-${orderId.slice(0, 8)}-${Date.now()}`,
+          status: "success",
+        });
+      }
+
       await awardOrderLoyalty(tx, {
         hotelId,
         customerPhone: currentOrder.customerPhone,

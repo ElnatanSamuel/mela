@@ -4,6 +4,7 @@ import { receiptSettings, hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -44,8 +45,18 @@ export async function POST(req: Request) {
   if (!roleInfo || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!canManageHotelResources(roleInfo.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const body = await req.json();
+  const allowedFields: Record<string, unknown> = {};
+  if (typeof body.headerText === "string") allowedFields.headerText = body.headerText;
+  if (typeof body.footerText === "string") allowedFields.footerText = body.footerText;
+  if (typeof body.showLogo === "boolean") allowedFields.showLogo = body.showLogo;
+  if (typeof body.showVat === "boolean") allowedFields.showVat = body.showVat;
+  if (typeof body.showServiceCharge === "boolean") allowedFields.showServiceCharge = body.showServiceCharge;
+  if (typeof body.showItemStatus === "boolean") allowedFields.showItemStatus = body.showItemStatus;
 
   const [existing] = await db
     .select()
@@ -56,13 +67,13 @@ export async function POST(req: Request) {
   if (existing) {
     [result] = await db
       .update(receiptSettings)
-      .set({ ...body, updatedAt: new Date() })
+      .set({ ...allowedFields, updatedAt: new Date() })
       .where(eq(receiptSettings.hotelId, roleInfo.hotelId))
       .returning();
   } else {
     [result] = await db
       .insert(receiptSettings)
-      .values({ ...body, hotelId: roleInfo.hotelId })
+      .values({ ...allowedFields, hotelId: roleInfo.hotelId })
       .returning();
   }
 

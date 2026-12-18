@@ -204,7 +204,7 @@ export const MENU_TEMPLATES: Record<MenuTemplateId, MenuTemplateConfig> = {
     tagline: "Matte charcoal with amber section banners & white prices",
     pageBg: "bg-[#1A1A1A] text-stone-100",
     textPrimary: "text-white",
-    textMuted: "text-amber-300/80",
+    textMuted: "text-stone-400",
     headerBg: "bg-[#141414]",
     headerBorder: "border-stone-800",
     stickyBg: "bg-[#1A1A1A]/95 border-stone-800",

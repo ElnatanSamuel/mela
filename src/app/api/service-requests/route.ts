@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { serviceRequests, tables, hotels, tableAssignments } from "@/db/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { getKitchenSession } from "@/lib/kitchen-auth";
+import { getKitchenSession, isOperationalKioskRole } from "@/lib/kitchen-auth";
 import { getAssignmentContext, getWaiterServiceRequests } from "@/lib/waiter-data";
 
 export async function POST(req: Request) {
@@ -60,7 +60,7 @@ export async function GET(req: Request) {
 
     if (scope === "waiter") {
       const kitchenSession = await getKitchenSession(req);
-      if (kitchenSession?.hotelId) {
+      if (kitchenSession?.hotelId && isOperationalKioskRole(kitchenSession.role)) {
         hotelId = kitchenSession.hotelId;
         userRole = kitchenSession.role;
         userId = kitchenSession.userId;
@@ -69,7 +69,8 @@ export async function GET(req: Request) {
 
     if (!hotelId) {
       const roleInfo = await getUserRole();
-      const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+      const rawKitchen = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+      const kitchenSession = rawKitchen && isOperationalKioskRole(rawKitchen.role) ? rawKitchen : null;
       hotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
       userRole = roleInfo?.role || kitchenSession?.role;
       userId = roleInfo?.userId || kitchenSession?.userId;

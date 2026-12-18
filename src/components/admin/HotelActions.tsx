@@ -35,10 +35,22 @@ interface Hotel {
   subscriptionPlan?: string;
   subscriptionPlanId?: string | null;
   subscriptionExpiresAt?: Date | null;
+  businessLicenseNumber?: string | null;
+  businessLicenseUrl?: string | null;
+  applicantName?: string | null;
+  applicantEmail?: string | null;
   settings?: {
     vatRate: number;
     serviceChargeRate: number;
   };
+}
+
+interface AdminPlanOption {
+  id: string;
+  name: string;
+  price: string;
+  billingCycle: string;
+  isActive: boolean;
 }
 
 export function HotelModal({
@@ -63,6 +75,27 @@ export function HotelModal({
   const [bannerPreview, setBannerPreview] = useState<string | null>(
     hotel?.bannerUrl || null,
   );
+  const [plans, setPlans] = useState<AdminPlanOption[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(
+    hotel?.subscriptionPlanId || "",
+  );
+  const [licenseFileName, setLicenseFileName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/admin/subscription-plans")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data: AdminPlanOption[]) => {
+        if (Array.isArray(data)) {
+          const active = data.filter((p) => p.isActive);
+          setPlans(active);
+          if (!hotel && active.length > 0 && !selectedPlanId) {
+            setSelectedPlanId(active[0].id);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   useEffect(() => {
     if (hotel) {
@@ -70,11 +103,15 @@ export function HotelModal({
       setSlug(hotel.slug);
       setLogoPreview(hotel.logoUrl);
       setBannerPreview(hotel.bannerUrl);
+      setSelectedPlanId(hotel.subscriptionPlanId || "");
+      setLicenseFileName(null);
     } else {
       setName("");
       setSlug("");
       setLogoPreview(null);
       setBannerPreview(null);
+      setSelectedPlanId("");
+      setLicenseFileName(null);
     }
   }, [hotel, isOpen]);
 
@@ -170,16 +207,27 @@ export function HotelModal({
             </div>
           </div>
 
-          {!hotel && (
+          {!hotel ? (
             <div className="space-y-3 pt-4 border-t border-border">
               <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                Admin Login
+                Owner &amp; Login
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-muted-foreground">
-                    Admin Email
+                    Owner Name
+                  </label>
+                  <input
+                    name="applicantName"
+                    type="text"
+                    placeholder="Full name"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm text-foreground focus:outline-none focus:border-foreground"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Owner Email
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -209,7 +257,114 @@ export function HotelModal({
                 </div>
               </div>
             </div>
+          ) : (
+            <div className="space-y-3 pt-4 border-t border-border">
+              <h4 className="text-xs font-semibold text-foreground">Owner Contact</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Owner Name
+                  </label>
+                  <input
+                    name="applicantName"
+                    defaultValue={hotel.applicantName || ""}
+                    type="text"
+                    placeholder="Full name"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm text-foreground focus:outline-none focus:border-foreground"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Owner Email
+                  </label>
+                  <input
+                    name="applicantEmail"
+                    defaultValue={hotel.applicantEmail || ""}
+                    type="email"
+                    placeholder="manager@hotel.com"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm text-foreground focus:outline-none focus:border-foreground"
+                  />
+                </div>
+              </div>
+            </div>
           )}
+
+          <div className="space-y-3 pt-4 border-t border-border">
+            <h4 className="text-xs font-semibold text-foreground">Subscription &amp; Business License</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Subscription Plan
+                </label>
+                {plans.length > 0 ? (
+                  <select
+                    name="subscriptionPlanId"
+                    value={selectedPlanId}
+                    onChange={(e) => setSelectedPlanId(e.target.value)}
+                    className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm text-foreground focus:outline-none focus:border-foreground cursor-pointer"
+                  >
+                    <option value="">Standard (Default)</option>
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — ETB {Number(p.price).toLocaleString()}/{p.billingCycle === "yearly" ? "yr" : "mo"}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    name="subscriptionPlan"
+                    defaultValue={hotel?.subscriptionPlan || "Standard"}
+                    type="text"
+                    placeholder="Standard"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm text-foreground focus:outline-none focus:border-foreground"
+                  />
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Business License Number
+                </label>
+                <input
+                  name="businessLicenseNumber"
+                  defaultValue={hotel?.businessLicenseNumber || ""}
+                  type="text"
+                  placeholder="BL-2026-004812"
+                  className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm text-foreground focus:outline-none focus:border-foreground"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Business License File (Image/PDF)
+                </label>
+                <div className="relative flex items-center gap-2 px-3 py-2 bg-background border border-dashed border-border rounded-md hover:border-foreground transition-colors cursor-pointer">
+                  <Upload className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-xs text-muted-foreground truncate">
+                    {licenseFileName || (hotel?.businessLicenseUrl ? "Replace license file" : "Upload license")}
+                  </span>
+                  <input
+                    type="file"
+                    name="businessLicenseFile"
+                    accept="image/png,image/jpeg,image/webp,application/pdf"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      setLicenseFileName(f ? f.name : null);
+                    }}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                </div>
+                {hotel?.businessLicenseUrl && (
+                  <a
+                    href={hotel.businessLicenseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-[11px] text-primary hover:underline"
+                  >
+                    View current license
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
 
           <div className="space-y-3 pt-4 border-t border-border">
             <h4 className="text-xs font-semibold text-foreground">Images</h4>

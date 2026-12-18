@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { complaints } from "@/db/schema";
+import { complaints, hotels, tables, orders } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { getUserRole, getSession } from "@/lib/auth-utils";
 
@@ -63,6 +63,37 @@ export async function POST(request: Request) {
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
+    }
+
+    const [hotel] = await db
+      .select({ id: hotels.id, status: hotels.status })
+      .from(hotels)
+      .where(eq(hotels.id, hotelId))
+      .limit(1);
+    if (!hotel || (!user && hotel.status !== "approved")) {
+      return NextResponse.json({ error: "Invalid hotel" }, { status: 400 });
+    }
+
+    if (tableId) {
+      const [table] = await db
+        .select({ id: tables.id })
+        .from(tables)
+        .where(and(eq(tables.id, tableId), eq(tables.hotelId, hotelId)))
+        .limit(1);
+      if (!table) {
+        return NextResponse.json({ error: "Invalid table" }, { status: 400 });
+      }
+    }
+
+    if (orderId) {
+      const [order] = await db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.id, orderId), eq(orders.hotelId, hotelId)))
+        .limit(1);
+      if (!order) {
+        return NextResponse.json({ error: "Invalid order" }, { status: 400 });
+      }
     }
 
     const data = await db

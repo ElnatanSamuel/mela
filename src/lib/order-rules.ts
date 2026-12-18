@@ -23,6 +23,48 @@ export function canGuestCancelOrder(order: { status: string; paymentStatus: stri
   return order.status === "pending" && order.paymentStatus === "unpaid";
 }
 
+/**
+ * Resolves the table IDs a waiter should see when table assignment is enabled.
+ * If a table's assigned waiter has not clocked in, that table is shifted
+ * deterministically (round-robin) to the currently clocked-in waiters.
+ */
+export function resolveEffectiveAssignedTableIds({
+  userId,
+  allAssignments,
+  clockedInWaiterIds,
+}: {
+  userId: string;
+  allAssignments: { tableId: string; userId: string }[];
+  clockedInWaiterIds: string[];
+}): string[] {
+  const directTables = allAssignments
+    .filter((a) => a.userId === userId)
+    .map((a) => a.tableId);
+
+  if (clockedInWaiterIds.length === 0) {
+    return directTables;
+  }
+
+  const clockedInSet = new Set(clockedInWaiterIds);
+  if (!clockedInSet.has(userId)) {
+    return directTables;
+  }
+
+  const result = new Set(directTables);
+  const orphanedTables = allAssignments
+    .filter((a) => !clockedInSet.has(a.userId))
+    .map((a) => a.tableId)
+    .sort();
+
+  orphanedTables.forEach((tableId, idx) => {
+    if (clockedInWaiterIds[idx % clockedInWaiterIds.length] === userId) {
+      result.add(tableId);
+    }
+  });
+
+  return [...result];
+}
+
 export function isValidPaymentStatus(
   status: unknown
 ): status is (typeof VALID_PAYMENT_STATUSES)[number] {

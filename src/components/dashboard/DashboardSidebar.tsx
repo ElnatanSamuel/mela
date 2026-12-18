@@ -27,8 +27,8 @@ import {
   Wallet,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
 } from "lucide-react";
+import { TonaLogo } from "@/components/TonaLogo";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
@@ -183,11 +183,9 @@ export default function DashboardSidebar({
         >
           {!isCollapsed && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
+              <TonaLogo className="w-7 h-7 text-foreground shrink-0" />
               <span className="text-base font-semibold tracking-tight text-foreground truncate">
-                Mela
+                Tona
               </span>
             </div>
           )}

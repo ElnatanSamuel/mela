@@ -13,12 +13,22 @@ const supabaseAdmin = createClient(
 );
 
 async function createAccounts() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to run seed script in production');
+  }
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const managerPassword = process.env.SEED_MANAGER_PASSWORD;
+  const staffPassword = process.env.SEED_STAFF_PASSWORD;
+  if (!adminPassword || !managerPassword || !staffPassword) {
+    throw new Error('SEED_ADMIN_PASSWORD, SEED_MANAGER_PASSWORD, and SEED_STAFF_PASSWORD env vars are required');
+  }
+
   console.log('🚀 Starting Super-Account Creation...');
 
   const testAccounts = [
-    { email: 'admin@mela.com', password: 'mela-admin-123', role: 'platform_admin' as const },
-    { email: 'manager@hotel.com', password: 'hotel-manager-123', role: 'owner' as const },
-    { email: 'staff@hotel.com', password: 'hotel-staff-123', role: 'waiter' as const },
+    { email: 'admin@mela.com', password: adminPassword, role: 'platform_admin' as const },
+    { email: 'manager@hotel.com', password: managerPassword, role: 'owner' as const },
+    { email: 'staff@hotel.com', password: staffPassword, role: 'waiter' as const },
   ];
 
   try {
@@ -66,11 +76,6 @@ async function createAccounts() {
     }
 
     console.log('\n✨ ALL ACCOUNTS CREATED & LINKED! ✨');
-    console.log('------------------------------------');
-    console.log('SYSTEM ADMIN: admin@mela.com / mela-admin-123');
-    console.log('MANAGER:      manager@hotel.com / hotel-manager-123');
-    console.log('STAFF:        staff@hotel.com / hotel-staff-123');
-    console.log('------------------------------------\n');
 
   } catch (err) {
     console.error('❌ Critical Error:', err);

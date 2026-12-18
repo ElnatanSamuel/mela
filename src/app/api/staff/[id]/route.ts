@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { hotelUsers } from "@/db/schema";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { hashPin } from "@/lib/kitchen-auth";
 
 const VALID_ROLES = ["owner", "manager", "waiter", "chef", "kitchen", "biller", "busboy", "cleaner"] as const;
 
@@ -51,7 +52,7 @@ export async function PATCH(
           .where(
             and(
               eq(hotelUsers.hotelId, existing.hotelId),
-              eq(hotelUsers.pin, trimmed),
+              or(eq(hotelUsers.pin, hashPin(trimmed)), eq(hotelUsers.pin, trimmed)),
               ne(hotelUsers.id, existing.id)
             )
           )
@@ -60,7 +61,7 @@ export async function PATCH(
           return NextResponse.json({ error: "Another staff member already uses this PIN" }, { status: 409 });
         }
       }
-      updates.pin = trimmed || null;
+      updates.pin = trimmed ? hashPin(trimmed) : null;
     }
     if (payType === "hourly" || payType === "monthly") updates.payType = payType;
     if (payRate !== undefined) {

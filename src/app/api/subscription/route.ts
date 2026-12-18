@@ -82,6 +82,9 @@ export async function GET() {
       subscriptionPrice: settings?.subscriptionPrice,
       subscriptionCycle: settings?.subscriptionCycle,
       trialDays: settings?.trialDays,
+      paymentAccounts: Array.isArray(settings?.paymentAccounts)
+        ? settings.paymentAccounts
+        : [],
     },
   });
 }

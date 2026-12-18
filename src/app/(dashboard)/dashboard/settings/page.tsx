@@ -226,7 +226,8 @@ export default async function ManagerSettingsPage() {
                 name="clockPin"
                 type="password"
                 maxLength={6}
-                defaultValue={settings.clockPin || "1234"}
+                defaultValue=""
+                placeholder={settings.clockPin ? "PIN set (enter new to change)" : "Set 4-6 digit PIN"}
                 className={`${inputClass} font-mono tracking-[0.4em]`}
               />
             </div>
@@ -236,7 +237,8 @@ export default async function ManagerSettingsPage() {
                 name="kitchenPin"
                 type="password"
                 maxLength={6}
-                defaultValue={settings.kitchenPin || "1234"}
+                defaultValue=""
+                placeholder={settings.kitchenPin ? "PIN set (enter new to change)" : "Set 4-6 digit PIN"}
                 className={`${inputClass} font-mono tracking-[0.4em]`}
               />
             </div>

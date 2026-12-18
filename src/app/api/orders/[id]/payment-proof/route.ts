@@ -61,7 +61,6 @@ export async function POST(
         paymentProofUrl: url,
         ocrAmount,
         ocrStatus,
-        ...(ocrStatus === "matched" ? { paymentStatus: "paid" as const } : {}),
       })
       .where(eq(orders.id, order.id))
       .returning();

@@ -3,11 +3,12 @@ import { db } from "@/db";
 import { customerProfiles } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { getKitchenSession } from "@/lib/kitchen-auth";
+import { getKitchenSession, isOperationalKioskRole } from "@/lib/kitchen-auth";
 
 export async function GET(req: Request) {
   const roleInfo = await getUserRole();
-  const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const rawKitchen = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const kitchenSession = rawKitchen && isOperationalKioskRole(rawKitchen.role) ? rawKitchen : null;
   const authHotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
 
   if (!authHotelId && roleInfo?.role !== "platform_admin") {

@@ -22,8 +22,10 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
+  Inbox,
+  Receipt,
 } from "lucide-react";
+import { TonaLogo } from "@/components/TonaLogo";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
@@ -33,6 +35,7 @@ const navItems = [
     items: [
       { href: "/admin", label: "Dashboard", icon: BarChart3, exact: true },
       { href: "/admin/hotels", label: "Hotels", icon: Building2 },
+      { href: "/admin/requests", label: "Hotel Requests", icon: Inbox },
       { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
     ],
   },
@@ -41,6 +44,7 @@ const navItems = [
     items: [
       { href: "/admin/users", label: "Users", icon: User },
       { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+      { href: "/admin/subscription-requests", label: "Sub Requests", icon: Receipt },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
       { href: "/admin/health", label: "Health", icon: Activity },
       { href: "/admin/logs", label: "Logs", icon: History },
@@ -63,6 +67,7 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [pendingCount, setPendingCount] = useState(0);
+  const [pendingSubCount, setPendingSubCount] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -87,13 +92,33 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
   const isCollapsed = collapsed && !mobileOpen;
 
   useEffect(() => {
-    fetchJson("/api/hotels")
-      .then((data) => {
-        const pending = data.filter((h: any) => h.status === "pending").length;
-        setPendingCount(pending);
-      })
-      .catch(() => {});
-  }, []);
+    const loadPending = () => {
+      fetchJson("/api/hotels")
+        .then((data) => {
+          const pending = data.filter((h: any) => h.status === "pending").length;
+          setPendingCount(pending);
+        })
+        .catch(() => {});
+    };
+    loadPending();
+    window.addEventListener("mela-hotels-updated", loadPending);
+    return () => window.removeEventListener("mela-hotels-updated", loadPending);
+  }, [pathname]);
+
+  useEffect(() => {
+    const loadPendingSubs = () => {
+      fetchJson("/api/admin/subscription-requests")
+        .then((data) => {
+          if (Array.isArray(data)) {
+            setPendingSubCount(data.filter((r: any) => r.status === "pending").length);
+          }
+        })
+        .catch(() => {});
+    };
+    loadPendingSubs();
+    window.addEventListener("mela-subscriptions-updated", loadPendingSubs);
+    return () => window.removeEventListener("mela-subscriptions-updated", loadPendingSubs);
+  }, [pathname]);
 
   return (
     <>
@@ -135,11 +160,9 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
         >
           {!isCollapsed && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
+              <TonaLogo className="w-7 h-7 text-foreground shrink-0" />
               <span className="text-base font-semibold tracking-tight text-foreground truncate">
-                Mela
+                Tona
               </span>
             </div>
           )}
@@ -184,12 +207,20 @@ export default function AdminSidebar({ email }: AdminSidebarProps) {
                     >
                       <item.icon className={cn("w-4 h-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
                       {!isCollapsed && <span className="flex-1 truncate">{item.label}</span>}
-                      {item.label === "Hotels" && pendingCount > 0 && !isCollapsed && (
+                      {item.label === "Hotel Requests" && pendingCount > 0 && !isCollapsed && (
                         <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-[10px] font-semibold">
                           {pendingCount}
                         </span>
                       )}
-                      {item.label === "Hotels" && pendingCount > 0 && isCollapsed && (
+                      {item.label === "Hotel Requests" && pendingCount > 0 && isCollapsed && (
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500" />
+                      )}
+                      {item.label === "Sub Requests" && pendingSubCount > 0 && !isCollapsed && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-[10px] font-semibold">
+                          {pendingSubCount}
+                        </span>
+                      )}
+                      {item.label === "Sub Requests" && pendingSubCount > 0 && isCollapsed && (
                         <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500" />
                       )}
                     </Link>

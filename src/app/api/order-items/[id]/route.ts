@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { orderItems, orders } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
+import { getKitchenSession, isOperationalKioskRole } from "@/lib/kitchen-auth";
 import { deductInventory, restoreInventory } from "@/lib/inventory";
 import { shouldRestoreInventoryOnCancel } from "@/lib/order-rules";
 
@@ -22,7 +23,12 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const roleInfo = await getUserRole();
-  if (!roleInfo || !roleInfo.hotelId) {
+  const rawKitchen = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const kitchenSession = rawKitchen && isOperationalKioskRole(rawKitchen.role) ? rawKitchen : null;
+  const hotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
+  const userRole = roleInfo?.role || kitchenSession?.role || "";
+
+  if (!hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -37,7 +43,7 @@ export async function PATCH(
     .select({ status: orderItems.status, hotelId: orders.hotelId })
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
-    .where(and(eq(orderItems.id, id), eq(orders.hotelId, roleInfo.hotelId)))
+    .where(and(eq(orderItems.id, id), eq(orders.hotelId, hotelId)))
     .limit(1);
 
   if (!current) {
@@ -52,11 +58,11 @@ export async function PATCH(
     );
   }
 
-  if (CHEF_TRANSITIONS.includes(current.status) && !["chef", "manager", "owner"].includes(roleInfo.role)) {
+  if (CHEF_TRANSITIONS.includes(current.status) && !["chef", "kitchen", "manager", "owner", "platform_admin"].includes(userRole)) {
     return NextResponse.json({ error: "Only chefs can perform this action" }, { status: 403 });
   }
 
-  if (WAITER_TRANSITIONS.includes(current.status) && !["waiter", "manager", "owner"].includes(roleInfo.role)) {
+  if (WAITER_TRANSITIONS.includes(current.status) && !["waiter", "manager", "owner", "platform_admin"].includes(userRole)) {
     return NextResponse.json({ error: "Only waiters can perform this action" }, { status: 403 });
   }
 

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { db } from "@/db";
 import { orders, orderItems } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
 import { canGuestCancelOrder } from "@/lib/order-rules";
+import { verifyGuestOrderToken } from "@/lib/kitchen-auth";
 
 export async function POST(
   req: Request,
@@ -15,6 +17,13 @@ export async function POST(
 
     if (!hotelId) {
       return NextResponse.json({ error: "hotelId required" }, { status: 400 });
+    }
+
+    const cookieStore = await cookies();
+    const guestToken = cookieStore.get(`mela-guest-order-${orderId}`)?.value;
+    const isValidToken = await verifyGuestOrderToken(guestToken, orderId, hotelId);
+    if (!isValidToken) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const [order] = await db

@@ -19,7 +19,10 @@ export async function GET() {
   const startOfWeek = new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000);
   const startOfPrevWeek = new Date(startOfWeek.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-  const revenueStatuses = inArray(orders.status, ["served", "completed"]);
+  const revenueStatuses = and(
+    ne(orders.status, "cancelled"),
+    eq(orders.paymentStatus, "paid"),
+  );
 
   // 1. Today's & Yesterday's Summary
   const [earnings] = await db

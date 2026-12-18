@@ -191,6 +191,23 @@ export async function POST(req: Request) {
           ? body.category
           : "other";
       const title = String(body.title || "").trim() || (category === "staff" ? "Staff Payment" : "Expense");
+      const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
+      if (Number.isNaN(paidAt.getTime())) {
+        return NextResponse.json({ error: "Invalid paidAt date" }, { status: 400 });
+      }
+
+      let validStaffUserId: string | null = null;
+      if (body.staffUserId) {
+        const [staffRow] = await db
+          .select({ userId: hotelUsers.userId })
+          .from(hotelUsers)
+          .where(and(eq(hotelUsers.hotelId, hotelId), eq(hotelUsers.userId, body.staffUserId)))
+          .limit(1);
+        if (!staffRow) {
+          return NextResponse.json({ error: "Staff member not found for this hotel" }, { status: 400 });
+        }
+        validStaffUserId = staffRow.userId;
+      }
 
       const [expense] = await db
         .insert(hotelExpenses)
@@ -199,9 +216,9 @@ export async function POST(req: Request) {
           category,
           title,
           amount: amountNum.toFixed(2),
-          staffUserId: body.staffUserId || null,
+          staffUserId: validStaffUserId,
           notes: body.notes?.trim() || null,
-          paidAt: body.paidAt ? new Date(body.paidAt) : new Date(),
+          paidAt,
         })
         .returning();
 

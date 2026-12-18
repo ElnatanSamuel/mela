@@ -4,6 +4,22 @@ import { hotels } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { hashPin } from "@/lib/kitchen-auth";
+
+const ALLOWED_SETTINGS_KEYS = new Set([
+  "vatRate",
+  "serviceChargeRate",
+  "currency",
+  "menuTemplate",
+  "paymentAccounts",
+  "enableTableAssignment",
+  "requireWaiterAccept",
+  "printerIp",
+  "printerPort",
+  "kitchenPin",
+  "clockPin",
+  "autoCloseShiftHours",
+]);
 
 // GET — Get hotel settings
 export async function GET() {
@@ -17,7 +33,13 @@ export async function GET() {
       .where(eq(hotels.id, roleInfo.hotelId))
       .limit(1);
 
-    return NextResponse.json(hotel?.settings || {});
+    const settings = (hotel?.settings as Record<string, unknown>) || {};
+    const canViewPins = ["owner", "manager", "platform_admin"].includes(roleInfo.role);
+    if (!canViewPins) {
+      const { kitchenPin: _kp, clockPin: _cp, ...safeSettings } = settings;
+      return NextResponse.json(safeSettings);
+    }
+    return NextResponse.json(settings);
   } catch (error) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
@@ -32,7 +54,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only managers can update settings" }, { status: 403 });
     }
 
-    const newSettings = await req.json();
+    const rawSettings = await req.json();
+    const newSettings: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(rawSettings || {})) {
+      if (ALLOWED_SETTINGS_KEYS.has(key)) {
+        newSettings[key] = value;
+      }
+    }
 
     if (newSettings.vatRate !== undefined) {
       const vat = Number(newSettings.vatRate);
@@ -47,6 +75,24 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Invalid serviceChargeRate (must be between 0 and 1)" }, { status: 400 });
       }
       newSettings.serviceChargeRate = sc;
+    }
+    if (typeof newSettings.kitchenPin === "string" && newSettings.kitchenPin.trim()) {
+      const pin = newSettings.kitchenPin.trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        return NextResponse.json({ error: "Kitchen PIN must be 4-6 digits" }, { status: 400 });
+      }
+      newSettings.kitchenPin = hashPin(pin);
+    } else {
+      delete newSettings.kitchenPin;
+    }
+    if (typeof newSettings.clockPin === "string" && newSettings.clockPin.trim()) {
+      const pin = newSettings.clockPin.trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        return NextResponse.json({ error: "Clock PIN must be 4-6 digits" }, { status: 400 });
+      }
+      newSettings.clockPin = hashPin(pin);
+    } else {
+      delete newSettings.clockPin;
     }
 
     // Get existing settings

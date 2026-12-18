@@ -4,13 +4,14 @@ import { categories } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const roleInfo = await getUserRole();
-  if (!roleInfo || roleInfo.role === "waiter" || !roleInfo.hotelId) {
+  if (!roleInfo || !canManageHotelResources(roleInfo.role) || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 

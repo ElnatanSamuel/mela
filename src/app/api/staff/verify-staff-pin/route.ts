@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { hotels, hotelUsers } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
-import { getKitchenSession, signKitchenSession } from "@/lib/kitchen-auth";
+import { eq, and, or, notInArray } from "drizzle-orm";
+import { getKitchenSession, signKitchenSession, hashPin } from "@/lib/kitchen-auth";
 import {
   getClientIp,
   checkPinRateLimit,
@@ -109,7 +109,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "PIN must be 4-6 digits" }, { status: 400 });
     }
 
-    const conditions = [eq(hotelUsers.hotelId, hotel.id), eq(hotelUsers.pin, pinStr)];
+    const conditions = [
+      eq(hotelUsers.hotelId, hotel.id),
+      or(eq(hotelUsers.pin, hashPin(pinStr)), eq(hotelUsers.pin, pinStr))!,
+      notInArray(hotelUsers.role, ["owner", "manager", "platform_admin"]),
+    ];
     if (userId) {
       conditions.push(eq(hotelUsers.userId, userId));
     }

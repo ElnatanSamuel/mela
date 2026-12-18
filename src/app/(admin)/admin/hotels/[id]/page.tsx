@@ -20,6 +20,8 @@ import {
   Banknote,
   CheckCircle2,
   Calendar,
+  FileText,
+  ExternalLink,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -249,6 +251,47 @@ export default async function HotelDetailsPage({
       </div>
 
       <div className="px-8 pt-12 space-y-12">
+        {(hotel.businessLicenseNumber || hotel.businessLicenseUrl || hotel.applicantEmail) && (
+          <div className="bg-card border border-border rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">
+                  Application & Business License
+                </h3>
+                <AdminPill variant={hotel.status === "approved" ? "green" : hotel.status === "rejected" ? "red" : "amber"}>
+                  {hotel.status}
+                </AdminPill>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                {hotel.subscriptionPlan && (
+                  <span>Plan: <strong className="text-foreground">{hotel.subscriptionPlan}</strong></span>
+                )}
+                {hotel.businessLicenseNumber && (
+                  <span>License No: <strong className="text-foreground">{hotel.businessLicenseNumber}</strong></span>
+                )}
+                {hotel.applicantName && (
+                  <span>Applicant: <strong className="text-foreground">{hotel.applicantName}</strong></span>
+                )}
+                {hotel.applicantEmail && (
+                  <span>Email: <strong className="text-foreground">{hotel.applicantEmail}</strong></span>
+                )}
+              </div>
+            </div>
+            {hotel.businessLicenseUrl && (
+              <a
+                href={hotel.businessLicenseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity shrink-0 w-fit"
+              >
+                View License
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat) => (
             <div

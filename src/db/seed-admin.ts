@@ -13,8 +13,14 @@ const supabaseAdmin = createClient(
 );
 
 async function seedNewAdmin() {
-  const email = 'el@mela.com';
-  const password = 'mela-admin-123';
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to run seed script in production');
+  }
+  const email = process.env.SEED_ADMIN_EMAIL || 'el@mela.com';
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!password) {
+    throw new Error('SEED_ADMIN_PASSWORD env var is required');
+  }
   
   console.log(`🚀 Seeding New Platform Admin: ${email}...`);
 
@@ -66,7 +72,7 @@ async function seedNewAdmin() {
       }
     }
 
-    console.log(`\n✨ DONE! Login with ${email} / ${password}`);
+    console.log(`\n✨ DONE! Seeded ${email}`);
 
   } catch (err) {
     console.error('❌ Seeding failed:', err);

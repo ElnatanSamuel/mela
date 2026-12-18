@@ -5,6 +5,7 @@ import { eq, and, inArray, notInArray, sql, or, lt, isNull, ne, desc } from "dri
 import { logAudit } from "@/lib/audit";
 import { markTableOccupied } from "@/lib/table-status";
 import { calculateOrderTotals } from "@/lib/order-pricing";
+import { signGuestOrderToken } from "@/lib/kitchen-auth";
 
 export async function GET(req: Request) {
   try {
@@ -153,7 +154,11 @@ export async function POST(req: Request) {
             .where(inArray(comboItems.comboId, comboIds))
         : Promise.resolve([]),
       db
-        .select({ settings: hotels.settings })
+        .select({
+          settings: hotels.settings,
+          status: hotels.status,
+          subscriptionStatus: hotels.subscriptionStatus,
+        })
         .from(hotels)
         .where(eq(hotels.id, hotelId))
         .limit(1),
@@ -196,6 +201,9 @@ export async function POST(req: Request) {
 
     if (!hotelRows[0]) {
       return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
+    }
+    if (hotelRows[0].status !== "approved" || hotelRows[0].subscriptionStatus === "cancelled") {
+      return NextResponse.json({ error: "Ordering is currently unavailable for this hotel" }, { status: 403 });
     }
     if (!tableRows[0]) {
       return NextResponse.json({ error: "Invalid table" }, { status: 400 });
@@ -397,7 +405,16 @@ export async function POST(req: Request) {
       await markTableOccupied(tableId);
     }
 
-    return NextResponse.json(newOrder);
+    const guestToken = await signGuestOrderToken(newOrder.id, hotelId);
+    const response = NextResponse.json(newOrder);
+    response.cookies.set(`mela-guest-order-${newOrder.id}`, guestToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
   } catch (err: any) {
     if (err?.message === "PROMO_LIMIT_REACHED") {
       return NextResponse.json({ error: "Promo code usage limit reached" }, { status: 400 });

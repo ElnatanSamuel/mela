@@ -9,9 +9,11 @@ import { hotelUsers, hotels, systemSettings, subscriptionPlans, subscriptionInvo
 import { getUserRole } from "./auth-utils";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
+import { or } from "drizzle-orm";
 import { supabaseAdmin } from "./supabase-admin";
 import { logAudit } from "./audit";
-import { uploadHotelAsset } from "./storage";
+import { uploadHotelAsset, uploadBusinessLicense } from "./storage";
+import { hashPin } from "./kitchen-auth";
 
 async function requirePlatformAdmin() {
   const roleInfo = await getUserRole();
@@ -80,10 +82,20 @@ export async function createHotel(formData: FormData) {
     // Files
     const logoFile = formData.get('logoFile') as File;
     const bannerFile = formData.get('bannerFile') as File;
+    const businessLicenseFile = formData.get('businessLicenseFile') as File | null;
 
-    // Admin Credentials
+    // Admin Credentials & Applicant
+    const applicantName = (formData.get('applicantName') as string | null)?.trim() || null;
     const adminEmail = formData.get('adminEmail') as string;
     const adminPassword = formData.get('adminPassword') as string;
+    const businessLicenseNumber = (formData.get('businessLicenseNumber') as string | null)?.trim() || null;
+    const rawPlanId = (formData.get('subscriptionPlanId') as string | null)?.trim() || null;
+    let resolvedPlanName = (formData.get('subscriptionPlan') as string | null)?.trim() || 'Standard';
+
+    if (rawPlanId) {
+        const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, rawPlanId)).limit(1);
+        if (plan) resolvedPlanName = plan.name;
+    }
 
     if (!name || !slug) throw new Error("Name and Slug are required");
     if (!adminEmail || !adminPassword) throw new Error("Owner credentials (email/password) are required");
@@ -91,6 +103,9 @@ export async function createHotel(formData: FormData) {
     // 1. Upload Assets
     const logoUrl = await uploadToStorage(logoFile, 'logos');
     const bannerUrl = await uploadToStorage(bannerFile, 'banners');
+    const businessLicenseUrl = businessLicenseFile && businessLicenseFile.size > 0
+        ? await uploadBusinessLicense(businessLicenseFile)
+        : null;
 
     // 2. Create the Hotel
     const [newHotel] = await db.insert(hotels).values({
@@ -101,10 +116,19 @@ export async function createHotel(formData: FormData) {
         logoUrl,
         bannerUrl,
         vatNumber,
-        subscriptionPlan: formData.get('subscriptionPlan') as string || 'Standard',
-        subscriptionPlanId: formData.get('subscriptionPlanId') as string || null,
+        businessLicenseNumber,
+        businessLicenseUrl,
+        applicantName,
+        applicantEmail: adminEmail.trim().toLowerCase(),
+        subscriptionPlan: resolvedPlanName,
+        subscriptionPlanId: rawPlanId,
         subscriptionExpiresAt: formData.get('subscriptionExpiresAt') ? new Date(formData.get('subscriptionExpiresAt') as string) : null,
-        settings: { vatRate, serviceChargeRate }
+        settings: {
+            vatRate,
+            serviceChargeRate,
+            kitchenPin: hashPin(String(crypto.randomInt(100000, 1000000))),
+            clockPin: hashPin(String(crypto.randomInt(100000, 1000000))),
+        }
     }).returning();
 
     await logAudit({
@@ -121,7 +145,7 @@ export async function createHotel(formData: FormData) {
         email: adminEmail,
         password: adminPassword,
         email_confirm: true,
-        user_metadata: { hotelId: newHotel.id, role: 'owner' }
+        user_metadata: { hotelId: newHotel.id, role: 'owner', full_name: applicantName || undefined }
     });
 
     if (authError) throw new Error(`Auth creation failed: ${authError.message}`);
@@ -129,6 +153,7 @@ export async function createHotel(formData: FormData) {
     await db.insert(hotelUsers).values({
         userId: authData.user.id,
         hotelId: newHotel.id,
+        name: applicantName,
         role: 'owner'
     });
 
@@ -138,7 +163,7 @@ export async function createHotel(formData: FormData) {
 }
 
 export async function updateHotel(id: string, formData: FormData) {
-    await requireHotelAdminOrPlatformAdmin(id);
+    const caller = await requireHotelAdminOrPlatformAdmin(id);
 
     const [existingHotel] = await db.select().from(hotels).where(eq(hotels.id, id));
     if (!existingHotel) throw new Error("Hotel not found");
@@ -158,12 +183,16 @@ export async function updateHotel(id: string, formData: FormData) {
     const serviceChargeRate = formData.has('serviceChargeRate')
       ? parseFloat((formData.get('serviceChargeRate') as string) || "0.10")
       : (existingSettings.serviceChargeRate ?? 0.10);
-    const kitchenPin = formData.has('kitchenPin')
-      ? ((formData.get('kitchenPin') as string) || "1234")
-      : (existingSettings.kitchenPin ?? "1234");
-    const clockPin = formData.has('clockPin')
-      ? ((formData.get('clockPin') as string) || "1234")
-      : (existingSettings.clockPin ?? "1234");
+    const rawKitchenPin = (formData.get('kitchenPin') as string | null)?.trim() || "";
+    const rawClockPin = (formData.get('clockPin') as string | null)?.trim() || "";
+    if (rawKitchenPin && !/^\d{4,6}$/.test(rawKitchenPin)) {
+      throw new Error("Kitchen PIN must be 4-6 digits");
+    }
+    if (rawClockPin && !/^\d{4,6}$/.test(rawClockPin)) {
+      throw new Error("Clock PIN must be 4-6 digits");
+    }
+    const kitchenPin = rawKitchenPin ? hashPin(rawKitchenPin) : existingSettings.kitchenPin;
+    const clockPin = rawClockPin ? hashPin(rawClockPin) : existingSettings.clockPin;
 
     const logoFile = formData.get('logoFile') as File | null;
     const bannerFile = formData.get('bannerFile') as File | null;
@@ -184,25 +213,52 @@ export async function updateHotel(id: string, formData: FormData) {
 
     const planId = formData.get('subscriptionPlanId') as string | null;
     const expiresAt = formData.get('subscriptionExpiresAt') as string | null;
+    const businessLicenseFile = formData.get('businessLicenseFile') as File | null;
+    const businessLicenseNumber = formData.has('businessLicenseNumber')
+      ? ((formData.get('businessLicenseNumber') as string | null)?.trim() || null)
+      : existingHotel.businessLicenseNumber;
+    const applicantName = formData.has('applicantName')
+      ? ((formData.get('applicantName') as string | null)?.trim() || null)
+      : existingHotel.applicantName;
+    const applicantEmail = formData.has('applicantEmail')
+      ? ((formData.get('applicantEmail') as string | null)?.trim().toLowerCase() || null)
+      : existingHotel.applicantEmail;
 
+    let resolvedPlanName = (formData.get('subscriptionPlan') as string) || existingHotel.subscriptionPlan || 'Standard';
+    if (planId && planId.trim() !== "") {
+      const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, planId.trim())).limit(1);
+      if (plan) resolvedPlanName = plan.name;
+    }
+
+    const finalLicenseUrl = businessLicenseFile && businessLicenseFile.size > 0
+      ? await uploadBusinessLicense(businessLicenseFile)
+      : existingHotel.businessLicenseUrl;
+
+    const isPlatformAdmin = caller.role === "platform_admin";
     const updateData: any = {
         name,
         location,
         phone,
         vatNumber,
-        subscriptionPlan: (formData.get('subscriptionPlan') as string) || existingHotel.subscriptionPlan || 'Standard',
-        subscriptionPlanId: formData.has('subscriptionPlanId')
-          ? (planId && planId.trim() !== "" ? planId : null)
-          : existingHotel.subscriptionPlanId,
-        subscriptionExpiresAt: formData.has('subscriptionExpiresAt')
-          ? (expiresAt && expiresAt.trim() !== "" ? new Date(expiresAt) : null)
-          : existingHotel.subscriptionExpiresAt,
+        businessLicenseNumber,
+        businessLicenseUrl: finalLicenseUrl,
+        applicantName,
+        applicantEmail,
+        ...(isPlatformAdmin && {
+            subscriptionPlan: resolvedPlanName,
+            subscriptionPlanId: formData.has('subscriptionPlanId')
+              ? (planId && planId.trim() !== "" ? planId : null)
+              : existingHotel.subscriptionPlanId,
+            subscriptionExpiresAt: formData.has('subscriptionExpiresAt')
+              ? (expiresAt && expiresAt.trim() !== "" ? new Date(expiresAt) : null)
+              : existingHotel.subscriptionExpiresAt,
+        }),
         settings: {
             ...existingSettings,
             vatRate,
             serviceChargeRate,
-            kitchenPin,
-            clockPin,
+            ...(kitchenPin !== undefined && { kitchenPin }),
+            ...(clockPin !== undefined && { clockPin }),
         },
         updatedAt: new Date(),
     };
@@ -297,7 +353,7 @@ export async function createStaff(formData: FormData) {
         const [dup] = await db
           .select({ id: hotelUsers.id })
           .from(hotelUsers)
-          .where(and(eq(hotelUsers.hotelId, hotelId), eq(hotelUsers.pin, candidate)))
+          .where(and(eq(hotelUsers.hotelId, hotelId), or(eq(hotelUsers.pin, hashPin(candidate)), eq(hotelUsers.pin, candidate))))
           .limit(1);
         if (!dup) {
           finalPin = candidate;
@@ -313,7 +369,7 @@ export async function createStaff(formData: FormData) {
         const [dup] = await db
           .select({ id: hotelUsers.id })
           .from(hotelUsers)
-          .where(and(eq(hotelUsers.hotelId, hotelId), eq(hotelUsers.pin, finalPin)))
+          .where(and(eq(hotelUsers.hotelId, hotelId), or(eq(hotelUsers.pin, hashPin(finalPin)), eq(hotelUsers.pin, finalPin))))
           .limit(1);
         if (dup) throw new Error("Another staff member already uses this PIN");
       }
@@ -337,7 +393,7 @@ export async function createStaff(formData: FormData) {
         userId: authData.user!.id,
         hotelId: hotelId || null,
         name: name || email.split("@")[0],
-        pin: pin.trim(),
+        pin: hashPin(pin.trim()),
         role,
         payType,
         payRate,
@@ -582,7 +638,7 @@ export async function approveCashSubscription(invoiceId: string) {
             .set({
                 status: 'paid',
                 paidAt: new Date(),
-                paymentReference: 'cash-admin-approved',
+                paymentReference: invoice.paymentReference || 'cash-admin-approved',
             })
             .where(eq(subscriptionInvoices.id, invoice.id));
 

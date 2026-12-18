@@ -9,6 +9,7 @@ import {
   getAddisDateString,
   getAddisDayBounds,
   getAddisMonthBounds,
+  resolveEffectiveAssignedTableIds,
 } from "../src/lib/order-rules.ts";
 import {
   signKitchenSession,
@@ -81,4 +82,35 @@ test("signKitchenSession and verifyKitchenSessionToken round-trip and reject tam
 
   const inviteToken = await signInviteToken("test@example.com");
   assert.equal(await verifyKitchenSessionToken(inviteToken), null);
+});
+
+test("resolveEffectiveAssignedTableIds shifts unclocked waiter tables to clocked-in waiters", () => {
+  const allAssignments = [
+    { tableId: "t1", userId: "w1" },
+    { tableId: "t2", userId: "w2" },
+    { tableId: "t3", userId: "w2" },
+  ];
+
+  const w1Tables = resolveEffectiveAssignedTableIds({
+    userId: "w1",
+    allAssignments,
+    clockedInWaiterIds: ["w1", "w3"],
+  });
+  const w3Tables = resolveEffectiveAssignedTableIds({
+    userId: "w3",
+    allAssignments,
+    clockedInWaiterIds: ["w1", "w3"],
+  });
+
+  assert.deepEqual(w1Tables.sort(), ["t1", "t2"]);
+  assert.deepEqual(w3Tables.sort(), ["t3"]);
+
+  assert.deepEqual(
+    resolveEffectiveAssignedTableIds({
+      userId: "w2",
+      allAssignments,
+      clockedInWaiterIds: [],
+    }),
+    ["t2", "t3"]
+  );
 });

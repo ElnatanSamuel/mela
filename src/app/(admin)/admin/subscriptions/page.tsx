@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { db } from "@/db";
 import { hotels, systemSettings, subscriptionPlans, subscriptionInvoices } from "@/db/schema";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { 
   TrendingUp, 
   Clock, 
@@ -16,6 +16,8 @@ import { formatCurrency } from "@/lib/utils";
 import { approveCashSubscription, declineCashSubscription } from "@/lib/actions";
 import { SubscriptionTable } from "@/components/admin/SubscriptionManagement";
 import PlanManager from "@/components/admin/PlanManager";
+import AdminPaymentAccountsManager from "@/components/admin/AdminPaymentAccountsManager";
+import type { PaymentAccount } from "@/lib/payment-accounts";
 import Link from "next/link";
 
 export default async function SubscriptionsDashboard() {
@@ -30,6 +32,8 @@ export default async function SubscriptionsDashboard() {
       id: subscriptionInvoices.id,
       amount: subscriptionInvoices.amount,
       description: subscriptionInvoices.description,
+      paymentMethod: subscriptionInvoices.paymentMethod,
+      paymentReference: subscriptionInvoices.paymentReference,
       createdAt: subscriptionInvoices.createdAt,
       hotelName: hotels.name,
     })
@@ -38,7 +42,7 @@ export default async function SubscriptionsDashboard() {
     .where(
       and(
         eq(subscriptionInvoices.status, "pending"),
-        eq(subscriptionInvoices.paymentMethod, "cash")
+        ne(subscriptionInvoices.paymentMethod, "chapa")
       )
     )
     .orderBy(desc(subscriptionInvoices.createdAt));
@@ -100,21 +104,33 @@ export default async function SubscriptionsDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">
-                    Pending Cash Renewals ({pendingCashRequests.length})
+                    Pending Subscription Payments ({pendingCashRequests.length})
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Approve once payment is verified
+                    Verify the CBE or Telebirr transaction number before approving
                   </p>
                 </div>
               </div>
               <div className="divide-y divide-border">
                 {pendingCashRequests.map((req) => (
-                  <div key={req.id} className="py-3 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{req.hotelName}</p>
+                  <div key={req.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-foreground truncate">{req.hotelName}</p>
+                        {req.paymentMethod && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
+                            {req.paymentMethod}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-muted-foreground truncate">
-                        {formatCurrency(req.amount)} — {req.description || "Cash renewal"}
+                        {formatCurrency(req.amount)} · {req.description || "Subscription renewal"}
                       </p>
+                      {req.paymentReference && (
+                        <p className="text-xs font-mono text-foreground">
+                          Txn: <span className="font-bold">{req.paymentReference}</span>
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <form
@@ -156,6 +172,14 @@ export default async function SubscriptionsDashboard() {
         </div>
 
         <div className="lg:col-span-4 space-y-6">
+          <AdminPaymentAccountsManager
+            initialAccounts={
+              Array.isArray(settings?.paymentAccounts)
+                ? (settings.paymentAccounts as PaymentAccount[])
+                : []
+            }
+          />
+
           <div className="bg-card border border-border rounded-xl p-5 shadow-xs space-y-4">
             <PlanManager />
           </div>

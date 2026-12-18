@@ -1,42 +1,27 @@
 import Link from "next/link";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { MelaLogo } from "@/components/MelaLogo";
+import { TonaAmharic, TonaLogo } from "@/components/TonaLogo";
 import {
   HotelFeaturesSection,
   ParallaxHeroStage,
 } from "@/components/home/LandingStage";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-});
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-bricolage",
-});
-
 export default function Home() {
   return (
-    <div
-      className={`${plusJakarta.variable} ${bricolage.variable} min-h-screen bg-white text-stone-950 selection:bg-[#D94E1F] selection:text-white [font-family:var(--font-jakarta),sans-serif]`}
-    >
+    <div className="min-h-screen bg-white text-stone-950 selection:bg-[#D94E1F] selection:text-white font-sans">
       {/* Clean White Header */}
       <header className="fixed top-0 inset-x-0 z-40 bg-white/85 backdrop-blur-md border-b border-stone-200/80">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D94E1F] rounded-lg"
+            className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D94E1F] rounded-lg"
           >
-            <MelaLogo className="w-8 h-8 text-stone-950" />
-            <span className="text-xl font-extrabold tracking-[-0.03em] text-stone-950 [font-family:var(--font-bricolage),sans-serif]">
-              Mela
+            <TonaLogo className="w-6 h-6 text-stone-950" />
+            <span className="text-lg font-semibold tracking-tight text-stone-950">
+              Tona
             </span>
-            <span className="text-xs text-stone-400 border-l border-stone-200 pl-2 hidden sm:inline">
-              መላ
+            <span className="border-l border-stone-200 pl-2 hidden sm:inline-flex items-center text-stone-500">
+              <TonaAmharic className="text-xs font-medium leading-none" />
             </span>
           </Link>
 
@@ -47,6 +32,9 @@ export default function Home() {
             <a href="#workflow" className="hover:text-stone-950 transition-colors">
               Workflow
             </a>
+            <Link href="/subscribe" className="hover:text-stone-950 transition-colors">
+              Add Your Hotel
+            </Link>
             <Link href="/auth/login" className="hover:text-stone-950 transition-colors">
               Dashboard
             </Link>
@@ -54,7 +42,7 @@ export default function Home() {
 
           <Link
             href="/auth/login"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-stone-950 hover:bg-[#D94E1F] text-white text-xs font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D94E1F]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ea580c]"
           >
             Sign In
             <ArrowRight className="w-3.5 h-3.5" />
@@ -73,24 +61,24 @@ export default function Home() {
           {/* Top Tier: Brand Statement + Action */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-12 border-b border-white/10">
             <div className="space-y-2 max-w-md">
-              <div className="flex items-center gap-2.5">
-                <MelaLogo className="w-8 h-8 text-white" />
-                <span className="text-2xl font-extrabold tracking-[-0.03em] text-white [font-family:var(--font-bricolage),sans-serif]">
-                  Mela
+              <div className="flex items-center gap-2">
+                <TonaLogo className="w-6 h-6 text-white" />
+                <span className="text-lg font-semibold tracking-tight text-white">
+                  Tona
                 </span>
-                <span className="text-xs text-stone-400 border-l border-white/15 pl-2">
-                  መላ
+                <span className="border-l border-white/15 pl-2 inline-flex items-center text-stone-400">
+                  <TonaAmharic className="text-xs font-medium leading-none" />
                 </span>
               </div>
               <p className="text-sm text-stone-400 leading-relaxed">
-                Hospitality dining software for Ethiopian hotels—bilingual QR
-                menus, live kitchen boards, and Chapa ETB settlements.
+                Built for Ethiopian hotels and restaurants. QR table menus,
+                kitchen screens, and cash or account payments in one place.
               </p>
             </div>
 
             <Link
               href="/auth/login"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-[#D94E1F] text-stone-950 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors w-fit shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#ea580c] hover:bg-[#f97316] text-white text-xs font-bold uppercase tracking-wider transition-colors w-fit shrink-0"
             >
               Open Dashboard
               <ArrowUpRight className="w-4 h-4" />
@@ -100,7 +88,7 @@ export default function Home() {
           {/* Middle Tier: Structured Links + Market Pill */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 text-sm">
             <div className="space-y-3">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-stone-400">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-stone-400">
                 Platform
               </p>
               <ul className="space-y-2 text-stone-300">
@@ -123,7 +111,7 @@ export default function Home() {
             </div>
 
             <div className="space-y-3">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-stone-400">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-stone-400">
                 Portals
               </p>
               <ul className="space-y-2 text-stone-300">
@@ -141,30 +129,30 @@ export default function Home() {
             </div>
 
             <div className="space-y-3">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-stone-400">
-                Compliance
+              <p className="text-[11px] font-bold uppercase tracking-widest text-stone-400">
+                Basics
               </p>
               <ul className="space-y-2 text-stone-300">
-                <li>Chapa ETB Verified</li>
+                <li>Cash &amp; Account Pay</li>
                 <li>15% VAT &amp; Service</li>
-                <li>Fasting Day Support</li>
+                <li>Fasting Day Menus</li>
               </ul>
             </div>
 
             <div className="space-y-3">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-stone-400">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-stone-400">
                 Region
               </p>
               <p className="text-stone-300">Addis Ababa, Ethiopia</p>
-              <span className="inline-block px-2.5 py-1 rounded-md bg-white/5 border border-white/10 font-mono text-[11px] text-stone-300">
-                English · አማርኛ
+              <span className="inline-block px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[11px] font-medium text-stone-300">
+                English &amp; Amharic
               </span>
             </div>
           </div>
 
           {/* Bottom Tier */}
           <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-            <span>© {new Date().getFullYear()} Mela Hospitality.</span>
+            <span>© {new Date().getFullYear()} Tona Hospitality.</span>
             <span>Built for Ethiopian hotels &amp; restaurants.</span>
           </div>
         </div>

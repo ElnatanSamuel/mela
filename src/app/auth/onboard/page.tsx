@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { TonaLogo } from "@/components/TonaLogo";
 import {
   Loader2,
   Check,
@@ -251,8 +252,9 @@ export default function OnboardPage() {
       <div className="w-full max-w-lg">
         <div className="bg-white border border-neutral-200 rounded-[6px] p-10 shadow-sm relative overflow-hidden">
           <div className="flex flex-col items-center mb-10">
+            <TonaLogo className="w-10 h-10 text-neutral-900 mb-3" />
             <h1 className="text-2xl font-bold text-neutral-900 tracking-tighter uppercase">
-              Mela
+              Tona
             </h1>
             <p className="text-neutral-400 text-[10px] font-black uppercase tracking-[0.2em] mt-2">
               Create Account

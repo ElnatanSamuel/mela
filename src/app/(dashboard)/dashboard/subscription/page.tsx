@@ -4,14 +4,17 @@ import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, cn } from "@/lib/utils";
 import {
-  CreditCard,
   AlertTriangle,
   CheckCircle2,
   Loader2,
   Receipt,
-  Shield,
+  Landmark,
+  Copy,
+  Check,
+  Send,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import type { PaymentAccount } from "@/lib/payment-accounts";
 
 interface SubscriptionData {
   hotel: {
@@ -29,6 +32,8 @@ interface SubscriptionData {
     amount: string;
     status: string;
     description: string | null;
+    paymentMethod: string | null;
+    paymentReference: string | null;
     periodStart: string;
     periodEnd: string;
     paidAt: string | null;
@@ -46,6 +51,7 @@ interface SubscriptionData {
     subscriptionPrice: string;
     subscriptionCycle: string;
     trialDays: number;
+    paymentAccounts: PaymentAccount[];
   };
 }
 
@@ -53,46 +59,12 @@ export default function SubscriptionPage() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const statusParam = searchParams.get("status");
-  const paidParam = searchParams.get("paid");
-  const txRefParam = searchParams.get("tx_ref");
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
-  const [confirmState, setConfirmState] = useState<"idle" | "verifying" | "confirmed" | "error">("idle");
-
-  useEffect(() => {
-    if (paidParam !== "true" || !txRefParam) return;
-    let cancelled = false;
-    let attempts = 0;
-    setConfirmState("verifying");
-
-    const confirmPayment = async () => {
-      attempts += 1;
-      try {
-        const res = await fetch("/api/subscription/confirm", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ txRef: txRefParam }),
-        });
-        if (cancelled) return;
-        if (res.ok) {
-          setConfirmState("confirmed");
-          queryClient.invalidateQueries({ queryKey: ["subscription"] });
-          return;
-        }
-      } catch {
-        // Retry below
-      }
-      if (!cancelled && attempts < 4) {
-        setTimeout(confirmPayment, 2500);
-      } else if (!cancelled) {
-        setConfirmState("error");
-        queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      }
-    };
-
-    confirmPayment();
-    return () => { cancelled = true; };
-  }, [paidParam, txRefParam, queryClient]);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
+  const [txInput, setTxInput] = useState<string>("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery<SubscriptionData>({
     queryKey: ["subscription"],
@@ -107,29 +79,38 @@ export default function SubscriptionPage() {
     if (data && !selectedPlanId) {
       setSelectedPlanId(data.hotel.subscriptionPlanId || data.plans[0]?.id || "");
     }
-  }, [data, selectedPlanId]);
+    if (data && !selectedAccountId && data.settings.paymentAccounts?.length > 0) {
+      setSelectedAccountId(data.settings.paymentAccounts[0].id);
+    }
+  }, [data, selectedPlanId, selectedAccountId]);
 
   const renewMutation = useMutation({
-    mutationFn: async ({ paymentMethod, planId }: { paymentMethod: string; planId?: string }) => {
+    mutationFn: async ({
+      planId,
+      accountId,
+      txInput,
+    }: {
+      planId?: string;
+      accountId: string;
+      txInput: string;
+    }) => {
+      setSubmittedMsg(null);
       const res = await fetch("/api/subscription/renew", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentMethod, planId }),
+        body: JSON.stringify({ planId, accountId, txInput }),
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error || "Failed to create invoice");
+        throw new Error(err.error || "Failed to submit payment");
       }
       return res.json();
     },
-    onSuccess: (data) => {
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      queryClient.invalidateQueries({ queryKey: ["subscription"] });
-    },
-    onError: () => {
+    onSuccess: (resData) => {
+      setTxInput("");
+      setSubmittedMsg(
+        `Submitted transaction ${resData.txId} for admin approval.`
+      );
       queryClient.invalidateQueries({ queryKey: ["subscription"] });
     },
   });
@@ -145,9 +126,13 @@ export default function SubscriptionPage() {
   if (!data) return null;
 
   const { hotel, invoices, plans, settings } = data;
+  const accounts = (settings.paymentAccounts || []).filter(
+    (a) => a.provider === "CBE" || a.provider === "Telebirr"
+  );
   const activePlan = plans.find((p) => p.id === selectedPlanId);
   const displayPrice = activePlan?.price || settings.subscriptionPrice;
   const displayCycle = activePlan?.billingCycle || settings.subscriptionCycle;
+
   const isExpired = hotel.subscriptionExpiresAt && new Date(hotel.subscriptionExpiresAt) < new Date();
   const isTrial = hotel.subscriptionStatus === "trialing";
   const expiryDate = hotel.subscriptionExpiresAt ? new Date(hotel.subscriptionExpiresAt) : null;
@@ -158,7 +143,6 @@ export default function SubscriptionPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
-      {/* Status Banner */}
       {statusParam === "expired" && (
         <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
@@ -174,33 +158,6 @@ export default function SubscriptionPage() {
           <div>
             <p className="text-sm font-bold text-red-700 dark:text-red-400">Subscription Cancelled</p>
             <p className="text-xs text-red-600/80 dark:text-red-400/80">Contact support to reactivate</p>
-          </div>
-        </div>
-      )}
-      {paidParam === "true" && confirmState === "verifying" && (
-        <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 flex items-center gap-3">
-          <Loader2 className="w-5 h-5 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-blue-700 dark:text-blue-400">Verifying Payment...</p>
-            <p className="text-xs text-blue-600/80 dark:text-blue-400/80">Confirming your Chapa transaction</p>
-          </div>
-        </div>
-      )}
-      {paidParam === "true" && confirmState === "error" && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-red-700 dark:text-red-400">Payment Not Verified</p>
-            <p className="text-xs text-red-600/80 dark:text-red-400/80">Please contact support if you were charged</p>
-          </div>
-        </div>
-      )}
-      {paidParam === "true" && (confirmState === "confirmed" || !txRefParam) && (
-        <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-green-700 dark:text-green-400">Payment Successful</p>
-            <p className="text-xs text-green-600/80 dark:text-green-400/80">Your subscription has been renewed</p>
           </div>
         </div>
       )}
@@ -250,14 +207,14 @@ export default function SubscriptionPage() {
         </div>
       </div>
 
-      {/* Plans & Renewal */}
-      <div className="bg-card border border-border rounded-xl p-6 space-y-5">
+      {/* Plans & CBE/Telebirr Payment */}
+      <div className="bg-card border border-border rounded-xl p-6 space-y-6">
         <div>
           <h2 className="text-base font-semibold text-foreground">
-            {plans.length > 0 ? "Choose a Plan & Renew" : "Renew Subscription"}
+            {plans.length > 0 ? "1. Choose a Plan" : "Renew Subscription"}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {plans.length > 0 ? "Select a plan tier and payment method" : "Extend your active subscription"}
+            Select a plan, pay via CBE or Telebirr, then submit your transaction number or SMS
           </p>
         </div>
 
@@ -303,39 +260,134 @@ export default function SubscriptionPage() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="space-y-3 pt-2 border-t border-border">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground">
+              2. Choose CBE or Telebirr Account
+            </h3>
+            <span className="text-xs font-bold text-primary">
+              Amount: {formatCurrency(displayPrice)}
+            </span>
+          </div>
+
+          {accounts.length === 0 ? (
+            <div className="p-4 rounded-lg border border-border bg-muted/40 text-xs text-muted-foreground">
+              No CBE or Telebirr accounts configured yet. Contact the platform admin.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {accounts.map((acc) => {
+                const selected = selectedAccountId === acc.id;
+                return (
+                  <div
+                    key={acc.id}
+                    onClick={() => setSelectedAccountId(acc.id)}
+                    className={cn(
+                      "p-4 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3",
+                      selected
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
+                        : "border-border hover:border-foreground/30"
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Landmark className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span className="text-xs font-bold uppercase text-primary">
+                          {acc.provider}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-foreground mt-1 truncate">
+                        {acc.accountName}
+                      </p>
+                      <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                        {acc.accountNumber}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(acc.accountNumber);
+                        setCopiedId(acc.id);
+                        setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="px-2.5 py-1.5 rounded-md border border-border bg-background hover:bg-muted text-xs font-medium flex items-center gap-1 shrink-0"
+                    >
+                      {copiedId === acc.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!selectedAccountId || !txInput.trim()) return;
+            renewMutation.mutate({
+              planId: selectedPlanId || undefined,
+              accountId: selectedAccountId,
+              txInput: txInput.trim(),
+            });
+          }}
+          className="space-y-3 pt-2 border-t border-border"
+        >
+          <h3 className="text-sm font-semibold text-foreground">
+            3. Enter Transaction Number or Paste Full SMS
+          </h3>
+          <textarea
+            rows={3}
+            value={txInput}
+            onChange={(e) => setTxInput(e.target.value)}
+            placeholder="Paste your CBE / Telebirr confirmation SMS here, or enter the transaction ID (e.g. FT24312ABCD)"
+            className="w-full px-3.5 py-2.5 bg-background border border-border rounded-lg text-xs font-mono text-foreground focus:outline-none focus:border-primary"
+          />
           <button
-            onClick={() => renewMutation.mutate({ paymentMethod: "chapa", planId: selectedPlanId || undefined })}
-            disabled={renewMutation.isPending}
-            className="flex-1 bg-primary text-primary-foreground px-5 py-3 rounded-lg text-xs font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
+            type="submit"
+            disabled={renewMutation.isPending || !selectedAccountId || !txInput.trim()}
+            className="w-full sm:w-auto bg-primary text-primary-foreground px-6 py-3 rounded-lg text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
           >
             {renewMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <>
-                <CreditCard className="w-4 h-4" />
-                Pay with Chapa — {formatCurrency(displayPrice)}
+                <Send className="w-4 h-4" />
+                Submit Payment ({formatCurrency(displayPrice)})
               </>
             )}
           </button>
-          <button
-            onClick={() => renewMutation.mutate({ paymentMethod: "cash", planId: selectedPlanId || undefined })}
-            disabled={renewMutation.isPending}
-            className="flex-1 bg-card border border-border px-5 py-3 rounded-lg text-xs font-semibold hover:bg-muted transition-colors flex items-center justify-center gap-2 text-foreground cursor-pointer"
-          >
-            <Shield className="w-4 h-4" />
-            Request Cash Renewal
-          </button>
-        </div>
-        {renewMutation.isError && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-            <p className="text-xs font-medium text-red-600">
-              {renewMutation.error?.message || "Payment failed. Please try again."}
-            </p>
-          </div>
-        )}
+
+          {submittedMsg && (
+            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+              <p className="text-xs font-medium text-green-700 dark:text-green-400">
+                {submittedMsg}
+              </p>
+            </div>
+          )}
+          {renewMutation.isError && (
+            <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+              <p className="text-xs font-medium text-red-600">
+                {renewMutation.error?.message || "Submission failed. Please try again."}
+              </p>
+            </div>
+          )}
+        </form>
+
         <p className="text-xs text-muted-foreground text-center">
-          {displayCycle === "yearly" ? "Annual" : "Monthly"} billing — {formatCurrency(displayPrice)}/{displayCycle === "yearly" ? "year" : "month"}
+          {displayCycle === "yearly" ? "Annual" : "Monthly"} billing ({formatCurrency(displayPrice)} / {displayCycle === "yearly" ? "year" : "month"})
         </p>
       </div>
 
@@ -351,13 +403,16 @@ export default function SubscriptionPage() {
           <div className="space-y-2">
             {invoices.map((inv) => (
               <div key={inv.id} className="flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-border">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{inv.description || "Subscription renewal"}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {inv.description || "Subscription renewal"}
+                  </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {new Date(inv.createdAt).toLocaleDateString()}
+                    {inv.paymentReference ? ` · Txn: ${inv.paymentReference}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm font-semibold text-foreground">{formatCurrency(inv.amount)}</span>
                   <span className={cn(
                     "px-2.5 py-0.5 rounded-md text-xs font-medium border capitalize",

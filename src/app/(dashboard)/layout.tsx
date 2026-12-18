@@ -24,6 +24,33 @@ export default async function DashboardLayout({
     redirect("/auth/login");
   }
 
+  if (roleInfo.hotelStatus === "pending" || roleInfo.hotelStatus === "rejected") {
+    const isRejected = roleInfo.hotelStatus === "rejected";
+    return (
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-card border border-border rounded-xl p-8 text-center space-y-4">
+          <div className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center text-sm font-bold ${isRejected ? "bg-red-500/10 text-red-500" : "bg-amber-500/10 text-amber-500"}`}>
+            {isRejected ? "!" : "..."}
+          </div>
+          <h1 className="text-lg font-bold tracking-tight">
+            {isRejected ? "Hotel application not approved" : "Hotel pending approval"}
+          </h1>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {isRejected
+              ? `Your request for ${roleInfo.hotelName || "your hotel"} was not approved. Please contact support for more details.`
+              : `${roleInfo.hotelName || "Your hotel"} is currently under review. Once an admin verifies your business license and approves your account, your dashboard will open automatically.`}
+          </p>
+          <a
+            href="/auth/login"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-opacity"
+          >
+            Back to Sign In
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   const cookieStore = await cookies();
   const branchId = cookieStore.get("mela-branch")?.value;
   const isOnBranch = !!branchId && branchId !== roleInfo.hotelId;

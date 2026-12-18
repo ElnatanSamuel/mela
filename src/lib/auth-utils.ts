@@ -43,6 +43,7 @@ export const getUserRoleResult = cache(async () => {
         role: hotelUsers.role,
         hotelId: hotelUsers.hotelId,
         hotelName: hotels.name,
+        hotelStatus: hotels.status,
         email: sql<string>`${user.email}`,
       })
       .from(hotelUsers)

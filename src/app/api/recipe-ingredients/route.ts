@@ -4,6 +4,7 @@ import { recipeIngredients, inventoryItems, menuItems } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 import { logAudit } from "@/lib/audit";
+import { canManageHotelResources } from "@/lib/menu-table-validation";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const roleInfo = await getUserRole();
-  if (!roleInfo || roleInfo.role === "waiter" || !roleInfo.hotelId) {
+  if (!roleInfo || !canManageHotelResources(roleInfo.role) || !roleInfo.hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 

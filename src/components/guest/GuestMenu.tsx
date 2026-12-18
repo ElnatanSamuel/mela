@@ -677,7 +677,12 @@ export default function GuestMenu({
                       {acc.accountNumber}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider shrink-0",
+                      tpl.badgeClass,
+                    )}
+                  >
                     {copiedAccountId === acc.id ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -730,21 +735,24 @@ export default function GuestMenu({
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="w-20 h-20 bg-stone-900 rounded-3xl flex items-center justify-center mx-auto mb-6"
+            className={cn(
+              "w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-6",
+              tpl.cartBarClass,
+            )}
           >
-            <CheckCircle2 className="w-10 h-10 text-white" />
+            <CheckCircle2 className="w-10 h-10" />
           </motion.div>
 
-          <h2 className="text-2xl font-black text-stone-900 uppercase tracking-tight mb-2">
+          <h2 className={cn("text-2xl font-black uppercase tracking-tight mb-2", tpl.textPrimary)}>
             {orderStatus === "served" ? "Order Ready!" : "Order Placed"}
           </h2>
-          <p className="text-sm text-stone-400 mb-10">
+          <p className={cn("text-sm mb-10", tpl.textMuted)}>
             {orderStatus === "served"
               ? "Your food is ready to enjoy"
               : "Sit tight, we're working on it"}
           </p>
 
-          <div className="space-y-0 mb-10">
+          <div className="space-y-0 mb-10 text-left">
             {steps.map((step, idx) => {
               const isCompleted =
                 idx < currentStepIdx || orderStatus === "served";
@@ -756,7 +764,7 @@ export default function GuestMenu({
                       <div
                         className={cn(
                           "w-full h-full transition-colors duration-500",
-                          isCompleted ? "bg-stone-900" : "bg-stone-200",
+                          isCompleted ? tpl.cartBarClass : "bg-current opacity-15",
                         )}
                       />
                     </div>
@@ -764,18 +772,14 @@ export default function GuestMenu({
                   <div
                     className={cn(
                       "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-500 z-10",
-                      isCompleted
-                        ? "bg-stone-900"
-                        : isActive
-                          ? "bg-stone-900 ring-4 ring-stone-100"
-                          : "bg-stone-200",
+                      isCompleted || isActive
+                        ? tpl.cartBarClass
+                        : cn("border", tpl.sheetSurface, tpl.textMuted),
                     )}
                   >
-                    {isCompleted && (
-                      <CheckCircle2 className="w-4 h-4 text-white" />
-                    )}
+                    {isCompleted && <CheckCircle2 className="w-4 h-4" />}
                     {isActive && !isCompleted && (
-                      <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+                      <div className="w-2 h-2 bg-current rounded-full animate-pulse" />
                     )}
                   </div>
                   <div className="pb-8 pt-1">
@@ -783,8 +787,8 @@ export default function GuestMenu({
                       className={cn(
                         "text-sm font-bold transition-colors",
                         isCompleted || isActive
-                          ? "text-stone-900"
-                          : "text-stone-300",
+                          ? tpl.textPrimary
+                          : cn(tpl.textMuted, "opacity-45"),
                       )}
                     >
                       {step.label}
@@ -793,8 +797,8 @@ export default function GuestMenu({
                       className={cn(
                         "text-xs transition-colors",
                         isCompleted || isActive
-                          ? "text-stone-400"
-                          : "text-stone-200",
+                          ? tpl.textMuted
+                          : cn(tpl.textMuted, "opacity-35"),
                       )}
                     >
                       {step.sub}
@@ -810,7 +814,11 @@ export default function GuestMenu({
               <button
                 type="button"
                 onClick={() => setShowAccountsModal(true)}
-                className="w-full bg-stone-100 text-stone-900 border border-stone-200 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+                className={cn(
+                  "w-full border py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-2",
+                  tpl.sheetSurface,
+                  tpl.textPrimary,
+                )}
               >
                 <Landmark className="w-4 h-4" />
                 Payment Accounts
@@ -819,7 +827,11 @@ export default function GuestMenu({
             <button
               type="button"
               onClick={() => setViewingReceiptOrderId(activeOrderId)}
-              className="w-full bg-white text-stone-900 border border-stone-200 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+              className={cn(
+                "w-full border py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform flex items-center justify-center gap-2",
+                tpl.sheetSurface,
+                tpl.textPrimary,
+              )}
             >
               <Receipt className="w-4 h-4" />
               View Bill
@@ -827,7 +839,10 @@ export default function GuestMenu({
             <button
               type="button"
               onClick={() => setActiveOrderId(null)}
-              className="w-full bg-stone-900 text-white py-4 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform"
+              className={cn(
+                "w-full py-4 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform",
+                tpl.cartBarClass,
+              )}
             >
               Order Again
             </button>
@@ -835,14 +850,14 @@ export default function GuestMenu({
           {orderStatus === "pending" && (
             <button
               onClick={() => setShowCancelConfirm(true)}
-              className="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform mt-2"
+              className="w-full bg-red-500/10 text-red-500 border border-red-500/30 py-3 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-[0.98] transition-transform mt-2"
             >
               Cancel Order
             </button>
           )}
           <button
             onClick={() => setShowComplaintModal(true)}
-            className="w-full text-stone-400 py-3 text-xs font-bold uppercase tracking-widest mt-2"
+            className={cn("w-full py-3 text-xs font-bold uppercase tracking-widest mt-2", tpl.textMuted)}
           >
             Report an Issue
           </button>
@@ -853,17 +868,17 @@ export default function GuestMenu({
               onClick={() => setShowComplaintModal(false)}
             >
               <div
-                className="bg-white rounded-3xl w-full max-w-md p-6 shadow-xl"
+                className={cn("rounded-3xl border w-full max-w-md p-6 shadow-xl text-left", tpl.sheetBg, tpl.headerBorder)}
                 onClick={(e) => e.stopPropagation()}
               >
-                <h3 className="text-lg font-black uppercase tracking-tight text-stone-900 mb-4">
+                <h3 className={cn("text-lg font-black uppercase tracking-tight mb-4", tpl.textPrimary)}>
                   What went wrong?
                 </h3>
                 <textarea
                   value={complaintMessage}
                   onChange={(e) => setComplaintMessage(e.target.value)}
                   placeholder="Tell us about your experience..."
-                  className="w-full bg-stone-50 border border-stone-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-stone-400 resize-none h-28"
+                  className={cn("w-full border rounded-2xl px-4 py-3 text-sm focus:outline-none resize-none h-28", tpl.inputBg)}
                   autoFocus
                 />
                 <div className="flex gap-3 mt-4">
@@ -888,7 +903,7 @@ export default function GuestMenu({
                       setShowComplaintModal(false);
                       setComplaintMessage("");
                     }}
-                    className="flex-1 py-3 border border-stone-200 text-stone-400 text-xs font-bold uppercase tracking-widest rounded-xl"
+                    className={cn("flex-1 py-3 border text-xs font-bold uppercase tracking-widest rounded-xl", tpl.sheetSurface, tpl.textMuted)}
                   >
                     Cancel
                   </button>
@@ -903,13 +918,13 @@ export default function GuestMenu({
               onClick={() => setShowCancelConfirm(false)}
             >
               <div
-                className="bg-white rounded-3xl w-full max-w-md p-6 shadow-xl"
+                className={cn("rounded-3xl border w-full max-w-md p-6 shadow-xl text-left", tpl.sheetBg, tpl.headerBorder)}
                 onClick={(e) => e.stopPropagation()}
               >
-                <h3 className="text-lg font-black uppercase tracking-tight text-stone-900 mb-2">
+                <h3 className={cn("text-lg font-black uppercase tracking-tight mb-2", tpl.textPrimary)}>
                   Cancel Order?
                 </h3>
-                <p className="text-sm text-stone-400 mb-6">
+                <p className={cn("text-sm mb-6", tpl.textMuted)}>
                   Are you sure you want to cancel this order? This cannot be
                   undone.
                 </p>
@@ -927,7 +942,7 @@ export default function GuestMenu({
                   </button>
                   <button
                     onClick={() => setShowCancelConfirm(false)}
-                    className="flex-1 py-3 border border-stone-200 text-stone-400 text-xs font-bold uppercase tracking-widest rounded-xl"
+                    className={cn("flex-1 py-3 border text-xs font-bold uppercase tracking-widest rounded-xl", tpl.sheetSurface, tpl.textMuted)}
                   >
                     Keep Order
                   </button>
@@ -948,7 +963,7 @@ export default function GuestMenu({
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-32 bg-stone-100 rounded-2xl animate-pulse"
+            className="h-32 bg-current/10 rounded-2xl animate-pulse"
           />
         ))}
       </div>
@@ -2176,7 +2191,12 @@ export default function GuestMenu({
                                 {acc.accountNumber}
                               </p>
                             </div>
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/10 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider shrink-0",
+                                tpl.badgeClass,
+                              )}
+                            >
                               {copiedAccountId === acc.id ? (
                                 <>
                                   <Check className="w-3 h-3 text-emerald-500" />

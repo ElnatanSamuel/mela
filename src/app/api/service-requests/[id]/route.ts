@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { serviceRequests } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
-import { getKitchenSession } from "@/lib/kitchen-auth";
+import { getKitchenSession, isOperationalKioskRole } from "@/lib/kitchen-auth";
 import { logAudit } from "@/lib/audit";
 
 export async function PATCH(
@@ -11,7 +11,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const roleInfo = await getUserRole();
-  const kitchenSession = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const rawKitchen = !roleInfo?.hotelId ? await getKitchenSession(req) : null;
+  const kitchenSession = rawKitchen && isOperationalKioskRole(rawKitchen.role) ? rawKitchen : null;
   const hotelId = roleInfo?.hotelId || kitchenSession?.hotelId;
   if (!hotelId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

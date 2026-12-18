@@ -18,8 +18,12 @@ export const hotels = pgTable('hotels', {
   location: text('location'),
   phone: text('phone'),
   vatNumber: text('vat_number'),
+  businessLicenseNumber: text('business_license_number'),
+  businessLicenseUrl: text('business_license_url'),
+  applicantName: text('applicant_name'),
+  applicantEmail: text('applicant_email'),
   status: text('status', { enum: ['pending', 'approved', 'rejected'] }).default('approved').notNull(),
-  settings: jsonb('settings').default({ vatRate: 0.15, serviceChargeRate: 0.10, kitchenPin: '1234' }).notNull(),
+  settings: jsonb('settings').default({ vatRate: 0.15, serviceChargeRate: 0.10 }).notNull(),
   subscriptionPlan: text('subscription_plan').default('Standard').notNull(),
   subscriptionPlanId: uuid('subscription_plan_id').references(() => subscriptionPlans.id),
   subscriptionExpiresAt: timestamp('subscription_expires_at'),
@@ -503,6 +507,7 @@ export const systemSettings = pgTable('system_settings', {
   subscriptionCycle: text('subscription_cycle').default('monthly').notNull(),
   globalVatRate: numeric('global_vat_rate', { precision: 5, scale: 2 }).default('0.15').notNull(),
   globalServiceCharge: numeric('global_service_charge', { precision: 5, scale: 2 }).default('0.10').notNull(),
+  paymentAccounts: jsonb('payment_accounts').default([]).notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 

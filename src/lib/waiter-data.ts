@@ -9,9 +9,10 @@ import {
   tableAssignments,
   serviceRequests,
   transactions,
+  staffAttendance,
 } from "@/db/schema";
-import { eq, or, and, desc, gte, inArray, sql } from "drizzle-orm";
-import { getAddisDateString, getAddisDayBounds } from "@/lib/order-rules";
+import { eq, or, and, desc, asc, gte, inArray, isNull, sql } from "drizzle-orm";
+import { getAddisDateString, getAddisDayBounds, resolveEffectiveAssignedTableIds } from "@/lib/order-rules";
 
 export interface ResolvedHotel {
   id: string;
@@ -49,6 +50,8 @@ export async function verifyActiveHotelStaff(
   return Boolean(staff);
 }
 
+export { resolveEffectiveAssignedTableIds };
+
 export async function getAssignmentContext(
   hotelId: string,
   settings: unknown,
@@ -60,16 +63,40 @@ export async function getAssignmentContext(
   let assignedTableIds: string[] = [];
 
   if (assignmentEnabled && role === "waiter" && userId) {
-    const rows = await db
-      .select({ tableId: tableAssignments.tableId })
-      .from(tableAssignments)
-      .where(
-        and(
-          eq(tableAssignments.hotelId, hotelId),
-          eq(tableAssignments.userId, userId)
+    const [allAssignments, clockedInRows] = await Promise.all([
+      db
+        .select({
+          tableId: tableAssignments.tableId,
+          userId: tableAssignments.userId,
+        })
+        .from(tableAssignments)
+        .where(eq(tableAssignments.hotelId, hotelId)),
+      db
+        .select({ userId: staffAttendance.userId })
+        .from(staffAttendance)
+        .innerJoin(
+          hotelUsers,
+          and(
+            eq(hotelUsers.hotelId, staffAttendance.hotelId),
+            eq(hotelUsers.userId, staffAttendance.userId)
+          )
         )
-      );
-    assignedTableIds = rows.map((r) => r.tableId);
+        .where(
+          and(
+            eq(staffAttendance.hotelId, hotelId),
+            isNull(staffAttendance.clockOut),
+            eq(hotelUsers.role, "waiter")
+          )
+        )
+        .orderBy(asc(staffAttendance.clockIn)),
+    ]);
+
+    const clockedInWaiterIds = [...new Set(clockedInRows.map((r) => r.userId))];
+    assignedTableIds = resolveEffectiveAssignedTableIds({
+      userId,
+      allAssignments,
+      clockedInWaiterIds,
+    });
   }
 
   return { assignmentEnabled, assignedTableIds };

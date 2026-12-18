@@ -55,7 +55,7 @@ export default function SessionMonitor() {
     const interval = setInterval(onFocus, 60_000);
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) {
+      if (event === "SIGNED_OUT") {
         const isAuthRoute = window.location.pathname.startsWith("/admin") || window.location.pathname.startsWith("/dashboard");
         if (isAuthRoute) {
           window.location.href = "/auth/login?reason=session_expired";

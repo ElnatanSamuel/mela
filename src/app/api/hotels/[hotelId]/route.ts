@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { hotels } from "@/db/schema";
+import { hotels, systemSettings } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRole } from "@/lib/auth-utils";
 
@@ -66,7 +66,20 @@ export async function PATCH(
     if (phone !== undefined) updateData.phone = phone;
     if (logoUrl !== undefined) updateData.logoUrl = logoUrl;
     if (bannerUrl !== undefined) updateData.bannerUrl = bannerUrl;
-    if (isPlatformAdmin && status !== undefined) updateData.status = status;
+    if (isPlatformAdmin && status !== undefined) {
+      updateData.status = status;
+      if (status === "approved" && existing.status !== "approved") {
+        const [sys] = await db.select().from(systemSettings).limit(1);
+        const trialDays = sys?.trialDays || 14;
+        const now = new Date();
+        const trialEnd = new Date(now);
+        trialEnd.setDate(trialEnd.getDate() + trialDays);
+        updateData.trialStartedAt = now;
+        updateData.currentPeriodStart = now;
+        updateData.subscriptionExpiresAt = trialEnd;
+        updateData.currentPeriodEnd = trialEnd;
+      }
+    }
 
     const [updated] = await db
       .update(hotels)

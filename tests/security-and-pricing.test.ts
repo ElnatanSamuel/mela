@@ -7,6 +7,7 @@ import {
   csvCell,
   csvRow,
 } from "../src/lib/order-pricing.ts";
+import { parsePaymentSmsOrTxn } from "../src/lib/payment-accounts.ts";
 
 test("calculateOrderTotals caps percentage and fixed discounts at order total", () => {
   const res = calculateOrderTotals({
@@ -56,4 +57,25 @@ test("csvCell neutralizes formula prefixes and quotes commas/quotes", () => {
   assert.equal(csvCell("+1+1"), "'+1+1");
   assert.equal(csvCell('Table "1", VIP'), '"Table ""1"", VIP"');
   assert.equal(csvRow(["a", "=b", "c,d"]), "a,'=b,\"c,d\"\n");
+});
+
+test("parsePaymentSmsOrTxn extracts transaction ID and amount from CBE/Telebirr SMS or raw txn", () => {
+  const raw = parsePaymentSmsOrTxn("FT24312ABCD99");
+  assert.equal(raw.txId, "FT24312ABCD99");
+  assert.equal(raw.isSms, false);
+
+  const telebirrSms = parsePaymentSmsOrTxn(
+    "Dear Customer, You have transferred ETB 1,500.00 to Mela on 08/12/2026. Your transaction number is B8K2910XY.",
+    1500
+  );
+  assert.equal(telebirrSms.txId, "B8K2910XY");
+  assert.equal(telebirrSms.detectedAmount, 1500);
+  assert.equal(telebirrSms.isSms, true);
+
+  const cbeSms = parsePaymentSmsOrTxn(
+    "Dear Customer, your account has been debited ETB 499.00. Ref No FT24340XYZ12.",
+    499
+  );
+  assert.equal(cbeSms.txId, "FT24340XYZ12");
+  assert.equal(cbeSms.detectedAmount, 499);
 });
